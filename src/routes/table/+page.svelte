@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import { base } from '$app/paths';
   import { openGame, type Game } from '$lib/game/store';
-  import type { GameState } from '$lib/game/state';
+  import type { DefenderKind, GameState } from '$lib/game/state';
   import { initialState } from '$lib/game/state';
   import SeatRail from '$features/seats/SeatRail.svelte';
   import { WORLD } from '$features/map/world';
@@ -11,7 +11,8 @@
   import Zombie from '$features/zombies/Zombie.svelte';
   import General from '$features/generals/General.svelte';
   import Swordsman from '$features/defenders/Swordsman.svelte';
-  import { NO_POST_RADIUS, recruitBlocked, SWORDSMAN } from '$features/defenders/rules';
+  import Archer from '$features/defenders/Archer.svelte';
+  import { COST, DEFENDER_KINDS, NO_POST_RADIUS, recruitBlocked } from '$features/defenders/rules';
   import { HOLE } from '$features/map/world';
   import { BattleClock, HEARTBEAT_TICKS } from '$features/clock/battle-clock';
   import { advanceTo } from '$lib/game/sim';
@@ -70,7 +71,7 @@
     command('general/ordered', { seat, x: Math.round(p.x), y: Math.round(p.y) });
   }
 
-  const recruit = (seat: Seat) => command('defender/recruited', { seat: seat.id, kind: 'swordsman' });
+  const recruit = (seat: Seat, kind: DefenderKind) => command('defender/recruited', { seat: seat.id, kind });
 
   /** Clears the table for a new game, keeping any other settings in the address. */
   function again() {
@@ -154,7 +155,11 @@
       <Zombie {zombie} />
     {/each}
     {#each view.defenders as defender (defender.id)}
-      <Swordsman {defender} />
+      {#if defender.kind === 'archer'}
+        <Archer {defender} mark={view.zombies.find((z) => z.id === defender.quarry) ?? null} />
+      {:else}
+        <Swordsman {defender} />
+      {/if}
     {/each}
     {#each view.generals as general (general.seat)}
       <General {general} chosen={chosen.includes(general.seat)} onchoose={view.phase === 'playing' && general.outUntil === 0 ? () => choose(general.seat) : null} />
@@ -174,7 +179,7 @@
       state={seatState(seat)}
       purse={view.purses[seat.id] ?? null}
       tally={view.phase !== 'lobby' && seat.id in view.purses ? view.defeated : null}
-      recruit={view.phase === 'playing' && seat.id in view.purses ? { cost: SWORDSMAN.cost, blocked: recruitBlocked(view, seat.id) } : null}
+      recruits={view.phase === 'playing' && seat.id in view.purses ? DEFENDER_KINDS.map((kind) => ({ kind, cost: COST[kind], blocked: recruitBlocked(view, seat.id, kind) })) : null}
       onrecruit={recruit}
       onstart={view.phase === 'lobby' ? start : null}
       onagain={view.phase === 'lost' ? again : null}

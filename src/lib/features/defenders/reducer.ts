@@ -1,6 +1,6 @@
 import type { GameEvent } from '$lib/game/events';
 import type { GameState } from '$lib/game/state';
-import { recruitBlocked, SWORDSMAN } from './rules';
+import { COST, isDefenderKind, recruitBlocked } from './rules';
 
 export function reduceDefenders(state: GameState, event: GameEvent): GameState | string | null {
   switch (event.type) {
@@ -9,15 +9,15 @@ export function reduceDefenders(state: GameState, event: GameEvent): GameState |
       const { seat, kind } = event.payload as { seat?: string; kind?: string };
       const general = state.generals.find((g) => g.seat === seat);
       if (!general) return `no general for seat ${seat}`;
-      if (kind !== 'swordsman') return `no such defender ${kind}`;
-      const blocked = recruitBlocked(state, general.seat);
+      if (!isDefenderKind(kind)) return `no such defender ${kind}`;
+      const blocked = recruitBlocked(state, general.seat, kind);
       if (blocked === 'coins') return 'not enough coins';
       if (blocked === 'out') return 'the general is out of action';
       if (blocked === 'hole') return 'too close to the hole';
       // The defender is posted where the general stands at this tick.
       return {
         ...state,
-        purses: { ...state.purses, [general.seat]: state.purses[general.seat] - SWORDSMAN.cost },
+        purses: { ...state.purses, [general.seat]: state.purses[general.seat] - COST[kind] },
         defenders: [...state.defenders, { id: `d${state.defenders.length + 1}`, seat: general.seat, kind, px: general.x, py: general.y, x: general.x, y: general.y, strikesAt: 0, quarry: null }]
       };
     }

@@ -58,3 +58,16 @@ describe('defender/recruited', () => {
     expect(s.defenders).toEqual([]);
   });
 });
+
+describe('recruiting an archer', () => {
+  it('costs 8 coins and posts an archer where the general stands', () => {
+    const s = reduce([...started(), recruit(0, 'bottom-1', 'archer')]);
+    expect(s.defenders).toMatchObject([{ id: 'd1', kind: 'archer', px: 223, py: 660 }]);
+    expect(s.purses['bottom-1']).toBe(2);
+  });
+  it('is refused with fewer than 8 coins, though a swordsman can still be had', () => {
+    const s = reduce([...started(), recruit(0), recruit(0, 'bottom-1', 'archer'), recruit(0)]);
+    expect(s.defenders.map((d) => d.kind)).toEqual(['swordsman', 'swordsman']);
+    expect(s.diagnostics.map((d) => d.reason)).toEqual(['not enough coins']);
+  });
+});

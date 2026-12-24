@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { advanceTo } from '$lib/game/sim';
 import type { DefenderState, GameState, ZombieState } from '$lib/game/state';
 import { battle, resetSequence } from '$lib/game/test-fixtures';
-import { guardTarget, quarryOf } from './sim';
+import { archerTarget, guardTarget, quarryOf } from './sim';
 
 beforeEach(resetSequence);
 
@@ -114,5 +114,39 @@ describe('the seeded battle with one swordsman in front of the headquarters', ()
     s = advanceTo(s, 2100);
     expect(s).toMatchObject({ phase: 'playing', defeated: 1, purses: { 'bottom-1': 7 } });
     expect(s.hqs[0].health).toBe(20);
+  });
+});
+
+describe('an archer', () => {
+  const archer = (x: number, y: number, extra: Partial<DefenderState> = {}): DefenderState => swordsman(x, y, { kind: 'archer', ...extra });
+  const still = (id: string, x: number, y: number) => zombie(id, x, y, { dx: 0, dy: 0 });
+
+  it('aims at the nearest zombie within 180 units of his post, and keeps to the one he is aiming at', () => {
+    expect(archerTarget(archer(300, 300), [still('far', 481, 300), still('a', 300, 480), still('b', 400, 300)])?.id).toBe('b');
+    expect(archerTarget(archer(300, 300, { quarry: 'a' }), [still('a', 300, 480), still('b', 400, 300)])?.id).toBe('a');
+    expect(archerTarget(archer(300, 300, { quarry: 'far' }), [still('far', 481, 300)])).toBeNull();
+  });
+  it('looses his first arrow 15 ticks after a zombie comes into range and another 15 later, and never leaves his post', () => {
+    let s = advanceTo(field([still('z', 300, 150)], [archer(300, 300)]), 1);
+    expect(s.defenders[0]).toMatchObject({ quarry: 'z', strikesAt: 16, x: 300, y: 300 });
+    expect(advanceTo(s, 15).zombies[0].health).toBe(2);
+    expect(advanceTo(s, 16).zombies[0].health).toBe(1);
+    s = advanceTo(s, 31);
+    expect(s.zombies).toEqual([]);
+    expect(s.defeated).toBe(1);
+    expect(s.purses['bottom-1']).toBe(12);
+    expect(advanceTo(s, 32).defenders[0]).toMatchObject({ x: 300, y: 300, quarry: null, strikesAt: 0 });
+  });
+  it('is run from like any defender, and shoots the zombie as it goes', () => {
+    const start = field([zombie('z', 380, 300)], [archer(300, 300)]);
+    expect(advanceTo(start, 5).zombies[0].mood).toBe('flee');
+    const s = advanceTo(start, 16);
+    expect(s.zombies[0].health).toBe(1);
+    expect(s.zombies[0].x).toBeGreaterThan(380);
+  });
+  it('does nothing while nothing is in range', () => {
+    const s = advanceTo(field([still('z', 300, 100)], [archer(300, 300)]), 40);
+    expect(s.zombies[0].health).toBe(2);
+    expect(s.defenders[0]).toMatchObject({ quarry: null, strikesAt: 0 });
   });
 });

@@ -1,5 +1,5 @@
 import { HOLE, type Point } from '$features/map/world';
-import type { GameState } from '$lib/game/state';
+import type { DefenderKind, GameState } from '$lib/game/state';
 
 export const STARTING_PURSE = 10;
 export const SWORDSMAN = {
@@ -16,16 +16,29 @@ export const SWORDSMAN = {
   strikeEvery: 5
 } as const;
 
+export const ARCHER = {
+  cost: 8,
+  radius: 16,
+  /** He shoots at zombies this far from his post, and never leaves it. */
+  range: 180,
+  /** One point of damage every this many ticks: slow. */
+  shootEvery: 15
+} as const;
+
+export const DEFENDER_KINDS: readonly DefenderKind[] = ['swordsman', 'archer'];
+export const COST: Record<DefenderKind, number> = { swordsman: SWORDSMAN.cost, archer: ARCHER.cost };
+export const isDefenderKind = (kind: unknown): kind is DefenderKind => DEFENDER_KINDS.includes(kind as DefenderKind);
+
 /** Nobody can be posted this close to the hole. */
 export const NO_POST_RADIUS = 200;
 
 export const tooNearHole = (p: Point) => Math.hypot(p.x - HOLE.x, p.y - HOLE.y) < NO_POST_RADIUS;
 
-/** Why a seat cannot recruit a swordsman right now: not enough coins, its general is out of action, or its general stands too near the hole. Null when it can. */
+/** Why a seat cannot recruit a defender of some kind right now: not enough coins, its general is out of action, or its general stands too near the hole. Null when it can. */
 export type Blocked = 'coins' | 'out' | 'hole' | null;
 
-export function recruitBlocked(state: GameState, seat: string): Blocked {
-  if ((state.purses[seat] ?? 0) < SWORDSMAN.cost) return 'coins';
+export function recruitBlocked(state: GameState, seat: string, kind: DefenderKind = 'swordsman'): Blocked {
+  if ((state.purses[seat] ?? 0) < COST[kind]) return 'coins';
   const general = state.generals.find((g) => g.seat === seat);
   if (general && general.outUntil > 0) return 'out';
   if (general && tooNearHole(general)) return 'hole';

@@ -66,7 +66,7 @@ An implementation-oriented summary of Team Zombie Defence. Sections marked **(pl
 
 ## Defenders
 
-- A player recruits a defender from their HQ controls; the defender is posted **where that player's general is standing** at that moment.
+- A player recruits a defender from their HQ controls, one control for each kind; the defender is posted **where that player's general is standing** at that moment.
 - No defender may be posted within **200 units of the hole**. While a player's general stands inside that ring their recruit control is dimmed and a red hole-and-ring sign appears beside it; when it is the purse that is short, the purse turns red instead.
 
 ### Swordsmen
@@ -75,9 +75,15 @@ An implementation-oriented summary of Team Zombie Defence. Sections marked **(pl
 - A swordsman guards the **150 units around his post**. He runs (2.5 units per tick) at the nearest zombie inside that circle and, once after one, follows it up to **220 units from his post**. Within 25 units he strikes for **1 damage every 5 ticks**, the first blow 5 ticks after getting there. With nothing to chase he walks back to his post.
 - Swordsmen cannot be hurt yet (RQ-10).
 
-### Archers, net-throwers, flamethrowers **(planned)**
+### Archers
 
-- **Archers** shoot from range. **Net-throwers** hold a zombie in place. **Flamethrowers** burn everything in a short cone.
+- Cost **8 coins**.
+- An archer never leaves his post. He aims at the nearest zombie within **180 units** of it and keeps to that one while it stays in range. He looses **one arrow (1 damage) every 15 ticks**, the first 15 ticks after taking aim.
+- Shamblers run from an archer they notice (within 90 units) as from any defender.
+
+### Net-throwers, flamethrowers **(planned)**
+
+- **Net-throwers** hold a zombie in place. **Flamethrowers** burn everything in a short cone.
 
 ## Works **(planned)**
 

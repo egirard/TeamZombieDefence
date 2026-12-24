@@ -1,6 +1,6 @@
 import type { DefenderState, GameState, ZombieState } from '$lib/game/state';
 import { woundZombies } from '$features/zombies/sim';
-import { SWORDSMAN } from './rules';
+import { ARCHER, SWORDSMAN } from './rules';
 
 /** The zombie nearest to a swordsman among those inside the circle he guards around his post. */
 export function guardTarget(d: DefenderState, zombies: readonly ZombieState[]): ZombieState | null {
@@ -24,6 +24,22 @@ export function quarryOf(d: DefenderState, zombies: readonly ZombieState[]): Zom
   return guardTarget(d, zombies);
 }
 
+/** The zombie an archer shoots at: the one he is already aiming at while it is in range of his post, otherwise the nearest in range. */
+export function archerTarget(d: DefenderState, zombies: readonly ZombieState[]): ZombieState | null {
+  let best: ZombieState | null = null;
+  let bestDistance = Infinity;
+  for (const z of zombies) {
+    const distance = Math.hypot(z.x - d.px, z.y - d.py);
+    if (distance > ARCHER.range) continue;
+    if (z.id === d.quarry) return z;
+    if (distance < bestDistance) {
+      best = z;
+      bestDistance = distance;
+    }
+  }
+  return best;
+}
+
 /** Moves from (x, y) towards (tx, ty) by at most `speed`, stopping `short` of it. */
 function approach(x: number, y: number, tx: number, ty: number, speed: number, short: number) {
   const d = Math.hypot(tx - x, ty - y);
@@ -32,7 +48,7 @@ function approach(x: number, y: number, tx: number, ty: number, speed: number, s
 }
 
 /**
- * One tick of every defender. A swordsman runs at the nearest zombie in his circle, follows it
+ * One tick of every defender. An archer stands at his post and shoots. A swordsman runs at the nearest zombie in his circle, follows it
  * to the end of his leash, and strikes it when in reach; with nothing to chase he walks back to
  * his post.
  */
@@ -41,6 +57,15 @@ export function stepDefenders(state: GameState): GameState {
   const wounds = new Map<string, number>();
 
   const defenders = state.defenders.map((d): DefenderState => {
+    if (d.kind === 'archer') {
+      // An archer never leaves his post: he takes aim at a zombie in range and looses one arrow every interval.
+      const mark = archerTarget(d, state.zombies);
+      if (!mark) return d.quarry === null && d.strikesAt === 0 ? d : { ...d, strikesAt: 0, quarry: null };
+      if (d.strikesAt === 0) return { ...d, quarry: mark.id, strikesAt: state.tick + ARCHER.shootEvery };
+      if (state.tick < d.strikesAt) return d.quarry === mark.id ? d : { ...d, quarry: mark.id };
+      wounds.set(mark.id, (wounds.get(mark.id) ?? 0) + 1);
+      return { ...d, quarry: mark.id, strikesAt: state.tick + ARCHER.shootEvery };
+    }
     const target = quarryOf(d, state.zombies);
     if (!target) return { ...d, ...approach(d.x, d.y, d.px, d.py, SWORDSMAN.speed, 0), strikesAt: 0, quarry: null };
     const at = { ...approach(d.x, d.y, target.x, target.y, SWORDSMAN.speed, SWORDSMAN.reach), quarry: target.id };

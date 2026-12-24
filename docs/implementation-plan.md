@@ -29,7 +29,7 @@ See [commit-contract.md](commit-contract.md).
 | `game/started` | `tick` (0) | 3 |
 | `time/advanced` | `tick` | 3 |
 | `general/ordered` | `seat`, `x`, `y`, `tick` | 5 |
-| `defender/recruited` | `seat`, `kind`, `tick` | 6 |
+| `defender/recruited` | `seat`, `kind` (`swordsman`, from 12 `archer`), `tick` | 6 |
 
 Derived by replay, never stored: every zombie (position, heading, mood, health), every HQ's health, every general's and defender's position, purses, the tally of zombies defeated, the phase (`lobby`, `playing`, `lost`).
 
@@ -47,8 +47,8 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 009-general-strikes
 010-bounty-for-every-seat
 011-zombies-hunt-the-general
-— planned —
 012-archers
+— planned —
 013-waves-and-victory
 014-runners
 015-ditches
@@ -151,7 +151,10 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 
 ### 12. Archers
 
-- A second defender: shoots zombies at range, slowly.
+- A second defender at each seat: an archer for 8 coins, who never leaves his post and shoots a zombie within 180 units of it, one arrow every 15 ticks. His range is a dashed circle; a dotted line shows his aim.
+- Introduces: `kind: 'archer'` on `defender/recruited` and `defenders[]`, a recruit control per kind, `archerTarget`.
+- Scenario 012: both defenders on offer, an archer posted, he takes aim, the zombie is shot down. Every battle baseline changes: the rail has a second recruit control.
+- Unit tests: target choice, cadence, never moves, zombies still flee him, cost and refusal.
 
 ### 13. Waves and victory
 

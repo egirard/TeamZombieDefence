@@ -26,19 +26,21 @@ export interface GeneralState {
   outUntil: number;
 }
 
+export type DefenderKind = 'swordsman' | 'archer';
+
 export interface DefenderState {
   id: string;
   seat: SeatId;
-  kind: 'swordsman';
+  kind: DefenderKind;
   /** The post: where the defender was recruited and what it guards. */
   px: number;
   py: number;
   /** Where the defender is right now. */
   x: number;
   y: number;
-  /** While it has a zombie in reach: the tick of its next blow. */
+  /** While it has a zombie in reach (an archer: in range): the tick of its next blow or shot. */
   strikesAt: number;
-  /** The zombie it is after, if any. */
+  /** The zombie it is after (an archer: aiming at), if any. */
   quarry: string | null;
 }
 

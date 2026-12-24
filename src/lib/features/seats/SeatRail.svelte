@@ -5,6 +5,7 @@
   import Icon from '$lib/ui/Icon.svelte';
   import { seatColour } from './colours';
   import type { Blocked } from '$features/defenders/rules';
+  import type { DefenderKind } from '$lib/game/state';
 
   interface Props {
     seat: Seat;
@@ -15,16 +16,16 @@
     purse?: number | null;
     /** Zombies the team has defeated, once there is a battle to count them in. */
     tally?: number | null;
-    /** Set during the battle: what recruiting costs and, if it cannot be done now, what is missing. */
-    recruit?: { cost: number; blocked: Blocked } | null;
-    onrecruit?: (seat: Seat) => void;
+    /** Set during the battle: each kind of defender on offer, what it costs and, if it cannot be recruited now, what is missing. */
+    recruits?: { kind: DefenderKind; cost: number; blocked: Blocked }[] | null;
+    onrecruit?: (seat: Seat, kind: DefenderKind) => void;
     /** Set once the battle is over: this seat may clear the table for a new game. */
     onagain?: (() => void) | null;
     /** False once the battle is over: nobody sits down at a lost battle. */
     canjoin?: boolean;
     onjoin: (seat: Seat) => void;
   }
-  let { seat, state, onstart = null, purse = null, tally = null, recruit = null, onrecruit, onagain = null, canjoin = true, onjoin }: Props = $props();
+  let { seat, state, onstart = null, purse = null, tally = null, recruits = null, onrecruit, onagain = null, canjoin = true, onjoin }: Props = $props();
 
   const taken = $derived(Boolean(state.uid));
   const rotation = $derived(rotationFor(seat.edge));
@@ -57,7 +58,7 @@
         {#if state.name}<span class="name">{state.name}</span>{/if}
       </span>
       {#if purse !== null}
-        <span class="purse" class:short={recruit?.blocked === 'coins'} data-testid="seat-purse-{seat.id}" aria-label={`${purse} coins`}>
+        <span class="purse" class:short={recruits?.[0]?.blocked === 'coins'} data-testid="seat-purse-{seat.id}" aria-label={`${purse} coins`}>
           <Icon name="coin" /><span class="count">{purse}</span>
         </span>
       {/if}
@@ -66,19 +67,21 @@
           <Icon name="skull" /><span class="count">{tally}</span>
         </span>
       {/if}
-      {#if recruit}
-        <button
-          class="action recruit"
-          data-testid="seat-recruit-swordsman-{seat.id}"
-          data-blocked={recruit.blocked ?? ''}
-          aria-label={`Recruit a swordsman for ${recruit.cost} coins`}
-          aria-disabled={recruit.blocked !== null}
-          onclick={() => recruit.blocked === null && onrecruit?.(seat)}
-        >
-          <Icon name="sword" />
-          <span class="cost">{recruit.cost}</span>
-        </button>
-        {#if recruit.blocked === 'hole'}
+      {#if recruits}
+        {#each recruits as recruit (recruit.kind)}
+          <button
+            class="action recruit"
+            data-testid="seat-recruit-{recruit.kind}-{seat.id}"
+            data-blocked={recruit.blocked ?? ''}
+            aria-label={`Recruit ${recruit.kind === 'archer' ? 'an archer' : 'a swordsman'} for ${recruit.cost} coins`}
+            aria-disabled={recruit.blocked !== null}
+            onclick={() => recruit.blocked === null && onrecruit?.(seat, recruit.kind)}
+          >
+            <Icon name={recruit.kind === 'archer' ? 'bow' : 'sword'} />
+            <span class="cost">{recruit.cost}</span>
+          </button>
+        {/each}
+        {#if recruits.some((r) => r.blocked === 'hole')}
           <!-- The coins are there: it is the general, standing inside the ring around the hole, who is in the way. -->
           <span class="barred" data-testid="seat-recruit-barred-{seat.id}" role="img" aria-label="Your general is too close to the hole to post anyone">
             <Icon name="hole" />
