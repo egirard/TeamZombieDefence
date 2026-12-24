@@ -17,7 +17,7 @@ export function reduceDefenders(state: GameState, event: GameEvent): GameState |
       return {
         ...state,
         purses: { ...state.purses, [general.seat]: state.purses[general.seat] - SWORDSMAN.cost },
-        defenders: [...state.defenders, { id: `d${state.defenders.length + 1}`, seat: general.seat, kind, px: general.x, py: general.y }]
+        defenders: [...state.defenders, { id: `d${state.defenders.length + 1}`, seat: general.seat, kind, px: general.x, py: general.y, x: general.x, y: general.y, strikesAt: 0, quarry: null }]
       };
     }
     default:

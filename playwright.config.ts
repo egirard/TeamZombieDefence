@@ -17,8 +17,10 @@ export default defineConfig({
     toHaveScreenshot: {
       maxDiffPixels: 0,
       // Playwright's default per-pixel colour threshold (0.2) calls two dark colours equal: it did
-      // not see the zombie hole appear on the dark field. Zero means zero.
-      threshold: 0,
+      // not see the zombie hole appear on the dark field (that difference needs 0.15 or less).
+      // Zero is too strict: where translucent shapes overlap, antialiasing differs by a few grey
+      // levels from run to run on one machine (up to 0.06). See docs/open-questions.md G-8.
+      threshold: 0.1,
       animations: 'disabled',
       caret: 'hide',
       scale: 'css'

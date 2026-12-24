@@ -33,7 +33,7 @@ An implementation-oriented summary of Team Zombie Defence. Sections marked **(pl
 - Speed 1.2 units per tick. Health 2.
 - **Wander:** a shambler picks a random direction and walks it for 40 to 120 ticks, then picks another. One that reaches the edge of the field turns to a new direction.
 - **Notice range 90 units**, measured to a headquarters' walls (its centre is 45 further). A shambler acts only on what is inside that range:
-  - a **threat** (a defender): it walks directly away from the nearest one;
+  - a **threat** (a defender within 90 units): it walks directly away from the nearest one, and goes back to wandering once none is in range;
   - otherwise a **target** (a headquarters): it walks to the nearest one and, on reaching it, attacks for **1 damage every 20 ticks**;
   - otherwise it wanders.
 
@@ -60,6 +60,7 @@ An implementation-oriented summary of Team Zombie Defence. Sections marked **(pl
 
 - Each player has their own **purse**, starting at **10 coins**.
 - Every zombie defeated pays its **bounty (2 coins for a shambler) to every player's purse**.
+- Each seat shows the team's **tally** of zombies defeated.
 
 ## Defenders
 
@@ -69,7 +70,8 @@ An implementation-oriented summary of Team Zombie Defence. Sections marked **(pl
 ### Swordsmen
 
 - Cost **5 coins**.
-- A swordsman guards the **150 units around his post**. He runs (2.5 units per tick) at the nearest zombie inside that circle, strikes when within 25 units for **1 damage every 5 ticks**, and walks back to his post when the circle is clear.
+- A swordsman guards the **150 units around his post**. He runs (2.5 units per tick) at the nearest zombie inside that circle and, once after one, follows it up to **220 units from his post**. Within 25 units he strikes for **1 damage every 5 ticks**, the first blow 5 ticks after getting there. With nothing to chase he walks back to his post.
+- Swordsmen cannot be hurt yet (RQ-10).
 
 ### Archers, net-throwers, flamethrowers **(planned)**
 

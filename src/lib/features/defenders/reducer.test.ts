@@ -25,7 +25,7 @@ describe('tooNearHole', () => {
 describe('defender/recruited', () => {
   it('posts a swordsman where the general stands and takes 5 coins', () => {
     const s = reduce([...started(), recruit(0)]);
-    expect(s.defenders).toEqual([{ id: 'd1', seat: 'bottom-1', kind: 'swordsman', px: 800, py: 660 }]);
+    expect(s.defenders).toEqual([{ id: 'd1', seat: 'bottom-1', kind: 'swordsman', px: 800, py: 660, x: 800, y: 660, strikesAt: 0, quarry: null }]);
     expect(s.purses['bottom-1']).toBe(5);
     expect(s.diagnostics).toEqual([]);
   });

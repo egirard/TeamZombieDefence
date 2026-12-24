@@ -12,6 +12,8 @@
     onstart?: ((seat: Seat) => void) | null;
     /** This seat's coins, once it has a purse. */
     purse?: number | null;
+    /** Zombies the team has defeated, once there is a battle to count them in. */
+    tally?: number | null;
     /** Set during the battle: what recruiting costs and, if it cannot be done now, what is missing. */
     recruit?: { cost: number; blocked: Blocked } | null;
     onrecruit?: (seat: Seat) => void;
@@ -21,7 +23,7 @@
     canjoin?: boolean;
     onjoin: (seat: Seat) => void;
   }
-  let { seat, state, onstart = null, purse = null, recruit = null, onrecruit, onagain = null, canjoin = true, onjoin }: Props = $props();
+  let { seat, state, onstart = null, purse = null, tally = null, recruit = null, onrecruit, onagain = null, canjoin = true, onjoin }: Props = $props();
 
   const taken = $derived(Boolean(state.uid));
   const rotation = $derived(rotationFor(seat.edge));
@@ -56,6 +58,11 @@
       {#if purse !== null}
         <span class="purse" class:short={recruit?.blocked === 'coins'} data-testid="seat-purse-{seat.id}" aria-label={`${purse} coins`}>
           <Icon name="coin" /><span class="count">{purse}</span>
+        </span>
+      {/if}
+      {#if tally !== null}
+        <span class="tally" data-testid="seat-tally-{seat.id}" aria-label={`${tally} zombies defeated`}>
+          <Icon name="skull" /><span class="count">{tally}</span>
         </span>
       {/if}
       {#if recruit}
@@ -167,6 +174,14 @@
     align-items: center;
     gap: 0.25em;
     color: var(--accent);
+    font-size: calc(var(--target) * 0.55);
+    font-weight: 700;
+  }
+  .tally {
+    display: flex;
+    align-items: center;
+    gap: 0.25em;
+    color: #9fc27a;
     font-size: calc(var(--target) * 0.55);
     font-weight: 700;
   }

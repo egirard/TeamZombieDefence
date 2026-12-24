@@ -57,14 +57,16 @@
 <style>
   .general {
     cursor: pointer;
-    transition: transform 100ms linear;
     outline: none;
+  }
+  :global(.glide) .general {
+    transition: transform 100ms linear;
   }
   .general.idle {
     cursor: default;
   }
   @media (prefers-reduced-motion: reduce) {
-    .general {
+    :global(.glide) .general {
       transition: none;
     }
   }

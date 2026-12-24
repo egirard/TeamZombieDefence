@@ -1,6 +1,6 @@
 import { HOLE, WORLD } from '$features/map/world';
 import { draw } from '$lib/game/random';
-import type { GameState, HqState, ZombieState } from '$lib/game/state';
+import type { DefenderState, GameState, HqState, ZombieState } from '$lib/game/state';
 import { HQ_RADIUS } from '$features/hq/placement';
 
 /** Tier 1. Slow, aimless. */
@@ -12,7 +12,10 @@ export const SHAMBLER = {
   /** How close something must be before a shambler notices it. Very short. */
   notice: 90,
   /** One point of damage every this many ticks while attacking. */
-  strikeEvery: 20
+  strikeEvery: 20,
+  health: 2,
+  /** Coins paid to every purse when one is defeated. */
+  bounty: 2
 } as const;
 
 export const FIRST_EMERGENCE = 10;
@@ -67,6 +70,20 @@ export function noticedHq(z: { x: number; y: number }, hqs: readonly HqState[]):
   return best;
 }
 
+/** The nearest defender within notice range, if any. A shambler runs from it. */
+export function noticedThreat(z: { x: number; y: number }, defenders: readonly DefenderState[]): DefenderState | null {
+  let best: DefenderState | null = null;
+  let bestDistance = Infinity;
+  for (const d of defenders) {
+    const distance = Math.hypot(d.x - z.x, d.y - z.y);
+    if (distance <= SHAMBLER.notice && distance < bestDistance) {
+      best = d;
+      bestDistance = distance;
+    }
+  }
+  return best;
+}
+
 /** One tick of every zombie, then the hole lets the next one out if it is due. */
 export function stepZombies(state: GameState): GameState {
   let wander = state.rng.wander;
@@ -74,6 +91,21 @@ export function stepZombies(state: GameState): GameState {
   const damage = new Map<string, number>();
 
   for (let z of state.zombies) {
+    const threat = noticedThreat(z, state.defenders);
+    if (threat) {
+      // A threat in sight comes before everything: straight away from it.
+      const d = Math.hypot(z.x - threat.x, z.y - threat.y);
+      const away = d > 0 ? { dx: (z.x - threat.x) / d, dy: (z.y - threat.y) / d } : { dx: z.dx, dy: z.dy };
+      zombies.push({
+        ...z,
+        x: clamp(z.x + away.dx * SHAMBLER.speed, SHAMBLER.radius, WORLD.width - SHAMBLER.radius),
+        y: clamp(z.y + away.dy * SHAMBLER.speed, SHAMBLER.radius, WORLD.height - SHAMBLER.radius),
+        mood: 'flee',
+        strikesAt: 0
+      });
+      continue;
+    }
+
     const target = noticedHq(z, state.hqs);
     if (target) {
       // A target in sight: walk up to its walls, then hit it.
@@ -109,7 +141,7 @@ export function stepZombies(state: GameState): GameState {
   let { emerged, nextEmergence } = state;
   if (state.tick === nextEmergence) {
     emerged += 1;
-    const fresh: ZombieState = { id: `z${emerged}`, x: HOLE.x, y: HOLE.y, dx: 0, dy: 0, legEnds: 0, mood: 'wander', strikesAt: 0 };
+    const fresh: ZombieState = { id: `z${emerged}`, x: HOLE.x, y: HOLE.y, dx: 0, dy: 0, legEnds: 0, mood: 'wander', health: SHAMBLER.health, strikesAt: 0 };
     const leg = newLeg(fresh, state.tick, wander);
     zombies.push(leg.zombie);
     wander = leg.next;

@@ -10,3 +10,4 @@ Each directory is one numbered scenario: a spec, committed baseline screenshots,
 | 004 | [Headquarters falls](004-headquarters-falls/README.md) | A zombie notices an undefended headquarters, attacks it until it falls, the battle is lost, and a new game clears the table |
 | 005 | [General moves](005-general-moves/README.md) | A player chooses their general with a tap and sends it across the field with another |
 | 006 | [Recruit a swordsman](006-recruit-swordsman/README.md) | A seat shows its purse; recruiting posts a swordsman at the general for 5 coins; the control is dimmed near the hole and when the purse is short |
+| 007 | [Swordsman defeats zombies](007-swordsman-defeats-zombies/README.md) | A swordsman chases down zombies in his circle; they flee; each kill pays every purse and adds to the tally; the defended headquarters holds |

@@ -29,6 +29,13 @@ export interface DefenderState {
   /** The post: where the defender was recruited and what it guards. */
   px: number;
   py: number;
+  /** Where the defender is right now. */
+  x: number;
+  y: number;
+  /** While it has a zombie in reach: the tick of its next blow. */
+  strikesAt: number;
+  /** The zombie it is after, if any. */
+  quarry: string | null;
 }
 
 export interface ZombieState {
@@ -41,12 +48,13 @@ export interface ZombieState {
   /** Tick at which the current leg ends and a new heading is chosen. */
   legEnds: number;
   mood: ZombieMood;
+  health: number;
   /** While attacking: the tick of its next blow. */
   strikesAt: number;
 }
 
-/** What a zombie is doing: wandering, walking to a target it has noticed, or attacking it. */
-export type ZombieMood = 'wander' | 'approach' | 'attack';
+/** What a zombie is doing: wandering, running from a threat, walking to a target it has noticed, or attacking it. */
+export type ZombieMood = 'wander' | 'flee' | 'approach' | 'attack';
 
 export type Phase = 'lobby' | 'playing' | 'lost';
 
@@ -74,6 +82,8 @@ export interface GameState {
   /** How many zombies have come out of the hole, and the tick the next one is due. */
   emerged: number;
   nextEmergence: number;
+  /** Zombies the team has defeated. */
+  defeated: number;
   diagnostics: Diagnostic[];
 }
 
@@ -93,6 +103,7 @@ export function initialState(): GameState {
     zombies: [],
     emerged: 0,
     nextEmergence: 0,
+    defeated: 0,
     diagnostics: []
   };
 }

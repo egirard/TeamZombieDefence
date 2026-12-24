@@ -38,6 +38,8 @@
 
   // The battle as it is right now: the recorded state run forward to the tick the clock has
   // reached. With a manual clock (scenarios) the two are always the same tick.
+  // With a manual clock nothing glides between ticks: a stepped battle is drawn exactly where it is.
+  let manual = $state(false);
   let liveTick = $state(0);
   const view = $derived(advanceTo(gameState, liveTick));
 
@@ -101,7 +103,8 @@
     // The table's clock. It only chooses which tick to show and records the clock in the
     // event stream every few seconds; the simulation itself never sees the time.
     const clock = new BattleClock();
-    const timer = manualClock()
+    manual = manualClock();
+    const timer = manual
       ? null
       : setInterval(() => {
           if (gameState.phase !== 'playing') return;
@@ -130,6 +133,7 @@
   <svg
     bind:this={board}
     class="board"
+    class:glide={!manual}
     data-testid="board"
     data-e2e-fit
     viewBox="0 0 {WORLD.width} {WORLD.height}"
@@ -169,6 +173,7 @@
       {seat}
       state={seatState(seat)}
       purse={view.purses[seat.id] ?? null}
+      tally={view.phase !== 'lobby' && seat.id in view.purses ? view.defeated : null}
       recruit={view.phase === 'playing' && seat.id in view.purses ? { cost: SWORDSMAN.cost, blocked: recruitBlocked(view, seat.id) } : null}
       onrecruit={recruit}
       onstart={view.phase === 'lobby' ? start : null}

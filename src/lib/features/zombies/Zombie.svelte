@@ -20,12 +20,13 @@
 </g>
 
 <style>
-  .zombie {
-    /* The simulation moves in ticks of 100 ms; the glide between them is only for the eye. */
+  /* The simulation moves in ticks of 100 ms; the glide between them is only for the eye, and
+     only while the table's own clock is running (the board is marked `glide`). */
+  :global(.glide) .zombie {
     transition: transform 100ms linear;
   }
   @media (prefers-reduced-motion: reduce) {
-    .zombie {
+    :global(.glide) .zombie {
       transition: none;
     }
   }
@@ -38,8 +39,15 @@
     fill: #101815;
   }
   /* A zombie that has noticed a target stares at it with red eyes. */
-  .zombie:not([data-mood='wander']) .eye {
+  .zombie[data-mood='approach'] .eye,
+  .zombie[data-mood='attack'] .eye {
     fill: #e23b3b;
+  }
+  /* One that is running from a defender has wide white eyes. */
+  .zombie[data-mood='flee'] .eye {
+    fill: #fff;
+    stroke: #101815;
+    stroke-width: 1.5;
   }
   .zombie[data-mood='attack'] .body {
     fill: #a9c44f;

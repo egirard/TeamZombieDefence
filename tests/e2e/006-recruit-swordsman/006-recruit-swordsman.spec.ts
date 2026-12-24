@@ -36,7 +36,7 @@ test.describe('006 - Recruit a swordsman', () => {
       verifications: [
         { spec: 'One swordsman in the seat\'s colour is posted at the general\'s position (800, 660)', check: async () => {
           await expect(page.getByTestId('defender-d1')).toHaveAttribute('data-seat', 'bottom-1');
-          expect((await gameState(page)).defenders).toEqual([{ id: 'd1', seat: 'bottom-1', kind: 'swordsman', px: 800, py: 660 }]);
+          expect((await gameState(page)).defenders).toMatchObject([{ id: 'd1', seat: 'bottom-1', kind: 'swordsman', px: 800, py: 660 }]);
         } },
         { spec: 'It cost 5 coins: the purse shows 5', check: async () => {
           await expect(purse).toHaveText('5');
@@ -78,7 +78,7 @@ test.describe('006 - Recruit a swordsman', () => {
       description: 'The general walks out to the left, the player recruits a second swordsman with their last coins, and the general steps aside',
       verifications: [
         { spec: 'A second swordsman is posted where the general stood (500, 600)', check: async () => {
-          expect((await gameState(page)).defenders[1]).toEqual({ id: 'd2', seat: 'bottom-1', kind: 'swordsman', px: 500, py: 600 });
+          expect((await gameState(page)).defenders[1]).toMatchObject({ id: 'd2', seat: 'bottom-1', kind: 'swordsman', px: 500, py: 600 });
         } },
         { spec: 'The purse is empty and shown in red', check: async () => {
           await expect(purse).toHaveText('0');

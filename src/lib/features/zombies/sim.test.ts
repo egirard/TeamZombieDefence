@@ -116,7 +116,7 @@ describe('shamblers attacking a headquarters', () => {
   const withZombie = (x: number, y: number) => ({
     ...battle(),
     nextEmergence: Infinity,
-    zombies: [{ id: 'z1', x, y, dx: 1, dy: 0, legEnds: 9999, mood: 'wander' as const, strikesAt: 0 }]
+    zombies: [{ id: 'z1', x, y, dx: 1, dy: 0, legEnds: 9999, mood: 'wander' as const, health: 2, strikesAt: 0 }]
   });
 
   it('wander past a headquarters they have not noticed', () => {
