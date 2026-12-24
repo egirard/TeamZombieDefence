@@ -22,7 +22,8 @@ export function reduceClock(state: GameState, event: GameEvent): GameState | str
       };
     }
     case 'time/advanced': {
-      if (state.phase !== 'playing') return 'the battle is not running';
+      // Legal once the battle has begun, and still legal as the record of the tick it was lost on.
+      if (state.phase === 'lobby') return 'the battle is not running';
       if (typeof event.payload.tick !== 'number') return 'time/advanced needs a tick';
       return { ...state };
     }

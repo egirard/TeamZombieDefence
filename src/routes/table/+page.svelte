@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { base } from '$app/paths';
   import { openGame, type Game } from '$lib/game/store';
   import type { GameState } from '$lib/game/state';
   import { initialState } from '$lib/game/state';
@@ -43,6 +44,18 @@
 
   const join = (seat: Seat) => command('seat/taken', { seat: seat.id, uid: `table:${seat.id}` });
   const start = (seat: Seat) => game?.append('game/started', { seat: seat.id, tick: 0 });
+
+  /** Clears the table for a new game, keeping any other settings in the address. */
+  function again() {
+    const query = new URLSearchParams(location.search);
+    query.set('new', '1');
+    location.assign(`${base}/table/?${query}`);
+  }
+
+  // The moment the battle is lost is recorded at once, so a reload finds it lost.
+  $effect(() => {
+    if (view.phase === 'lost' && gameState.phase === 'playing') game?.append('time/advanced', { tick: view.tick });
+  });
 
   onMount(() => {
     diagonal = readDiagonalInches();
@@ -97,14 +110,27 @@
     {#each view.zombies as zombie (zombie.id)}
       <Zombie {zombie} />
     {/each}
+    {#if view.phase === 'lost'}
+      <!-- Night falls on a lost battle; the fallen headquarters stays lit above it. -->
+      <rect class="defeat" data-testid="defeat" width={WORLD.width} height={WORLD.height} role="img" aria-label="The battle is lost" />
+      {#each view.hqs.filter((h) => h.health <= 0) as hq (hq.seat)}
+        <Hq {hq} />
+      {/each}
+    {/if}
   </svg>
 
   {#each seats as seat (seat.id)}
-    <SeatRail {seat} state={seatState(seat)} onstart={view.phase === 'lobby' ? start : null} onjoin={join} />
+    <SeatRail
+      {seat}
+      state={seatState(seat)}
+      onstart={view.phase === 'lobby' ? start : null}
+      onagain={view.phase === 'lost' ? again : null}
+      canjoin={view.phase !== 'lost'}
+      onjoin={join}
+    />
   {/each}
 
   <div class="corner">
-    <span class="code" data-testid="room-code" aria-label="Room code">{gameState.gameId ?? ''}</span>
     <span class="status" role="status" data-status={status} data-e2e-status-area aria-label="Connection status"><span class="dot"></span></span>
     <span class="build" data-testid="build-marker">{__GIT_HASH__.slice(0, 7)}</span>
   </div>
@@ -138,6 +164,11 @@
     stroke: #33483c;
     stroke-width: 4;
   }
+  .defeat {
+    fill: #000;
+    opacity: 0.6;
+    pointer-events: none;
+  }
   .corner {
     position: absolute;
     right: 1.5rem;
@@ -148,9 +179,6 @@
     font-size: 0.75rem;
     opacity: 0.55;
     pointer-events: none;
-  }
-  .code {
-    letter-spacing: 0.2em;
   }
   .status {
     width: 0.6rem;

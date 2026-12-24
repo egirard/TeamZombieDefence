@@ -32,9 +32,9 @@ An implementation-oriented summary of Team Zombie Defence. Sections marked **(pl
 
 - Speed 1.2 units per tick. Health 2.
 - **Wander:** a shambler picks a random direction and walks it for 40 to 120 ticks, then picks another. One that reaches the edge of the field turns to a new direction.
-- **Notice range 90 units.** A shambler acts only on what is inside that range:
+- **Notice range 90 units**, measured to a headquarters' walls (its centre is 45 further). A shambler acts only on what is inside that range:
   - a **threat** (a defender): it walks directly away from the nearest one;
-  - otherwise a **target** (a headquarters): it walks to the nearest one and, on reaching it, attacks for **1 damage every 10 ticks**;
+  - otherwise a **target** (a headquarters): it walks to the nearest one and, on reaching it, attacks for **1 damage every 20 ticks**;
   - otherwise it wanders.
 
 ### Higher tiers **(planned)**

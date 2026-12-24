@@ -86,3 +86,21 @@ describe('createReducer', () => {
     expect(s.diagnostics).toEqual([{ eventId: events[2].id, reason: 'duplicate event id' }]);
   });
 });
+
+describe('a lost battle', () => {
+  const lost = () => [...started(), event('time/advanced', { tick: 2000 })];
+  it('is recorded by the clock event that runs into it, at the tick it was lost', () => {
+    const s = reduce(lost());
+    expect(s).toMatchObject({ phase: 'lost', tick: 858 });
+    expect(s.diagnostics).toEqual([]);
+  });
+  it('does not move again', () => {
+    const s = reduce([...lost(), event('time/advanced', { tick: 3000 })]);
+    expect(s).toMatchObject({ phase: 'lost', tick: 858 });
+  });
+  it('cannot be restarted', () => {
+    const s = reduce([...lost(), event('game/started', { seat: 'bottom-1', tick: 0 })]);
+    expect(s.phase).toBe('lost');
+    expect(s.diagnostics).toHaveLength(1);
+  });
+});

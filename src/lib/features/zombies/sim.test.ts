@@ -3,7 +3,7 @@ import { WORLD } from '$features/map/world';
 import { reduce } from '$lib/game/reduce';
 import { advanceTo } from '$lib/game/sim';
 import { battle, created, event, resetSequence } from '$lib/game/test-fixtures';
-import { emergenceInterval, randomHeading, SHAMBLER } from './sim';
+import { emergenceInterval, noticedHq, randomHeading, SHAMBLER } from './sim';
 
 beforeEach(resetSequence);
 
@@ -94,5 +94,62 @@ describe('determinism', () => {
     ];
     expect(reduce(events)).toEqual(reduce(events));
     expect(reduce(events).zombies).toEqual(advanceTo(battle(), 400).zombies);
+  });
+});
+
+describe('noticedHq', () => {
+  const hq = (seat: string, x: number, y: number, health = 20) => ({ seat, x, y, health }) as never;
+  it('notices a headquarters whose walls are within 90 units', () => {
+    expect(noticedHq({ x: 800, y: 615 }, [hq('bottom-1', 800, 750)])?.seat).toBe('bottom-1');
+    expect(noticedHq({ x: 800, y: 614 }, [hq('bottom-1', 800, 750)])).toBeNull();
+  });
+  it('picks the nearest of several', () => {
+    expect(noticedHq({ x: 100, y: 100 }, [hq('a', 180, 100), hq('b', 100, 160)])?.seat).toBe('b');
+  });
+  it('ignores a fallen headquarters', () => {
+    expect(noticedHq({ x: 800, y: 700 }, [hq('bottom-1', 800, 750, 0)])).toBeNull();
+  });
+});
+
+describe('shamblers attacking a headquarters', () => {
+  // A battle with one zombie placed by hand and the hole silenced, so only that zombie acts.
+  const withZombie = (x: number, y: number) => ({
+    ...battle(),
+    nextEmergence: Infinity,
+    zombies: [{ id: 'z1', x, y, dx: 1, dy: 0, legEnds: 9999, mood: 'wander' as const, strikesAt: 0 }]
+  });
+
+  it('wander past a headquarters they have not noticed', () => {
+    const s = advanceTo(withZombie(500, 750), 10);
+    expect(s.zombies[0]).toMatchObject({ mood: 'wander', y: 750 });
+    expect(s.zombies[0].x).toBeCloseTo(512, 9);
+  });
+  it('walk straight to one they notice, at their own speed', () => {
+    const s = advanceTo(withZombie(800, 620), 1);
+    expect(s.zombies[0].mood).toBe('approach');
+    expect(s.zombies[0].x).toBeCloseTo(800, 9);
+    expect(s.zombies[0].y).toBeCloseTo(621.2, 9);
+  });
+  it('stop at its walls and strike 20 ticks later, then every 20 ticks', () => {
+    // 57 units from the centre is touching: HQ radius 45 plus the zombie's 12.
+    let s = advanceTo(withZombie(800, 693), 1);
+    expect(s.zombies[0]).toMatchObject({ mood: 'attack', strikesAt: 21, y: 693 });
+    s = advanceTo(s, 20);
+    expect(s.hqs[0].health).toBe(20);
+    s = advanceTo(s, 21);
+    expect(s.hqs[0].health).toBe(19);
+    s = advanceTo(s, 41);
+    expect(s.hqs[0].health).toBe(18);
+  });
+  it('lose the battle for the team when a headquarters reaches zero, and the simulation stops', () => {
+    const start = withZombie(800, 693);
+    const s = advanceTo({ ...start, hqs: [{ ...start.hqs[0], health: 1 }] }, 500);
+    expect(s).toMatchObject({ phase: 'lost', tick: 21 });
+    expect(s.hqs[0].health).toBe(0);
+    expect(advanceTo(s, 900)).toBe(s);
+  });
+  it('lose the seeded battle at tick 858 when nobody defends', () => {
+    const s = advanceTo(battle(), 5000);
+    expect(s).toMatchObject({ phase: 'lost', tick: 858 });
   });
 });

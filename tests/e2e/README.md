@@ -7,3 +7,4 @@ Each directory is one numbered scenario: a spec, committed baseline screenshots,
 | 001 | [App shell and seats](001-app-shell-and-seats/README.md) | The table loads with a seat per edge; a player takes the bottom seat; it survives a reload |
 | 002 | [Headquarters](002-headquarters/README.md) | The hole is in the centre; taking a seat raises that player's headquarters in front of them in their colour |
 | 003 | [Zombies emerge](003-zombies-emerge/README.md) | A seated player starts the battle; zombies emerge from the hole on schedule and wander; a reload replays the same battle |
+| 004 | [Headquarters falls](004-headquarters-falls/README.md) | A zombie notices an undefended headquarters, attacks it until it falls, the battle is lost, and a new game clears the table |

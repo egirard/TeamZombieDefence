@@ -1,9 +1,19 @@
 import { HOLE, WORLD } from '$features/map/world';
 import { draw } from '$lib/game/random';
-import type { GameState, ZombieState } from '$lib/game/state';
+import type { GameState, HqState, ZombieState } from '$lib/game/state';
+import { HQ_RADIUS } from '$features/hq/placement';
 
 /** Tier 1. Slow, aimless. */
-export const SHAMBLER = { speed: 1.2, radius: 12, legMin: 40, legMax: 120 } as const;
+export const SHAMBLER = {
+  speed: 1.2,
+  radius: 12,
+  legMin: 40,
+  legMax: 120,
+  /** How close something must be before a shambler notices it. Very short. */
+  notice: 90,
+  /** One point of damage every this many ticks while attacking. */
+  strikeEvery: 20
+} as const;
 
 export const FIRST_EMERGENCE = 10;
 
@@ -42,14 +52,49 @@ function newLeg(z: ZombieState, tick: number, position: number): { zombie: Zombi
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
+/** The nearest standing headquarters whose walls are within notice range, if any. */
+export function noticedHq(z: { x: number; y: number }, hqs: readonly HqState[]): HqState | null {
+  let best: HqState | null = null;
+  let bestDistance = Infinity;
+  for (const hq of hqs) {
+    if (hq.health <= 0) continue;
+    const d = Math.hypot(hq.x - z.x, hq.y - z.y);
+    if (d - HQ_RADIUS <= SHAMBLER.notice && d < bestDistance) {
+      best = hq;
+      bestDistance = d;
+    }
+  }
+  return best;
+}
+
 /** One tick of every zombie, then the hole lets the next one out if it is due. */
 export function stepZombies(state: GameState): GameState {
   let wander = state.rng.wander;
   const zombies: ZombieState[] = [];
+  const damage = new Map<string, number>();
 
   for (let z of state.zombies) {
-    if (state.tick >= z.legEnds) {
-      const leg = newLeg(z, state.tick, wander);
+    const target = noticedHq(z, state.hqs);
+    if (target) {
+      // A target in sight: walk up to its walls, then hit it.
+      const reach = HQ_RADIUS + SHAMBLER.radius;
+      const d = Math.hypot(target.x - z.x, target.y - z.y);
+      if (d > reach) {
+        const step = Math.min(SHAMBLER.speed, d - reach);
+        zombies.push({ ...z, x: z.x + ((target.x - z.x) / d) * step, y: z.y + ((target.y - z.y) / d) * step, mood: 'approach', strikesAt: 0 });
+      } else if (z.mood !== 'attack') {
+        zombies.push({ ...z, mood: 'attack', strikesAt: state.tick + SHAMBLER.strikeEvery });
+      } else if (state.tick >= z.strikesAt) {
+        damage.set(target.seat, (damage.get(target.seat) ?? 0) + 1);
+        zombies.push({ ...z, strikesAt: state.tick + SHAMBLER.strikeEvery });
+      } else {
+        zombies.push(z);
+      }
+      continue;
+    }
+
+    if (z.mood !== 'wander' || state.tick >= z.legEnds) {
+      const leg = newLeg({ ...z, mood: 'wander', strikesAt: 0 }, state.tick, wander);
       z = leg.zombie;
       wander = leg.next;
     }
@@ -64,11 +109,16 @@ export function stepZombies(state: GameState): GameState {
   let { emerged, nextEmergence } = state;
   if (state.tick === nextEmergence) {
     emerged += 1;
-    const leg = newLeg({ id: `z${emerged}`, x: HOLE.x, y: HOLE.y, dx: 0, dy: 0, legEnds: 0 }, state.tick, wander);
+    const fresh: ZombieState = { id: `z${emerged}`, x: HOLE.x, y: HOLE.y, dx: 0, dy: 0, legEnds: 0, mood: 'wander', strikesAt: 0 };
+    const leg = newLeg(fresh, state.tick, wander);
     zombies.push(leg.zombie);
     wander = leg.next;
     nextEmergence = state.tick + emergenceInterval(state.tick);
   }
 
-  return { ...state, zombies, emerged, nextEmergence, rng: { ...state.rng, wander } };
+  const hqs = damage.size ? state.hqs.map((h) => ({ ...h, health: Math.max(0, h.health - (damage.get(h.seat) ?? 0)) })) : state.hqs;
+  // The team stands or falls together: one headquarters lost is the battle lost.
+  const phase = hqs.some((h) => h.health <= 0) ? 'lost' : state.phase;
+
+  return { ...state, phase, hqs, zombies, emerged, nextEmergence, rng: { ...state.rng, wander } };
 }

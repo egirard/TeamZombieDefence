@@ -21,8 +21,8 @@ test.describe('001 - App shell and seats', () => {
           await expect(page.locator('[data-testid^="seat-join-"]')).toHaveCount(4);
           await expect(page.locator('[data-taken="true"]')).toHaveCount(0);
         } },
-        { spec: 'The pinned room code and the build marker are shown', check: async () => {
-          await expect(page.getByTestId('room-code')).toHaveText('ABCDE');
+        { spec: 'The game has the pinned id and the build marker is shown', check: async () => {
+          expect((await page.evaluate(() => window.__TABLETOP__!.getState())).gameId).toBe('ABCDE');
           await expect(page.getByTestId('build-marker')).toHaveText('e2e-tes');
         } },
         { spec: 'The game was created with the seed from the URL', check: async () => {
@@ -61,8 +61,9 @@ test.describe('001 - App shell and seats', () => {
     await steps.step('persists-after-reload', {
       description: 'After a reload the same game and the taken seat are restored',
       verifications: [
-        { spec: 'The same room code is shown and the one-shot URL parameters are gone', check: async () => {
-          await expect(page.getByTestId('room-code')).toHaveText('ABCDE');
+        { spec: 'It is the same game and the one-shot URL parameters are gone', check: async () => {
+          await expect(page.getByTestId('seat-rail-bottom-1')).toHaveAttribute('data-taken', 'true');
+          expect((await page.evaluate(() => window.__TABLETOP__!.getState())).gameId).toBe('ABCDE');
           expect(new URL(page.url()).search).toBe('');
         } },
         { spec: 'The bottom seat is still taken', check: async () => {

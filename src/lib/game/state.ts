@@ -22,9 +22,15 @@ export interface ZombieState {
   dy: number;
   /** Tick at which the current leg ends and a new heading is chosen. */
   legEnds: number;
+  mood: ZombieMood;
+  /** While attacking: the tick of its next blow. */
+  strikesAt: number;
 }
 
-export type Phase = 'lobby' | 'playing';
+/** What a zombie is doing: wandering, walking to a target it has noticed, or attacking it. */
+export type ZombieMood = 'wander' | 'approach' | 'attack';
+
+export type Phase = 'lobby' | 'playing' | 'lost';
 
 export interface Diagnostic {
   eventId: string;

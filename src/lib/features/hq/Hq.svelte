@@ -17,6 +17,7 @@
   style="--seat:{seatColour(hq.seat)}"
   data-testid="hq-{hq.seat}"
   data-health={hq.health}
+  data-fallen={hq.health <= 0}
   role="img"
   aria-label={`Headquarters of seat ${hq.seat}, health ${hq.health} of ${HQ_MAX_HEALTH}`}
 >
@@ -55,5 +56,13 @@
     fill: var(--seat);
     stroke: #101815;
     stroke-width: 3;
+  }
+  /* Fallen: the colour is gone and the ring is a red wound. */
+  .hq[data-fallen='true'] .hall,
+  .hq[data-fallen='true'] .tower {
+    fill: #4d4d4d;
+  }
+  .hq[data-fallen='true'] .track {
+    stroke: #c0392b;
   }
 </style>

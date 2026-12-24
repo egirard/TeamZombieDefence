@@ -9,8 +9,9 @@
   class="zombie"
   style="transform: translate({zombie.x.toFixed(1)}px, {zombie.y.toFixed(1)}px)"
   data-testid="zombie-{zombie.id}"
+  data-mood={zombie.mood}
   role="img"
-  aria-label="Zombie"
+  aria-label={`Zombie, ${zombie.mood}`}
 >
   <circle class="body" r={SHAMBLER.radius} />
   <circle class="eye" cx="-4.5" cy="-2" r="2.6" />
@@ -35,6 +36,13 @@
   }
   .eye {
     fill: #101815;
+  }
+  /* A zombie that has noticed a target stares at it with red eyes. */
+  .zombie:not([data-mood='wander']) .eye {
+    fill: #e23b3b;
+  }
+  .zombie[data-mood='attack'] .body {
+    fill: #a9c44f;
   }
   .mouth {
     stroke: #101815;

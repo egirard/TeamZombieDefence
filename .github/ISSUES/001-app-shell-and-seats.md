@@ -8,7 +8,7 @@
 - [ ] Each empty rail offers a single icon control to take the seat.
 - [ ] Taking a seat replaces the control with a player icon on that rail only.
 - [ ] Reloading the page restores the same game and the taken seat.
-- [ ] A room code, the sync status and a build marker are visible in a corner.
+- [ ] The sync status and a build marker are visible in a corner.
 
 ## Design
 ### Screen
@@ -17,7 +17,7 @@
 │           [top-1]  (180°)    │
 │ [left-1]   (field)  [right-1]│
 │  (90°)               (270°)  │
-│          [bottom-1] (0°) ABCDE ● build
+│          [bottom-1] (0°)       ● build
 └──────────────────────────────┘
 ```
 ### Events (only those this slice observes)
@@ -28,7 +28,7 @@
 ### State (only what the UI reads)
 `gameId`, `seats[] { id, uid, name }`, `diagnostics[]`
 ### Test IDs
-`table`, `board`, `room-code`, `build-marker`, `seat-rail-<seat>`, `seat-join-<seat>`, `seat-name-<seat>`
+`table`, `board`, `build-marker`, `seat-rail-<seat>`, `seat-join-<seat>`, `seat-name-<seat>`
 
 ## Unit tests
 - `seatsFor`, `parseSeatId`, `rotationFor`, `positionAlongEdge`
@@ -39,9 +39,9 @@
 ## E2E scenario 001-app-shell-and-seats (new)
 | Step id | Action | Verifications |
 |---|---|---|
-| empty-table | goto `/table/?new=1&gameId=ABCDE&seed=1234` | 4 rails; 4 join controls; none taken; room code `ABCDE` and build marker; seed = 1234 |
+| empty-table | goto `/table/?new=1&gameId=ABCDE&seed=1234` | 4 rails; 4 join controls; none taken; game id `ABCDE` and build marker; seed = 1234 |
 | bottom-seat-taken | tap `seat-join-bottom-1` | bottom rail taken; 3 join controls left; bottom face 0°, top face 180°; state occupant `table:bottom-1`, no diagnostics |
-| persists-after-reload | reload | same room code, URL parameters gone; bottom still taken; events replayed `[game/created, seat/taken]` |
+| persists-after-reload | reload | same game id, URL parameters gone; bottom still taken; events replayed `[game/created, seat/taken]` |
 
 ## Documentation
 - `tests/e2e/README.md` scenario map

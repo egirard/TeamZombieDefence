@@ -9,9 +9,13 @@
     state: SeatState;
     /** Set while this seat may start the battle. */
     onstart?: ((seat: Seat) => void) | null;
+    /** Set once the battle is over: this seat may clear the table for a new game. */
+    onagain?: (() => void) | null;
+    /** False once the battle is over: nobody sits down at a lost battle. */
+    canjoin?: boolean;
     onjoin: (seat: Seat) => void;
   }
-  let { seat, state, onstart = null, onjoin }: Props = $props();
+  let { seat, state, onstart = null, onagain = null, canjoin = true, onjoin }: Props = $props();
 
   const taken = $derived(Boolean(state.uid));
   const rotation = $derived(rotationFor(seat.edge));
@@ -48,8 +52,13 @@
           <Icon name="play" />
         </button>
       {/if}
+      {#if onagain}
+        <button class="action" data-testid="seat-again-{seat.id}" aria-label="Start a new game" onclick={onagain}>
+          <Icon name="again" />
+        </button>
+      {/if}
     {:else}
-      <button class="join" data-testid="seat-join-{seat.id}" aria-label={`Take seat ${seat.id}`} onclick={() => onjoin(seat)}>
+      <button class="join" data-testid="seat-join-{seat.id}" aria-label={`Take seat ${seat.id}`} disabled={!canjoin} onclick={() => onjoin(seat)}>
         <Icon name="sit" />
       </button>
     {/if}
@@ -91,7 +100,11 @@
     place-items: center;
     cursor: pointer;
   }
-  .join:active {
+  .join:disabled {
+    opacity: 0.3;
+    cursor: default;
+  }
+  .join:active:not(:disabled) {
     background: var(--accent);
   }
   .action {

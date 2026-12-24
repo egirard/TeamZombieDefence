@@ -13,3 +13,9 @@ export async function advance(page: Page, ticks: number) {
   await page.evaluate((n) => window.__TABLETOP__!.advance(n), ticks);
   await expect(page.getByTestId('table')).toHaveAttribute('data-tick', String(target));
 }
+
+/** Lets up to `ticks` ticks pass and waits for the battle to be lost on the way. */
+export async function advanceUntilLost(page: Page, ticks: number) {
+  await page.evaluate((n) => window.__TABLETOP__!.advance(n), ticks);
+  await expect(page.getByTestId('table')).toHaveAttribute('data-phase', 'lost');
+}

@@ -1,6 +1,6 @@
 <script lang="ts">
   // Inline SVG icons. Every icon is direction-agnostic and carries no text.
-  interface Props { name: 'sit' | 'player' | 'table' | 'play'; size?: string }
+  interface Props { name: 'sit' | 'player' | 'table' | 'play' | 'again'; size?: string }
   let { name, size = '1.6em' }: Props = $props();
 </script>
 
@@ -13,5 +13,7 @@
     <rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="12" cy="12" r="4" />
   {:else if name === 'play'}
     <path d="M7 4l13 8-13 8z" fill="currentColor" />
+  {:else if name === 'again'}
+    <path d="M20 12a8 8 0 1 1-2.6-5.9" /><path d="M20 3v5h-5" />
   {/if}
 </svg>

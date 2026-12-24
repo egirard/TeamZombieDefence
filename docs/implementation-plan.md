@@ -69,7 +69,7 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 
 ### 1. The table shows a seat on each edge
 
-- The field fills the screen; each edge has a seat a player can take; the room code, sync status and build marker sit in a corner.
+- The field fills the screen; each edge has a seat a player can take; the sync status and build marker sit in a corner.
 - Introduces: the shell from the template without phones or relay, the bundled font, the world rectangle.
 - Scenario 001: empty table, bottom seat taken, survives a reload.
 - Unit tests: seats, seat reducer, local repository, room codes, screen sizing (from the template).
