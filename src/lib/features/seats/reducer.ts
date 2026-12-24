@@ -2,17 +2,20 @@ import type { GameEvent } from '$lib/game/events';
 import type { GameState, SeatState } from '$lib/game/state';
 import { parseSeatId, seatsFor, type SeatLayout } from '$lib/tabletop/seats';
 import { raiseHq } from '$features/hq/reducer';
+import { WAVES } from '$features/zombies/sim';
 
 // A reducer step returns the new state, a string diagnostic, or null to say "not mine".
 export function reduceSeats(state: GameState, event: GameEvent): GameState | string | null {
   switch (event.type) {
     case 'game/created': {
       if (state.gameId) return 'game already created';
-      const { gameId, seats, seed } = event.payload as { gameId?: string; seats?: SeatLayout; seed?: number };
+      const { gameId, seats, seed, waves } = event.payload as { gameId?: string; seats?: SeatLayout; seed?: number; waves?: number };
       if (!gameId || !seats) return 'game/created needs gameId and seats';
       if (!Number.isInteger(seed) || seed! <= 0) return 'game/created needs a positive integer seed';
+      // A battle is the full set of waves unless the game was created as a shorter one.
+      if (waves !== undefined && (!Number.isInteger(waves) || waves < 1 || waves > WAVES.length)) return `a battle has 1 to ${WAVES.length} waves`;
       const seatStates: SeatState[] = seatsFor(seats).map((s) => ({ id: s.id, uid: null, name: null }));
-      return { ...state, gameId, hostUid: event.actorUid, seed: seed!, seats: seatStates };
+      return { ...state, gameId, hostUid: event.actorUid, seed: seed!, seats: seatStates, waves: waves ?? WAVES.length };
     }
     // The occupant is `payload.uid` when the host appends on behalf of a table tap or a phone
     // intent, and the actor otherwise (a client that appends its own events, e.g. Firebase).

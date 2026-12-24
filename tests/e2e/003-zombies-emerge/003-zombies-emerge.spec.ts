@@ -67,10 +67,11 @@ test.describe('003 - Zombies emerge', () => {
     const before = await gameState(page);
 
     await steps.step('zombies-wander', {
-      description: 'A minute in (tick 600), fifteen zombies have emerged and wandered off in all directions',
+      description: 'A minute in (tick 600), the ten zombies of the first wave have wandered off in all directions and the second wave has begun',
       verifications: [
-        { spec: 'Fifteen zombies are on the field: one every 4 seconds since the first', check: async () => {
-          await expect(page.locator('[data-testid^="zombie-"]')).toHaveCount(15);
+        { spec: 'Eleven zombies are on the field: ten of the first wave, one every 4 seconds, and after a lull of 20 seconds the first of the second', check: async () => {
+          await expect(page.locator('[data-testid^="zombie-"]')).toHaveCount(11);
+          await expect(page.getByTestId('seat-wave-bottom-1')).toHaveText('2/5');
         } },
         { spec: 'Every zombie is inside the field', check: async () => {
           for (const z of before.zombies) {

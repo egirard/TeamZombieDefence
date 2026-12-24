@@ -24,7 +24,7 @@ See [commit-contract.md](commit-contract.md).
 
 | Event | Payload | Slice |
 |---|---|---|
-| `game/created` | `gameId`, `seats`, `seed` | 1 |
+| `game/created` | `gameId`, `seats`, `seed`, from 13 optional `waves` | 1 |
 | `seat/taken` | `seat`, `uid` | 1 (raises the HQ from 2, the general from 5, the purse from 6) |
 | `game/started` | `tick` (0) | 3 |
 | `time/advanced` | `tick` | 3 |
@@ -48,8 +48,8 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 010-bounty-for-every-seat
 011-zombies-hunt-the-general
 012-archers
-— planned —
 013-waves-and-victory
+— planned —
 014-runners
 015-ditches
 016-walls
@@ -158,7 +158,10 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 
 ### 13. Waves and victory
 
-- Zombies arrive in numbered waves with a lull between; a wave marker at every seat; clearing the last wave wins.
+- Zombies come in five waves (10, 14, 18, 22, 26 zombies, one every 40, 32, 26, 20, 14 ticks) with a lull of 200 ticks between; every seat shows the wave. When the last wave is out and no zombie stands, the battle is won: a gold frame, and each seat offers a new game.
+- Introduces: `waves`, `wave`, `waveLeft` in state, the `won` phase, an optional `waves` on `game/created` (`?waves=n` opens a shorter battle), the wave marker.
+- Scenario 013: a one-wave battle; the general hunts down all ten zombies; the battle is won at tick 953; a new game is a full battle. Scenario 003 now shows the second wave beginning; 004, 007 and 011 are retimed.
+- Unit tests: the wave schedule, the lull, the end of the last wave, the three conditions for winning, `waves` validation.
 
 ### 14. Runners
 

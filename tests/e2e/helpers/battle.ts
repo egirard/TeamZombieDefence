@@ -1,8 +1,8 @@
 import { expect, type Page } from '@playwright/test';
 
-/** Opens a fresh table with a pinned room code and seed and the manual clock, so the battle only moves when the scenario says so. */
-export async function openTable(page: Page, seed = 1234) {
-  await page.goto(`/table/?new=1&gameId=ABCDE&seed=${seed}&clock=manual`);
+/** Opens a fresh table with a pinned room code and seed and the manual clock, so the battle only moves when the scenario says so. `waves` asks for a shorter battle. */
+export async function openTable(page: Page, seed = 1234, waves?: number) {
+  await page.goto(`/table/?new=1&gameId=ABCDE&seed=${seed}&clock=manual${waves ? `&waves=${waves}` : ''}`);
 }
 
 export const gameState = (page: Page) => page.evaluate(() => window.__TABLETOP__!.getState());
@@ -18,6 +18,12 @@ export async function advance(page: Page, ticks: number) {
 export async function advanceUntilLost(page: Page, ticks: number) {
   await page.evaluate((n) => window.__TABLETOP__!.advance(n), ticks);
   await expect(page.getByTestId('table')).toHaveAttribute('data-phase', 'lost');
+}
+
+/** Lets up to `ticks` ticks pass and waits for the battle to be won on the way. */
+export async function advanceUntilWon(page: Page, ticks: number) {
+  await page.evaluate((n) => window.__TABLETOP__!.advance(n), ticks);
+  await expect(page.getByTestId('table')).toHaveAttribute('data-phase', 'won');
 }
 
 /** Taps the field at a point given in world units (the field is 1600 by 900). */

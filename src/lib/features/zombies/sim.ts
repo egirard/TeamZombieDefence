@@ -24,10 +24,17 @@ export const SHAMBLER = {
 
 export const FIRST_EMERGENCE = 10;
 
-/** Ticks between zombies: 40 at first, 2 fewer every minute of battle, never fewer than 10. */
-export function emergenceInterval(tick: number): number {
-  return Math.max(10, 40 - 2 * Math.floor(tick / 600));
-}
+/** The waves of a full battle: how many zombies each lets out and the ticks between them. */
+export const WAVES = [
+  { count: 10, every: 40 },
+  { count: 14, every: 32 },
+  { count: 18, every: 26 },
+  { count: 22, every: 20 },
+  { count: 26, every: 14 }
+] as const;
+
+/** Ticks between the last zombie of one wave and the first of the next. */
+export const LULL = 200;
 
 /**
  * A random direction as a unit vector, sampled in the unit disc and normalised. No
@@ -177,19 +184,27 @@ export function stepZombies(state: GameState): GameState {
     zombies.push({ ...z, x: cx, y: cy, legEnds: cx !== x || cy !== y ? state.tick : z.legEnds });
   }
 
-  let { emerged, nextEmergence } = state;
+  let { emerged, nextEmergence, wave, waveLeft } = state;
   if (state.tick === nextEmergence) {
+    // The lull is over: the next wave begins.
+    if (waveLeft === 0) {
+      wave += 1;
+      waveLeft = WAVES[wave - 1].count;
+    }
     emerged += 1;
+    waveLeft -= 1;
     const fresh: ZombieState = { id: `z${emerged}`, x: HOLE.x, y: HOLE.y, dx: 0, dy: 0, legEnds: 0, mood: 'wander', health: SHAMBLER.health, strikesAt: 0 };
     const leg = newLeg(fresh, state.tick, wander);
     zombies.push(leg.zombie);
     wander = leg.next;
-    nextEmergence = state.tick + emergenceInterval(state.tick);
+    nextEmergence = waveLeft > 0 ? state.tick + WAVES[wave - 1].every : wave < state.waves ? state.tick + LULL : 0;
   }
 
   const hqs = damage.size ? state.hqs.map((h) => ({ ...h, health: Math.max(0, h.health - (damage.get(h.seat) ?? 0)) })) : state.hqs;
   // The team stands or falls together: one headquarters lost is the battle lost.
-  const phase = hqs.some((h) => h.health <= 0) ? 'lost' : state.phase;
+  // And it wins when the last wave is out of the hole and not one zombie is left standing.
+  const cleared = state.waves > 0 && wave === state.waves && waveLeft === 0 && zombies.length === 0;
+  const phase = hqs.some((h) => h.health <= 0) ? 'lost' : cleared ? 'won' : state.phase;
 
   // A general who is caught is carried back to their headquarters and is out of action for a while.
   const generals = caught.size
@@ -200,5 +215,5 @@ export function stepZombies(state: GameState): GameState {
       })
     : state.generals;
 
-  return { ...state, phase, hqs, generals, zombies, emerged, nextEmergence, rng: { ...state.rng, wander } };
+  return { ...state, phase, hqs, generals, zombies, emerged, nextEmergence, wave, waveLeft, rng: { ...state.rng, wander } };
 }

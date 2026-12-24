@@ -3,19 +3,10 @@ import { WORLD } from '$features/map/world';
 import { reduce } from '$lib/game/reduce';
 import { advanceTo } from '$lib/game/sim';
 import { battle, created, event, resetSequence } from '$lib/game/test-fixtures';
-import { emergenceInterval, noticedHq, randomHeading, SHAMBLER } from './sim';
+import type { GameState, ZombieState } from '$lib/game/state';
+import { LULL, noticedHq, randomHeading, SHAMBLER, WAVES } from './sim';
 
 beforeEach(resetSequence);
-
-describe('emergenceInterval', () => {
-  it('is 40 ticks in the first minute and 2 fewer each minute after', () => {
-    expect([0, 599, 600, 1200, 6000].map(emergenceInterval)).toEqual([40, 40, 38, 36, 20]);
-  });
-  it('never drops below 10', () => {
-    expect(emergenceInterval(9000)).toBe(10);
-    expect(emergenceInterval(90000)).toBe(10);
-  });
-});
 
 describe('randomHeading', () => {
   it('is a unit vector and moves the stream on', () => {
@@ -36,10 +27,45 @@ describe('zombies emerging', () => {
     expect(s.zombies).toHaveLength(1);
     expect(s.zombies[0]).toMatchObject({ id: 'z1', x: 800, y: 450 });
   });
-  it('lets one out every 40 ticks in the first minute', () => {
+  it('lets the first wave out one every 40 ticks: ten zombies, the last at tick 370', () => {
     expect(advanceTo(battle(), 49).zombies).toHaveLength(1);
     expect(advanceTo(battle(), 50).zombies).toHaveLength(2);
-    expect(advanceTo(battle(), 600).zombies.map((z) => z.id)).toHaveLength(15);
+    expect(advanceTo(battle(), 369)).toMatchObject({ emerged: 9, wave: 1, waveLeft: 1 });
+    expect(advanceTo(battle(), 370)).toMatchObject({ emerged: 10, wave: 1, waveLeft: 0, nextEmergence: 570 });
+  });
+});
+
+describe('waves', () => {
+  it('are five, each larger and faster than the one before', () => {
+    expect(WAVES.map((w) => [w.count, w.every])).toEqual([[10, 40], [14, 32], [18, 26], [22, 20], [26, 14]]);
+    expect(LULL).toBe(200);
+  });
+  it('have a lull of 200 ticks between them, in which nothing comes out', () => {
+    expect(advanceTo(battle(), 569)).toMatchObject({ emerged: 10, wave: 1 });
+    expect(advanceTo(battle(), 570)).toMatchObject({ emerged: 11, wave: 2, waveLeft: 13, nextEmergence: 602 });
+  });
+  it('end with the last: nothing more is due once it is out', () => {
+    const short = { ...battle(), waves: 1 };
+    expect(advanceTo(short, 370)).toMatchObject({ emerged: 10, wave: 1, waveLeft: 0, nextEmergence: 0 });
+    expect(advanceTo(short, 900).emerged).toBe(10);
+  });
+});
+
+describe('winning', () => {
+  const lastWaveOut = (zombies: ZombieState[]): GameState => ({ ...battle(), waves: 1, wave: 1, waveLeft: 0, nextEmergence: 0, zombies });
+  const far = { id: 'z1', x: 1200, y: 200, dx: 0, dy: 0, legEnds: 99999, mood: 'wander' as const, health: 2, strikesAt: 0 };
+
+  it('happens when the last wave is out and no zombie is left, and the simulation stops', () => {
+    const s = advanceTo(lastWaveOut([]), 50);
+    expect(s).toMatchObject({ phase: 'won', tick: 1 });
+    expect(advanceTo(s, 900)).toBe(s);
+  });
+  it('does not happen while a zombie still stands', () => {
+    expect(advanceTo(lastWaveOut([far]), 50).phase).toBe('playing');
+  });
+  it('does not happen while part of the last wave is still in the hole, or an earlier wave is out', () => {
+    expect(advanceTo({ ...lastWaveOut([]), waveLeft: 1 }, 5).phase).toBe('playing');
+    expect(advanceTo({ ...lastWaveOut([]), waves: 2 }, 5).phase).toBe('playing');
   });
 });
 
@@ -148,8 +174,8 @@ describe('shamblers attacking a headquarters', () => {
     expect(s.hqs[0].health).toBe(0);
     expect(advanceTo(s, 900)).toBe(s);
   });
-  it('lose the seeded battle at tick 2032 when nobody defends', () => {
+  it('lose the seeded battle at tick 2086 when nobody defends', () => {
     const s = advanceTo(battle(), 5000);
-    expect(s).toMatchObject({ phase: 'lost', tick: 2032 });
+    expect(s).toMatchObject({ phase: 'lost', tick: 2086 });
   });
 });

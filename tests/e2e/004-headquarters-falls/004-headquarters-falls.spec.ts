@@ -13,16 +13,17 @@ test.describe('004 - Headquarters falls', () => {
     await openTable(page);
     await page.getByTestId('seat-join-bottom-1').click();
     await page.getByTestId('seat-start-bottom-1').click();
-    await advance(page, 1570);
+    await advance(page, 1630);
 
     await steps.step('zombie-notices-hq', {
-      description: 'At tick 1570 a wandering zombie has noticed the headquarters and is walking to it',
+      description: 'At tick 1630 a wandering zombie has noticed the headquarters and is walking to it',
       verifications: [
-        { spec: 'Two zombies have red eyes, one making for the headquarters and one for the general beside it; the rest still wander', check: async () => {
-          await expect(page.locator('[data-testid^="zombie-"][data-mood="approach"]')).toHaveCount(2);
-          await expect(page.locator('[data-testid^="zombie-"][data-mood="wander"]')).toHaveCount(39);
+        { spec: 'One zombie is approaching (red eyes); the rest still wander', check: async () => {
+          await expect(page.locator('[data-testid^="zombie-"][data-mood="approach"]')).toHaveCount(1);
+          const all = (await gameState(page)).zombies.length;
+          await expect(page.locator('[data-testid^="zombie-"][data-mood="wander"]')).toHaveCount(all - 1);
         } },
-        { spec: 'The one making for the headquarters is within notice range: no more than 90 units from the walls', check: async () => {
+        { spec: 'It is within notice range: no more than 90 units from the walls', check: async () => {
           const s = await gameState(page);
           const z = s.zombies.find((x) => x.mood === 'approach')!;
           expect(Math.hypot(z.x - 223, z.y - 750) - 45).toBeLessThanOrEqual(90);
@@ -33,10 +34,10 @@ test.describe('004 - Headquarters falls', () => {
       ]
     });
 
-    await advance(page, 90);
+    await advance(page, 80);
 
     await steps.step('hq-under-attack', {
-      description: 'At tick 1660 the zombie is at the walls and has landed its first blow',
+      description: 'At tick 1710 the zombie is at the walls and has landed its first blow',
       verifications: [
         { spec: 'A zombie is attacking, touching the headquarters', check: async () => {
           await expect(page.locator('[data-testid^="zombie-"][data-mood="attack"]')).toHaveCount(1);
@@ -53,16 +54,16 @@ test.describe('004 - Headquarters falls', () => {
       ]
     });
 
-    await advanceUntilLost(page, 400);
+    await advanceUntilLost(page, 500);
     await page.evaluate(() => window.__TABLETOP__!.advance(100));
 
     await steps.step('hq-falls', {
-      description: 'At tick 2032 the headquarters falls and the battle is lost',
+      description: 'At tick 2086 the headquarters falls and the battle is lost',
       verifications: [
-        { spec: 'The battle is lost and stopped at tick 2032, however much more time passes', check: async () => {
+        { spec: 'The battle is lost and stopped at tick 2086, however much more time passes', check: async () => {
           await expect(page.getByTestId('table')).toHaveAttribute('data-phase', 'lost');
-          await expect(page.getByTestId('table')).toHaveAttribute('data-tick', '2032');
-          expect((await gameState(page)).tick).toBe(2032);
+          await expect(page.getByTestId('table')).toHaveAttribute('data-tick', '2086');
+          expect((await gameState(page)).tick).toBe(2086);
         } },
         { spec: 'The headquarters has no health left and is shown fallen over a darkened field', check: async () => {
           await expect(page.getByTestId('hq-bottom-1').last()).toHaveAttribute('data-health', '0');

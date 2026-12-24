@@ -16,3 +16,4 @@ Each directory is one numbered scenario: a spec, committed baseline screenshots,
 | 010 | [Bounty for every seat](010-bounty-for-every-seat/README.md) | Two players empty their purses; every kill pays both; a general inside the ring around the hole bars recruiting and a sign at the seat says so; both step out and recruit again |
 | 011 | [Zombies hunt the general](011-zombies-hunt-the-general/README.md) | A general standing in the horde is surrounded, caught, carried back to the headquarters and out of action for 10 seconds, then returns |
 | 012 | [Archers](012-archers/README.md) | A seat offers swordsmen and archers; an archer posted near the hole takes aim at a zombie in range and shoots it down without leaving his post |
+| 013 | [Waves and victory](013-waves-and-victory/README.md) | Zombies come in numbered waves shown at every seat; a one-wave battle is hunted down to the last zombie and won, and a new game is offered |

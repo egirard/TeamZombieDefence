@@ -31,6 +31,12 @@ function readSeed(search: string): number | null {
   return Number.isInteger(s) && s > 0 ? s : null;
 }
 
+/** `?waves=n` asks for a shorter battle of n waves. Anything else means the full battle. */
+function readWaves(search: string): number | null {
+  const n = Number(new URLSearchParams(search).get('waves'));
+  return Number.isInteger(n) && n > 0 ? n : null;
+}
+
 /** A fresh seed for a new game. Drawn here, at the edge of the app; the game itself only ever sees the seed. */
 function randomSeed(): number {
   return crypto.getRandomValues(new Uint32Array(1))[0] || 1;
@@ -51,8 +57,8 @@ export async function openGame(options: OpenGameOptions): Promise<Game> {
   }
   setCurrentLocalGame(gameId);
   // Drop one-shot parameters so a reload resumes this game instead of creating another.
-  if (query.has('new') || query.has('seed') || query.has('gameId')) {
-    for (const k of ['new', 'seed', 'gameId']) query.delete(k);
+  if (query.has('new') || query.has('seed') || query.has('gameId') || query.has('waves')) {
+    for (const k of ['new', 'seed', 'gameId', 'waves']) query.delete(k);
     const rest = query.toString();
     history.replaceState(history.state, '', `${location.pathname}${rest ? `?${rest}` : ''}`);
   }
@@ -98,7 +104,8 @@ export async function openGame(options: OpenGameOptions): Promise<Game> {
   );
 
   if (game.events.length === 0) {
-    await game.append('game/created', { gameId, seats: options.layout ?? DEFAULT_LAYOUT, seed: seedForNewGame });
+    const waves = readWaves(search);
+    await game.append('game/created', { gameId, seats: options.layout ?? DEFAULT_LAYOUT, seed: seedForNewGame, ...(waves ? { waves } : {}) });
   }
 
   exposeDebug({

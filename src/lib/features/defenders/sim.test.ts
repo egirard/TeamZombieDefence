@@ -108,11 +108,11 @@ describe('a shambler that notices a swordsman', () => {
 });
 
 describe('the seeded battle with one swordsman in front of the headquarters', () => {
-  it('still stands at tick 2100, where the undefended one had fallen at 2032', () => {
+  it('still stands at tick 2100, where the undefended one had fallen at 2086', () => {
     let s = battle();
     s = { ...s, defenders: [swordsman(223, 660)], purses: { 'bottom-1': 5 } };
     s = advanceTo(s, 2100);
-    expect(s).toMatchObject({ phase: 'playing', defeated: 1, purses: { 'bottom-1': 7 } });
+    expect(s).toMatchObject({ phase: 'playing', defeated: 3, purses: { 'bottom-1': 11 } });
     expect(s.hqs[0].health).toBe(20);
   });
 });

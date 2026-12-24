@@ -1,7 +1,7 @@
 import type { GameEvent } from '$lib/game/events';
 import { streamStart } from '$lib/game/random';
 import type { GameState } from '$lib/game/state';
-import { FIRST_EMERGENCE } from '$features/zombies/sim';
+import { FIRST_EMERGENCE, WAVES } from '$features/zombies/sim';
 
 // Starting the battle and recording that its clock has run. The reducer has already advanced
 // the simulation to the event's tick before this step sees it (see reduce.ts).
@@ -18,11 +18,13 @@ export function reduceClock(state: GameState, event: GameEvent): GameState | str
         phase: 'playing',
         tick: 0,
         rng: { wander: streamStart(state.seed, 'wander') },
-        nextEmergence: FIRST_EMERGENCE
+        nextEmergence: FIRST_EMERGENCE,
+        wave: 1,
+        waveLeft: WAVES[0].count
       };
     }
     case 'time/advanced': {
-      // Legal once the battle has begun, and still legal as the record of the tick it was lost on.
+      // Legal once the battle has begun, and still legal as the record of the tick it was lost or won on.
       if (state.phase === 'lobby') return 'the battle is not running';
       if (typeof event.payload.tick !== 'number') return 'time/advanced needs a tick';
       return { ...state };

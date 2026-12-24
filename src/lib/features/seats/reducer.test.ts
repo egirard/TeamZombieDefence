@@ -58,3 +58,16 @@ describe('seat/left', () => {
     expect(reduce([created(), event('seat/left', {}, 'p1')]).diagnostics[0].reason).toBe('occupant is not seated');
   });
 });
+
+describe('game/created with waves', () => {
+  it('is the full battle of five waves unless a shorter one is asked for', () => {
+    expect(reduce([created()]).waves).toBe(5);
+    expect(reduce([event('game/created', { gameId: 'ABCDE', seats: { bottom: 1, top: 1, left: 1, right: 1 }, seed: 7, waves: 2 })]).waves).toBe(2);
+  });
+  it('is refused for a number of waves the game does not have', () => {
+    for (const waves of [0, 6, 1.5]) {
+      const s = reduce([event('game/created', { gameId: 'ABCDE', seats: { bottom: 1, top: 1, left: 1, right: 1 }, seed: 7, waves })]);
+      expect(s.diagnostics[0].reason).toBe('a battle has 1 to 5 waves');
+    }
+  });
+});

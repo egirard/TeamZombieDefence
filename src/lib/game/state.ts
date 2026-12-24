@@ -62,7 +62,7 @@ export interface ZombieState {
 /** What a zombie is doing: wandering, running from a threat, walking to a target it has noticed, or attacking it. */
 export type ZombieMood = 'wander' | 'flee' | 'approach' | 'attack';
 
-export type Phase = 'lobby' | 'playing' | 'lost';
+export type Phase = 'lobby' | 'playing' | 'lost' | 'won';
 
 export interface Diagnostic {
   eventId: string;
@@ -85,9 +85,13 @@ export interface GameState {
   /** Positions of the named PRNG streams (see random.ts). */
   rng: { wander: number };
   zombies: ZombieState[];
-  /** How many zombies have come out of the hole, and the tick the next one is due. */
+  /** How many zombies have come out of the hole, and the tick the next one is due (0: none is due). */
   emerged: number;
   nextEmergence: number;
+  /** How many waves this battle has, the wave that is out or coming out (1-based; 0 before the battle), and how many of it are still in the hole. */
+  waves: number;
+  wave: number;
+  waveLeft: number;
   /** Zombies the team has defeated. */
   defeated: number;
   diagnostics: Diagnostic[];
@@ -109,6 +113,9 @@ export function initialState(): GameState {
     zombies: [],
     emerged: 0,
     nextEmergence: 0,
+    waves: 0,
+    wave: 0,
+    waveLeft: 0,
     defeated: 0,
     diagnostics: []
   };

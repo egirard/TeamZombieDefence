@@ -27,7 +27,19 @@ An implementation-oriented summary of Team Zombie Defence. Sections marked **(pl
 
 ### Emerging
 
-- The first zombie emerges from the hole at tick 10. After that one emerges every *interval* ticks; the interval starts at 40 and shortens by 2 every 600 ticks (one minute) down to a minimum of 10.
+- Zombies come in **five waves**. The first zombie emerges at tick 10.
+
+| Wave | Zombies | One every |
+|---|---|---|
+| 1 | 10 | 40 ticks |
+| 2 | 14 | 32 ticks |
+| 3 | 18 | 26 ticks |
+| 4 | 22 | 20 ticks |
+| 5 | 26 | 14 ticks |
+
+- Between the last zombie of one wave and the first of the next there is a **lull of 200 ticks**, whether or not the earlier wave has been cleared.
+- Every seat shows the wave that is out and how many there are (`2/5`).
+- A game can be created as a shorter battle of the first *n* waves (`?waves=n` on the table's address).
 
 ### Tier 1: shamblers
 
@@ -48,8 +60,8 @@ An implementation-oriented summary of Team Zombie Defence. Sections marked **(pl
 ## Losing and winning
 
 - The team **loses** the moment any one headquarters reaches 0 health. The simulation stops.
-- After a loss any seated player can start a new game from their seat; it is a fresh table (seats are taken again).
-- **(planned)** Zombies arrive in numbered waves; the team **wins** by clearing the last wave.
+- The team **wins** the moment the last wave is out of the hole and no zombie is left on the field. The simulation stops.
+- After a loss or a win any seated player can start a new game from their seat; it is a fresh table (seats are taken again).
 
 ## Generals
 
@@ -98,7 +110,7 @@ Rules the original description left open. Each has the default this project took
 |---|---|---|
 | RQ-1 | How many players? | 1 to 4, one seat per edge. Six (two per long edge) is a later slice. |
 | RQ-2 | How does the team lose? | When any one HQ falls. Nobody is eliminated while the others play on, and everyone has a reason to defend every HQ. |
-| RQ-3 | How does the team win? | Not in the first cut (survive as long as possible, counted by zombies defeated). Planned: clear the last of a fixed number of waves. |
+| RQ-3 | How does the team win? | By clearing the last of five waves: all of it out of the hole and no zombie left standing. Shamblers that wander off must be hunted down; generals draw them in. |
 | RQ-4 | One shared budget or one per player? | A purse per player. A bounty is paid in full to every purse, so nobody is starved by sitting on a quiet edge and there is nothing to split. |
 | RQ-5 | Grid or free movement? | Free movement in continuous coordinates. |
 | RQ-6 | How does a touch steer the general? | Tap the general (it is marked as chosen), then tap the field. Two taps rather than a drag so several players can do it at once; drag is a planned shortcut. |

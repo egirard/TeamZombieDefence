@@ -16,6 +16,8 @@
     purse?: number | null;
     /** Zombies the team has defeated, once there is a battle to count them in. */
     tally?: number | null;
+    /** The wave that is out and how many the battle has, once there is a battle. */
+    wave?: { now: number; of: number } | null;
     /** Set during the battle: each kind of defender on offer, what it costs and, if it cannot be recruited now, what is missing. */
     recruits?: { kind: DefenderKind; cost: number; blocked: Blocked }[] | null;
     onrecruit?: (seat: Seat, kind: DefenderKind) => void;
@@ -25,7 +27,7 @@
     canjoin?: boolean;
     onjoin: (seat: Seat) => void;
   }
-  let { seat, state, onstart = null, purse = null, tally = null, recruits = null, onrecruit, onagain = null, canjoin = true, onjoin }: Props = $props();
+  let { seat, state, onstart = null, purse = null, tally = null, wave = null, recruits = null, onrecruit, onagain = null, canjoin = true, onjoin }: Props = $props();
 
   const taken = $derived(Boolean(state.uid));
   const rotation = $derived(rotationFor(seat.edge));
@@ -65,6 +67,11 @@
       {#if tally !== null}
         <span class="tally" data-testid="seat-tally-{seat.id}" aria-label={`${tally} zombies defeated`}>
           <Icon name="skull" /><span class="count">{tally}</span>
+        </span>
+      {/if}
+      {#if wave}
+        <span class="wave" data-testid="seat-wave-{seat.id}" aria-label={`Wave ${wave.now} of ${wave.of}`}>
+          <Icon name="wave" /><span class="count">{wave.now}/{wave.of}</span>
         </span>
       {/if}
       {#if recruits}
@@ -189,6 +196,14 @@
     align-items: center;
     gap: 0.25em;
     color: var(--accent);
+    font-size: calc(var(--target) * 0.55);
+    font-weight: 700;
+  }
+  .wave {
+    display: flex;
+    align-items: center;
+    gap: 0.25em;
+    color: #8fb7d9;
     font-size: calc(var(--target) * 0.55);
     font-weight: 700;
   }

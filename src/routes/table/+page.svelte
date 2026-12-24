@@ -80,9 +80,9 @@
     location.assign(`${base}/table/?${query}`);
   }
 
-  // The moment the battle is lost is recorded at once, so a reload finds it lost.
+  // The moment the battle is lost or won is recorded at once, so a reload finds it over.
   $effect(() => {
-    if (view.phase === 'lost' && gameState.phase === 'playing') game?.append('time/advanced', { tick: view.tick });
+    if ((view.phase === 'lost' || view.phase === 'won') && gameState.phase === 'playing') game?.append('time/advanced', { tick: view.tick });
   });
 
   onMount(() => {
@@ -164,6 +164,10 @@
     {#each view.generals as general (general.seat)}
       <General {general} chosen={chosen.includes(general.seat)} onchoose={view.phase === 'playing' && general.outUntil === 0 ? () => choose(general.seat) : null} />
     {/each}
+    {#if view.phase === 'won'}
+      <!-- Day breaks on a battle won: a golden frame around the field, which stays in full view. -->
+      <rect class="victory" data-testid="victory" x="12" y="12" width={WORLD.width - 24} height={WORLD.height - 24} rx="40" role="img" aria-label="The battle is won" />
+    {/if}
     {#if view.phase === 'lost'}
       <!-- Night falls on a lost battle; the fallen headquarters stays lit above it. -->
       <rect class="defeat" data-testid="defeat" width={WORLD.width} height={WORLD.height} role="img" aria-label="The battle is lost" />
@@ -179,11 +183,12 @@
       state={seatState(seat)}
       purse={view.purses[seat.id] ?? null}
       tally={view.phase !== 'lobby' && seat.id in view.purses ? view.defeated : null}
+      wave={view.phase !== 'lobby' && seat.id in view.purses ? { now: view.wave, of: view.waves } : null}
       recruits={view.phase === 'playing' && seat.id in view.purses ? DEFENDER_KINDS.map((kind) => ({ kind, cost: COST[kind], blocked: recruitBlocked(view, seat.id, kind) })) : null}
       onrecruit={recruit}
       onstart={view.phase === 'lobby' ? start : null}
-      onagain={view.phase === 'lost' ? again : null}
-      canjoin={view.phase !== 'lost'}
+      onagain={view.phase === 'lost' || view.phase === 'won' ? again : null}
+      canjoin={view.phase === 'lobby' || view.phase === 'playing'}
       onjoin={join}
     />
   {/each}
@@ -227,6 +232,13 @@
     stroke: #6b4a3a;
     stroke-width: 3;
     stroke-dasharray: 4 14;
+    pointer-events: none;
+  }
+  .victory {
+    fill: #f5d76e;
+    fill-opacity: 0.08;
+    stroke: #f5d76e;
+    stroke-width: 14;
     pointer-events: none;
   }
   .defeat {

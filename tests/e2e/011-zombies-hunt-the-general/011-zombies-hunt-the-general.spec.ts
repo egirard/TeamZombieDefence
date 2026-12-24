@@ -19,10 +19,10 @@ test.describe('011 - Zombies hunt the general', () => {
     await advance(page, 300);
     await general.click();
     await tapField(page, 800, 450);
-    await advance(page, 235);
+    await advance(page, 255);
 
     await steps.step('general-in-the-horde', {
-      description: 'The player sends their general to stand on the hole itself. At tick 535 two zombies are down and more are closing in',
+      description: 'The player sends their general to stand on the hole itself. At tick 555 two zombies are down and more are closing in',
       verifications: [
         { spec: 'The general stands on the hole, fighting', check: async () => {
           expect((await gameState(page)).generals[0]).toMatchObject({ x: 800, y: 450, outUntil: 0 });
@@ -38,15 +38,15 @@ test.describe('011 - Zombies hunt the general', () => {
       ]
     });
 
-    await advance(page, 6);
+    await advance(page, 4);
     await general.click({ force: true });
     await recruit.click({ force: true });
 
     await steps.step('general-caught', {
-      description: 'At tick 540 one of them had held on for 12 ticks and carried the general back to their headquarters, out of action; this is the tick after',
+      description: 'At tick 558 one of them had held on for 12 ticks and carried the general back to their headquarters, out of action; this is the tick after',
       verifications: [
-        { spec: 'The general is back beside the headquarters at (223, 660), faded, and out until tick 640', check: async () => {
-          expect((await gameState(page)).generals[0]).toEqual({ seat: 'bottom-1', x: 223, y: 660, tx: 223, ty: 660, strikesAt: 0, outUntil: 640 });
+        { spec: 'The general is back beside the headquarters at (223, 660), faded, and out until tick 658', check: async () => {
+          expect((await gameState(page)).generals[0]).toEqual({ seat: 'bottom-1', x: 223, y: 660, tx: 223, ty: 660, strikesAt: 0, outUntil: 658 });
           await expect(general).toHaveAttribute('data-out', 'true');
         } },
         { spec: 'The general cannot be chosen: the tap did nothing', check: async () => {
@@ -69,7 +69,7 @@ test.describe('011 - Zombies hunt the general', () => {
     await general.click();
 
     await steps.step('back-in-action', {
-      description: 'Ten seconds later (tick 640) the general is back in action: the player posts a swordsman and chooses the general again',
+      description: 'Ten seconds later (tick 658) the general is back in action: the player posts a swordsman and chooses the general again',
       verifications: [
         { spec: 'The general is no longer faded and is chosen', check: async () => {
           await expect(general).toHaveAttribute('data-out', 'false');

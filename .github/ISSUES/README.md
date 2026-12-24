@@ -20,3 +20,4 @@ gh issue create --title "001: The table shows a seat on each edge" --body-file .
 | 010 | [Bounty for every seat](010-bounty-for-every-seat.md) | `tests/e2e/010-bounty-for-every-seat` |
 | 011 | [Zombies hunt the general](011-zombies-hunt-the-general.md) | `tests/e2e/011-zombies-hunt-the-general` |
 | 012 | [Archers](012-archers.md) | `tests/e2e/012-archers` |
+| 013 | [Waves and victory](013-waves-and-victory.md) | `tests/e2e/013-waves-and-victory` |
