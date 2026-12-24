@@ -27,3 +27,7 @@ both players built their first defender (swordsman) but only the leftmost player
 ## 4
 
 please start the next phases, and continue until the plan is complete
+
+## 5
+
+continue

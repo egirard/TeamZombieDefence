@@ -7,16 +7,16 @@ test.describe('004 - Headquarters falls', () => {
     const steps = new TestStepHelper(page, testInfo);
     steps.setMetadata(
       'Headquarters falls',
-      'No defender is posted and the general stays beside the headquarters. A wandering zombie notices the headquarters, walks up to it and attacks; the ring of health empties; when it is gone the battle is lost for the whole team and each seat can clear the table for a new game.'
+      'A battle of the first wave alone. No defender is posted and the general stays beside the headquarters. A wandering zombie notices the headquarters, walks up to it and attacks; the ring of health empties; when it is gone the battle is lost for the whole team and each seat can clear the table for a new game.'
     );
 
-    await openTable(page);
+    await openTable(page, 1234, 1);
     await page.getByTestId('seat-join-bottom-1').click();
     await page.getByTestId('seat-start-bottom-1').click();
-    await advance(page, 1630);
+    await advance(page, 1930);
 
     await steps.step('zombie-notices-hq', {
-      description: 'At tick 1630 a wandering zombie has noticed the headquarters and is walking to it',
+      description: 'At tick 1930 a wandering zombie has noticed the headquarters and is walking to it',
       verifications: [
         { spec: 'One zombie is approaching (red eyes); the rest still wander', check: async () => {
           await expect(page.locator('[data-testid^="zombie-"][data-mood="approach"]')).toHaveCount(1);
@@ -34,10 +34,10 @@ test.describe('004 - Headquarters falls', () => {
       ]
     });
 
-    await advance(page, 80);
+    await advance(page, 70);
 
     await steps.step('hq-under-attack', {
-      description: 'At tick 1710 the zombie is at the walls and has landed its first blow',
+      description: 'At tick 2000 the zombie is at the walls and has landed its first blow',
       verifications: [
         { spec: 'A zombie is attacking, touching the headquarters', check: async () => {
           await expect(page.locator('[data-testid^="zombie-"][data-mood="attack"]')).toHaveCount(1);
@@ -58,12 +58,12 @@ test.describe('004 - Headquarters falls', () => {
     await page.evaluate(() => window.__TABLETOP__!.advance(100));
 
     await steps.step('hq-falls', {
-      description: 'At tick 2086 the headquarters falls and the battle is lost',
+      description: 'At tick 2239 the headquarters falls and the battle is lost',
       verifications: [
-        { spec: 'The battle is lost and stopped at tick 2086, however much more time passes', check: async () => {
+        { spec: 'The battle is lost and stopped at tick 2239, however much more time passes', check: async () => {
           await expect(page.getByTestId('table')).toHaveAttribute('data-phase', 'lost');
-          await expect(page.getByTestId('table')).toHaveAttribute('data-tick', '2086');
-          expect((await gameState(page)).tick).toBe(2086);
+          await expect(page.getByTestId('table')).toHaveAttribute('data-tick', '2239');
+          expect((await gameState(page)).tick).toBe(2239);
         } },
         { spec: 'The headquarters has no health left and is shown fallen over a darkened field', check: async () => {
           await expect(page.getByTestId('hq-bottom-1').last()).toHaveAttribute('data-health', '0');

@@ -7,7 +7,7 @@ Each directory is one numbered scenario: a spec, committed baseline screenshots,
 | 001 | [App shell and seats](001-app-shell-and-seats/README.md) | The table loads with a seat per edge; a player takes the bottom seat; it survives a reload |
 | 002 | [Headquarters](002-headquarters/README.md) | The hole is in the centre; taking a seat raises that player's headquarters in front of them in their colour, 650 units from the hole |
 | 003 | [Zombies emerge](003-zombies-emerge/README.md) | A seated player starts the battle; zombies emerge from the hole on schedule and wander; a reload replays the same battle |
-| 004 | [Headquarters falls](004-headquarters-falls/README.md) | A zombie notices an undefended headquarters, attacks it until it falls, the battle is lost, and a new game clears the table |
+| 004 | [Headquarters falls](004-headquarters-falls/README.md) | In a one-wave battle a zombie notices an undefended headquarters, attacks it until it falls, the battle is lost, and a new game clears the table |
 | 005 | [General moves](005-general-moves/README.md) | A player chooses their general with a tap and sends it across the field with another |
 | 006 | [Recruit a swordsman](006-recruit-swordsman/README.md) | A seat shows its purse; recruiting posts a swordsman at the general for 5 coins; the control is dimmed near the hole (with a sign saying so) and when the purse is short |
 | 007 | [Swordsman defeats zombies](007-swordsman-defeats-zombies/README.md) | A swordsman chases down zombies in his circle; they flee; each kill pays every purse and adds to the tally; the defended headquarters holds |
@@ -17,3 +17,4 @@ Each directory is one numbered scenario: a spec, committed baseline screenshots,
 | 011 | [Zombies hunt the general](011-zombies-hunt-the-general/README.md) | A general standing in the horde is surrounded, caught, carried back to the headquarters and out of action for 10 seconds, then returns |
 | 012 | [Archers](012-archers/README.md) | A seat offers swordsmen and archers; an archer posted near the hole takes aim at a zombie in range and shoots it down without leaving his post |
 | 013 | [Waves and victory](013-waves-and-victory/README.md) | Zombies come in numbered waves shown at every seat; a one-wave battle is hunted down to the last zombie and won, and a new game is offered |
+| 014 | [Runners](014-runners/README.md) | A battle begun at the second wave lets out runners: yellow, faster than shamblers, noticing the general from further away, and worth 3 coins |

@@ -4,7 +4,7 @@ import { reduce } from '$lib/game/reduce';
 import { advanceTo } from '$lib/game/sim';
 import { battle, created, event, resetSequence } from '$lib/game/test-fixtures';
 import type { GameState, ZombieState } from '$lib/game/state';
-import { LULL, noticedHq, randomHeading, SHAMBLER, WAVES } from './sim';
+import { kindOf, LULL, noticedHq, randomHeading, RUNNER, SHAMBLER, WAVES } from './sim';
 
 beforeEach(resetSequence);
 
@@ -53,7 +53,7 @@ describe('waves', () => {
 
 describe('winning', () => {
   const lastWaveOut = (zombies: ZombieState[]): GameState => ({ ...battle(), waves: 1, wave: 1, waveLeft: 0, nextEmergence: 0, zombies });
-  const far = { id: 'z1', x: 1200, y: 200, dx: 0, dy: 0, legEnds: 99999, mood: 'wander' as const, health: 2, strikesAt: 0 };
+  const far = { id: 'z1', kind: 'shambler' as const, x: 1200, y: 200, dx: 0, dy: 0, legEnds: 99999, mood: 'wander' as const, health: 2, strikesAt: 0 };
 
   it('happens when the last wave is out and no zombie is left, and the simulation stops', () => {
     const s = advanceTo(lastWaveOut([]), 50);
@@ -142,7 +142,7 @@ describe('shamblers attacking a headquarters', () => {
   const withZombie = (x: number, y: number) => ({
     ...battle(),
     nextEmergence: Infinity,
-    zombies: [{ id: 'z1', x, y, dx: 1, dy: 0, legEnds: 9999, mood: 'wander' as const, health: 2, strikesAt: 0 }]
+    zombies: [{ id: 'z1', kind: 'shambler' as const, x, y, dx: 1, dy: 0, legEnds: 9999, mood: 'wander' as const, health: 2, strikesAt: 0 }]
   });
 
   it('wander past a headquarters they have not noticed', () => {
@@ -174,8 +174,54 @@ describe('shamblers attacking a headquarters', () => {
     expect(s.hqs[0].health).toBe(0);
     expect(advanceTo(s, 900)).toBe(s);
   });
-  it('lose the seeded battle at tick 2086 when nobody defends', () => {
-    const s = advanceTo(battle(), 5000);
-    expect(s).toMatchObject({ phase: 'lost', tick: 2086 });
+  it('lose the seeded one-wave battle at tick 2239 when nobody defends', () => {
+    const s = advanceTo(battle(1234, ['bottom-1'], { waves: 1 }), 5000);
+    expect(s).toMatchObject({ phase: 'lost', tick: 2239 });
+  });
+});
+
+describe('runners', () => {
+  const withRunner = (x: number, y: number, extra: Partial<GameState> = {}): GameState => ({
+    ...battle(),
+    nextEmergence: Infinity,
+    zombies: [{ id: 'z1', kind: 'runner', x, y, dx: 1, dy: 0, legEnds: 9999, mood: 'wander', health: RUNNER.health, strikesAt: 0 }],
+    ...extra
+  });
+
+  it('are a shambler that moves slightly faster and notices further, with a larger bounty', () => {
+    expect(RUNNER).toEqual({ ...SHAMBLER, speed: 1.5, notice: 140, bounty: 3 });
+  });
+  it('are absent from the first wave and every third zombie of the second', () => {
+    expect(Array.from({ length: 10 }, (_, i) => kindOf(1, i))).toEqual(Array(10).fill('shambler'));
+    expect(Array.from({ length: 6 }, (_, i) => kindOf(2, i))).toEqual(['shambler', 'shambler', 'runner', 'shambler', 'shambler', 'runner']);
+    for (let wave = 2; wave <= 5; wave++) expect(WAVES[wave - 1].mix).toContain('runner');
+  });
+  it('come out of the hole in the place the wave gives them', () => {
+    const s = advanceTo(battle(1234, ['bottom-1'], { firstWave: 2 }), 74);
+    expect(s.zombies.map((z) => z.kind)).toEqual(['shambler', 'shambler', 'runner']);
+    expect(s.zombies[2]).toMatchObject({ id: 'z3', x: 800, y: 450, health: 2 });
+  });
+  it('wander 1.5 units a tick', () => {
+    expect(advanceTo(withRunner(500, 300), 10).zombies[0].x).toBeCloseTo(515, 9);
+  });
+  it('notice a headquarters whose walls are 140 units away, where a shambler would walk past', () => {
+    // The bottom headquarters is at (223, 750); its walls are 45 units out. No general is about.
+    expect(advanceTo(withRunner(223, 566, { generals: [] }), 1).zombies[0].mood).toBe('approach');
+    expect(advanceTo(withRunner(223, 564, { generals: [] }), 1).zombies[0].mood).toBe('wander');
+    const shambler = withRunner(223, 566, { generals: [] });
+    expect(advanceTo({ ...shambler, zombies: [{ ...shambler.zombies[0], kind: 'shambler' }] }, 1).zombies[0].mood).toBe('wander');
+  });
+  it('pay 3 coins to every purse when defeated', () => {
+    // The general starts at (223, 660) and strikes what is within 25 units every 5 ticks.
+    const s = advanceTo(withRunner(223, 640, { hqs: [] }), 12);
+    expect(s.zombies).toEqual([]);
+    expect(s).toMatchObject({ defeated: 1, purses: { 'bottom-1': 13 } });
+  });
+});
+
+describe('a battle that begins with a later wave', () => {
+  it('begins with that wave at tick 10', () => {
+    const s = advanceTo(battle(1234, ['bottom-1'], { firstWave: 3 }), 10);
+    expect(s).toMatchObject({ wave: 3, waveLeft: 17, emerged: 1, nextEmergence: 36 });
   });
 });

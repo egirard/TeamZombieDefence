@@ -39,7 +39,8 @@ An implementation-oriented summary of Team Zombie Defence. Sections marked **(pl
 
 - Between the last zombie of one wave and the first of the next there is a **lull of 200 ticks**, whether or not the earlier wave has been cleared.
 - Every seat shows the wave that is out and how many there are (`2/5`).
-- A game can be created as a shorter battle of the first *n* waves (`?waves=n` on the table's address).
+- A game can be created as a shorter battle of the first *n* waves (`?waves=n` on the table's address), or as one that begins with wave *n* (`?from=n`), for practice against the later tiers.
+- Each wave is made of the kinds below in a fixed, repeating order from its first zombie: wave 1 is all shamblers; wave 2 is shambler, shambler, runner; wave 3 is shambler, runner; waves 4 and 5 are shambler, runner, runner.
 
 ### Tier 1: shamblers
 
@@ -50,9 +51,13 @@ An implementation-oriented summary of Team Zombie Defence. Sections marked **(pl
   - otherwise a **target**: a headquarters, or a general in action within 90 units. It goes for whichever is nearer (a headquarters measured to its walls). At a headquarters it attacks for **1 damage every 20 ticks**; a general it has had within 25 units for **12 ticks** it carries off (see Generals);
   - otherwise it wanders.
 
+### Tier 2: runners
+
+- A runner is a shambler that moves **1.5 units per tick** and has a **notice range of 140 units**, for threats and targets alike. It is drawn yellow with a pale rim.
+- Its bounty is **3 coins**.
+
 ### Higher tiers **(planned)**
 
-- **Runners** notice further and move slightly faster.
 - **Stalkers** also avoid places where zombies have died.
 - **Brutes** attack defenders instead of avoiding them.
 - **Diggers** fill ditches, **breakers** break walls, and **ladder zombies** stand at a wall so others can climb over.
@@ -73,7 +78,7 @@ An implementation-oriented summary of Team Zombie Defence. Sections marked **(pl
 ## Budget
 
 - Each player has their own **purse**, starting at **10 coins**.
-- Every zombie defeated pays its **bounty (2 coins for a shambler) to every player's purse**.
+- Every zombie defeated pays its **bounty (2 coins for a shambler, 3 for a runner) to every player's purse**.
 - Each seat shows the team's **tally** of zombies defeated.
 
 ## Defenders

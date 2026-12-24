@@ -19,8 +19,8 @@ export function reduceClock(state: GameState, event: GameEvent): GameState | str
         tick: 0,
         rng: { wander: streamStart(state.seed, 'wander') },
         nextEmergence: FIRST_EMERGENCE,
-        wave: 1,
-        waveLeft: WAVES[0].count
+        wave: state.firstWave,
+        waveLeft: WAVES[state.firstWave - 1].count
       };
     }
     case 'time/advanced': {

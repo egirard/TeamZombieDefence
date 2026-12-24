@@ -1,8 +1,8 @@
 import { expect, type Page } from '@playwright/test';
 
-/** Opens a fresh table with a pinned room code and seed and the manual clock, so the battle only moves when the scenario says so. `waves` asks for a shorter battle. */
-export async function openTable(page: Page, seed = 1234, waves?: number) {
-  await page.goto(`/table/?new=1&gameId=ABCDE&seed=${seed}&clock=manual${waves ? `&waves=${waves}` : ''}`);
+/** Opens a fresh table with a pinned room code and seed and the manual clock, so the battle only moves when the scenario says so. `waves` asks for a shorter battle, `from` for one that begins with a later wave. */
+export async function openTable(page: Page, seed = 1234, waves?: number, from?: number) {
+  await page.goto(`/table/?new=1&gameId=ABCDE&seed=${seed}&clock=manual${waves ? `&waves=${waves}` : ''}${from ? `&from=${from}` : ''}`);
 }
 
 export const gameState = (page: Page) => page.evaluate(() => window.__TABLETOP__!.getState());

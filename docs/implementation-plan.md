@@ -24,7 +24,7 @@ See [commit-contract.md](commit-contract.md).
 
 | Event | Payload | Slice |
 |---|---|---|
-| `game/created` | `gameId`, `seats`, `seed`, from 13 optional `waves` | 1 |
+| `game/created` | `gameId`, `seats`, `seed`, from 13 optional `waves`, from 14 optional `firstWave` | 1 |
 | `seat/taken` | `seat`, `uid` | 1 (raises the HQ from 2, the general from 5, the purse from 6) |
 | `game/started` | `tick` (0) | 3 |
 | `time/advanced` | `tick` | 3 |
@@ -165,7 +165,10 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 
 ### 14. Runners
 
-- Tier 2: notice further, move slightly faster. Appear from a given wave.
+- Tier 2: a runner moves 1.5 units a tick and notices at 140 units; its bounty is 3 coins. Every third zombie of the second wave is one, and later waves have more. It is yellow where a shambler is green.
+- Introduces: `kind` on zombies, the `TIERS` table, a `mix` of kinds for each wave, an optional `firstWave` on `game/created` (`?from=n` opens a battle that begins with wave n), `firstWave` in state.
+- Scenario 014: a battle from wave 2; the third zombie out is a runner; it covers 60 units while a shambler covers 48; it notices the general from more than 90 units away and is cut down for 3 coins. Scenarios 004 and 007 become battles of the first wave alone (`waves=1`) and are retimed, so that later tiers do not change them again; 011 shows a runner in its last step.
+- Unit tests: the runner's numbers, the mix of each wave, emerging in order, speed, notice range, bounty, `firstWave` validation and a battle begun at a later wave.
 
 ### 15. Ditches
 

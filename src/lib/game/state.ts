@@ -44,8 +44,12 @@ export interface DefenderState {
   quarry: string | null;
 }
 
+/** The tiers of zombie, from the slow and aimless up. */
+export type ZombieKind = 'shambler' | 'runner';
+
 export interface ZombieState {
   id: string;
+  kind: ZombieKind;
   x: number;
   y: number;
   /** Unit heading of the current wandering leg. */
@@ -92,6 +96,8 @@ export interface GameState {
   waves: number;
   wave: number;
   waveLeft: number;
+  /** The wave the battle begins with: 1 unless the game was created to start later. */
+  firstWave: number;
   /** Zombies the team has defeated. */
   defeated: number;
   diagnostics: Diagnostic[];
@@ -116,6 +122,7 @@ export function initialState(): GameState {
     waves: 0,
     wave: 0,
     waveLeft: 0,
+    firstWave: 1,
     defeated: 0,
     diagnostics: []
   };

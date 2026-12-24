@@ -9,13 +9,15 @@ export function reduceSeats(state: GameState, event: GameEvent): GameState | str
   switch (event.type) {
     case 'game/created': {
       if (state.gameId) return 'game already created';
-      const { gameId, seats, seed, waves } = event.payload as { gameId?: string; seats?: SeatLayout; seed?: number; waves?: number };
+      const { gameId, seats, seed, waves, firstWave } = event.payload as { gameId?: string; seats?: SeatLayout; seed?: number; waves?: number; firstWave?: number };
       if (!gameId || !seats) return 'game/created needs gameId and seats';
       if (!Number.isInteger(seed) || seed! <= 0) return 'game/created needs a positive integer seed';
       // A battle is the full set of waves unless the game was created as a shorter one.
       if (waves !== undefined && (!Number.isInteger(waves) || waves < 1 || waves > WAVES.length)) return `a battle has 1 to ${WAVES.length} waves`;
+      // And it begins with the first wave unless it was created to begin with a later one.
+      if (firstWave !== undefined && (!Number.isInteger(firstWave) || firstWave < 1 || firstWave > (waves ?? WAVES.length))) return 'a battle begins with one of its own waves';
       const seatStates: SeatState[] = seatsFor(seats).map((s) => ({ id: s.id, uid: null, name: null }));
-      return { ...state, gameId, hostUid: event.actorUid, seed: seed!, seats: seatStates, waves: waves ?? WAVES.length };
+      return { ...state, gameId, hostUid: event.actorUid, seed: seed!, seats: seatStates, waves: waves ?? WAVES.length, firstWave: firstWave ?? 1 };
     }
     // The occupant is `payload.uid` when the host appends on behalf of a table tap or a phone
     // intent, and the actor otherwise (a client that appends its own events, e.g. Firebase).

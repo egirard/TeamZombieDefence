@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { ZombieState } from '$lib/game/state';
-  import { SHAMBLER } from './sim';
+  import { TIERS } from './sim';
 
   let { zombie }: { zombie: ZombieState } = $props();
 </script>
@@ -9,11 +9,12 @@
   class="zombie"
   style="transform: translate({zombie.x.toFixed(1)}px, {zombie.y.toFixed(1)}px)"
   data-testid="zombie-{zombie.id}"
+  data-kind={zombie.kind}
   data-mood={zombie.mood}
   role="img"
-  aria-label={`Zombie, ${zombie.mood}`}
+  aria-label={`${zombie.kind === 'shambler' ? 'Zombie' : `Zombie, a ${zombie.kind}`}, ${zombie.mood}`}
 >
-  <circle class="body" r={SHAMBLER.radius} />
+  <circle class="body" r={TIERS[zombie.kind].radius} />
   <circle class="eye" cx="-4.5" cy="-2" r="2.6" />
   <circle class="eye" cx="4.5" cy="-2" r="2.6" />
   <path class="mouth" d="M-4.5 5h9" />
@@ -34,6 +35,11 @@
     fill: #7fae5b;
     stroke: #1d2a16;
     stroke-width: 2.5;
+  }
+  /* A runner is a sallow yellow with a bright rim: quicker and sharper-eyed than the green shamblers. */
+  .zombie[data-kind='runner'] .body {
+    fill: #e0c95a;
+    stroke: #fff3b0;
   }
   .eye {
     fill: #101815;

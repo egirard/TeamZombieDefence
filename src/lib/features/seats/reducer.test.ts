@@ -71,3 +71,16 @@ describe('game/created with waves', () => {
     }
   });
 });
+
+describe('game/created with a first wave', () => {
+  const make = (extra: Record<string, unknown>) => reduce([event('game/created', { gameId: 'ABCDE', seats: { bottom: 1, top: 1, left: 1, right: 1 }, seed: 7, ...extra })]);
+  it('begins with the first wave unless a later one is asked for', () => {
+    expect(make({}).firstWave).toBe(1);
+    expect(make({ firstWave: 4 }).firstWave).toBe(4);
+  });
+  it('is refused for a wave the battle does not have', () => {
+    for (const extra of [{ firstWave: 0 }, { firstWave: 6 }, { firstWave: 2.5 }, { firstWave: 3, waves: 2 }]) {
+      expect(make(extra).diagnostics[0].reason).toBe('a battle begins with one of its own waves');
+    }
+  });
+});

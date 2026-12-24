@@ -29,11 +29,11 @@ export function event(
 export const created = (gameId = 'ABCDE', seats = { bottom: 1, top: 1, left: 1, right: 1 }) =>
   event('game/created', { gameId, seats, seed: 1234 });
 
-/** A battle just started at tick 0 with the given seats taken. Leaves the event sequence where it found it. */
-export function battle(seed = 1234, seats: string[] = ['bottom-1']): GameState {
+/** A battle just started at tick 0 with the given seats taken; `options` are added to `game/created`. Leaves the event sequence where it found it. */
+export function battle(seed = 1234, seats: string[] = ['bottom-1'], options: Record<string, unknown> = {}): GameState {
   const before = seq;
   const state = reduce([
-    event('game/created', { gameId: 'ABCDE', seats: { bottom: 1, top: 1, left: 1, right: 1 }, seed }),
+    event('game/created', { gameId: 'ABCDE', seats: { bottom: 1, top: 1, left: 1, right: 1 }, seed, ...options }),
     ...seats.map((seat) => event('seat/taken', { seat, uid: `table:${seat}` })),
     event('game/started', { seat: seats[0], tick: 0 })
   ]);
