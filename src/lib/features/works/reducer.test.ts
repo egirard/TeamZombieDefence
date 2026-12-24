@@ -38,6 +38,11 @@ describe('work/started', () => {
     expect(reasons([...started(), dig({ seat: 'top-1' })])).toEqual(['no general for seat top-1']);
     expect(reasons([created(), event('seat/taken', { seat: 'bottom-1', uid: 'table:bottom-1' }), event('work/started', { seat: 'bottom-1', kind: 'ditch', x: 223, y: 560 })])).toEqual(['works are started only during the battle']);
   });
+  it('starts a wall for 8 coins, raised at 1 unit a tick and no longer than 200', () => {
+    const s = reduce([...started(), dig({ kind: 'wall', x: 623, y: 660 })]);
+    expect(s.works[0]).toMatchObject({ kind: 'wall', bx: 423, by: 660, doneAt: 200 });
+    expect(s.purses['bottom-1']).toBe(2);
+  });
   it('is refused while the general is out of action', () => {
     const base = reduce(started());
     const out = { ...base, generals: [{ ...base.generals[0], outUntil: 80 }] };

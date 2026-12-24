@@ -4,7 +4,7 @@ import type { DefenderState, GameState, GeneralState, HqState, ZombieKind, Zombi
 import { GENERAL, generalStart } from '$features/generals/rules';
 import { parseSeatId } from '$lib/tabletop/seats';
 import { HQ_RADIUS } from '$features/hq/placement';
-import { paceAt } from '$features/works/rules';
+import { paceAt, slideAlong, standingWalls, wallStopping } from '$features/works/rules';
 
 export interface Tier {
   speed: number;
@@ -159,22 +159,26 @@ export function stepZombies(state: GameState): GameState {
   const damage = new Map<string, number>();
   const caught = new Set<string>();
 
+  const walls = standingWalls(state.works, state.tick);
+
   for (let z of state.zombies) {
     const tier = TIERS[z.kind];
     // A zombie in a finished ditch is slowed, whatever it is doing.
     const speed = tier.speed * paceAt(z, state.works, state.tick);
+    const inField = (p: { x: number; y: number }) => ({ x: clamp(p.x, tier.radius, WORLD.width - tier.radius), y: clamp(p.y, tier.radius, WORLD.height - tier.radius) });
+    /** A step towards `to`; at a wall, a step along it instead, the shorter way round to `goal`. */
+    const walk = (to: { x: number; y: number }, goal: { x: number; y: number }) => {
+      const wall = walls.length ? wallStopping(z, to, walls) : null;
+      return wall ? inField(slideAlong(z, wall, speed, goal, walls)) : to;
+    };
+
     const threat = noticedThreat(z, state.defenders, tier.notice);
     if (threat) {
       // A threat in sight comes before everything: straight away from it.
       const d = Math.hypot(z.x - threat.x, z.y - threat.y);
       const away = d > 0 ? { dx: (z.x - threat.x) / d, dy: (z.y - threat.y) / d } : { dx: z.dx, dy: z.dy };
-      zombies.push({
-        ...z,
-        x: clamp(z.x + away.dx * speed, tier.radius, WORLD.width - tier.radius),
-        y: clamp(z.y + away.dy * speed, tier.radius, WORLD.height - tier.radius),
-        mood: 'flee',
-        strikesAt: 0
-      });
+      const to = inField({ x: z.x + away.dx * speed, y: z.y + away.dy * speed });
+      zombies.push({ ...z, ...walk(to, { x: z.x + away.dx * 1000, y: z.y + away.dy * 1000 }), mood: 'flee', strikesAt: 0 });
       continue;
     }
 
@@ -190,7 +194,7 @@ export function stepZombies(state: GameState): GameState {
       const d = Math.hypot(target.x - z.x, target.y - z.y);
       if (d > reach + 1e-9) {
         const step = Math.min(speed, d - reach);
-        zombies.push({ ...z, x: z.x + ((target.x - z.x) / d) * step, y: z.y + ((target.y - z.y) / d) * step, mood: 'approach', strikesAt: 0 });
+        zombies.push({ ...z, ...walk({ x: z.x + ((target.x - z.x) / d) * step, y: z.y + ((target.y - z.y) / d) * step }, target), mood: 'approach', strikesAt: 0 });
       } else if (z.mood !== 'attack') {
         zombies.push({ ...z, mood: 'attack', strikesAt: state.tick + wait });
       } else if (state.tick >= z.strikesAt) {
@@ -210,10 +214,10 @@ export function stepZombies(state: GameState): GameState {
     }
     const x = z.x + z.dx * speed;
     const y = z.y + z.dy * speed;
-    const cx = clamp(x, tier.radius, WORLD.width - tier.radius);
-    const cy = clamp(y, tier.radius, WORLD.height - tier.radius);
-    // At the edge of the field the leg is over: it turns on its next tick.
-    zombies.push({ ...z, x: cx, y: cy, legEnds: cx !== x || cy !== y ? state.tick : z.legEnds });
+    const c = inField({ x, y });
+    // At the edge of the field or at a wall the leg is over: it turns on its next tick.
+    if (walls.length && wallStopping(z, c, walls)) zombies.push({ ...z, legEnds: state.tick });
+    else zombies.push({ ...z, x: c.x, y: c.y, legEnds: c.x !== x || c.y !== y ? state.tick : z.legEnds });
   }
 
   let { emerged, nextEmergence, wave, waveLeft } = state;

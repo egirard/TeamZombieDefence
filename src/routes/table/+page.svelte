@@ -15,6 +15,7 @@
   import { COST, DEFENDER_KINDS, NO_POST_RADIUS, recruitBlocked } from '$features/defenders/rules';
   import { HOLE } from '$features/map/world';
   import Ditch from '$features/works/Ditch.svelte';
+  import Wall from '$features/works/Wall.svelte';
   import { WORK, WORK_KINDS, workBlocked, workEnd } from '$features/works/rules';
   import { BattleClock, HEARTBEAT_TICKS } from '$features/clock/battle-clock';
   import { advanceTo } from '$lib/game/sim';
@@ -171,7 +172,11 @@
       <circle class="no-post" data-testid="no-post-zone" cx={HOLE.x} cy={HOLE.y} r={NO_POST_RADIUS} />
     {/if}
     {#each view.works as work (work.id)}
-      <Ditch {work} tick={view.tick} />
+      {#if work.kind === 'wall'}
+        <Wall {work} tick={view.tick} />
+      {:else}
+        <Ditch {work} tick={view.tick} />
+      {/if}
     {/each}
     {#each staged.filter((s) => s.what !== 'order') as s (s.seat)}
       {@const general = view.generals.find((g) => g.seat === s.seat)}

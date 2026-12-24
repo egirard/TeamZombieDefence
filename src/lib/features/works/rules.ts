@@ -16,8 +16,20 @@ export const DITCH = {
   slow: 0.4
 } as const;
 
-export const WORK_KINDS: readonly WorkKind[] = ['ditch'];
-export const WORK: Record<WorkKind, { cost: number; minLength: number; maxLength: number; rate: number; width: number }> = { ditch: DITCH };
+/** A wall stops zombies: they must go round its ends. */
+export const WALL = {
+  cost: 8,
+  minLength: 40,
+  maxLength: 200,
+  /** Slower to raise than a ditch is to dig. */
+  rate: 1,
+  width: 14,
+  /** A zombie's centre comes no nearer to the wall's line than this: half the wall plus the zombie's own body. */
+  clearance: 19
+} as const;
+
+export const WORK_KINDS: readonly WorkKind[] = ['ditch', 'wall'];
+export const WORK: Record<WorkKind, { cost: number; minLength: number; maxLength: number; rate: number; width: number }> = { ditch: DITCH, wall: WALL };
 export const isWorkKind = (kind: unknown): kind is WorkKind => WORK_KINDS.includes(kind as WorkKind);
 
 export const workLength = (w: { ax: number; ay: number; bx: number; by: number }) => Math.hypot(w.bx - w.ax, w.by - w.ay);
@@ -67,3 +79,36 @@ export function paceAt(p: Point, works: readonly WorkState[], tick: number): num
 }
 
 export const insideWorld = (p: Point) => p.x >= 0 && p.x <= WORLD.width && p.y >= 0 && p.y <= WORLD.height;
+
+const ends = (w: WorkState) => ({ a: { x: w.ax, y: w.ay }, b: { x: w.bx, y: w.by } });
+
+/** The walls that stand: finished ones. */
+export const standingWalls = (works: readonly WorkState[], tick: number) => works.filter((w) => w.kind === 'wall' && isDone(w, tick));
+
+/**
+ * The wall that stops a zombie stepping from `from` to `to`, if any. A zombie may not come
+ * nearer to a wall it would then be within the clearance of; it may always move along one or
+ * away from it, so one caught where a wall is raised can walk out.
+ */
+export function wallStopping(from: Point, to: Point, walls: readonly WorkState[]): WorkState | null {
+  for (const w of walls) {
+    const { a, b } = ends(w);
+    const after = distanceToSegment(to, a, b);
+    if (after < WALL.clearance && after < distanceToSegment(from, a, b) - 1e-9) return w;
+  }
+  return null;
+}
+
+/**
+ * Where a zombie stopped by `wall` goes instead: one step of `speed` along the wall, towards
+ * whichever of its ends gives the shorter way round to `goal` (for one running away, pass a
+ * point far off in the direction it runs). Stays where it is if another wall stops that too.
+ */
+export function slideAlong(from: Point, wall: WorkState, speed: number, goal: Point, walls: readonly WorkState[]): Point {
+  const { a, b } = ends(wall);
+  const round = (e: Point) => Math.hypot(e.x - from.x, e.y - from.y) + Math.hypot(goal.x - e.x, goal.y - e.y);
+  const [near, far] = round(a) <= round(b) ? [a, b] : [b, a];
+  const length = Math.hypot(near.x - far.x, near.y - far.y);
+  const to = { x: from.x + ((near.x - far.x) / length) * speed, y: from.y + ((near.y - far.y) / length) * speed };
+  return wallStopping(from, to, walls) ? from : to;
+}

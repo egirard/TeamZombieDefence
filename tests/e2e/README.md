@@ -19,3 +19,4 @@ Each directory is one numbered scenario: a spec, committed baseline screenshots,
 | 013 | [Waves and victory](013-waves-and-victory/README.md) | Zombies come in numbered waves shown at every seat; a one-wave battle is hunted down to the last zombie and won, and a new game is offered |
 | 014 | [Runners](014-runners/README.md) | A battle begun at the second wave lets out runners: yellow, faster than shamblers, noticing the general from further away, and worth 3 coins |
 | 015 | [Ditches](015-ditches/README.md) | A seat chooses the ditch and taps the field; the ditch is dug gradually from the general towards the tap for 5 coins and, once finished, slows the zombies in it |
+| 016 | [Walls](016-walls/README.md) | A wall is raised gradually for 8 coins; a zombie making for the headquarters cannot cross it, follows it to its end and comes round |

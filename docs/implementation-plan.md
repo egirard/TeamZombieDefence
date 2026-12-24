@@ -30,7 +30,7 @@ See [commit-contract.md](commit-contract.md).
 | `time/advanced` | `tick` | 3 |
 | `general/ordered` | `seat`, `x`, `y`, `tick` | 5 |
 | `defender/recruited` | `seat`, `kind` (`swordsman`, from 12 `archer`), `tick` | 6 |
-| `work/started` | `seat`, `kind` (`ditch`), `x`, `y`, `tick` | 15 |
+| `work/started` | `seat`, `kind` (`ditch`, from 16 `wall`), `x`, `y`, `tick` | 15 |
 
 Derived by replay, never stored: every zombie (position, heading, mood, health), every HQ's health, every general's and defender's position, purses, the tally of zombies defeated, the phase (`lobby`, `playing`, `lost`).
 
@@ -180,7 +180,10 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 
 ### 16. Walls
 
-- As ditches, but zombies cannot cross and must go around.
+- A second work at each seat: a wall for 8 coins, 40 to 200 units, raised at 1 unit a tick. No zombie crosses a finished wall: a wanderer turns away; one with a target or a threat follows the wall to the nearer end and goes round.
+- Introduces: `kind: 'wall'` on works, `wallStopping` and `slideAlong` (a zombie keeps 19 units from a wall's line), the wall control and drawing.
+- Scenario 016: the wall chosen (reach 200), half built, finished across the way to the headquarters; a zombie that has noticed its prey beyond the wall follows it down to the end, comes round and reaches the headquarters. Every battle baseline changes: the rail has the wall control.
+- Unit tests: the wall's numbers, standing only when finished, what stops a step, sliding to the nearer end, a second wall closing the way, a wanderer turned back, going round to a headquarters, `work/started` for a wall.
 
 ### 17. Sealed works crumble
 

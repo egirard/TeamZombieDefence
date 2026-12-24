@@ -45,7 +45,7 @@ export interface DefenderState {
 }
 
 /** What a general can have built on the field. */
-export type WorkKind = 'ditch';
+export type WorkKind = 'ditch' | 'wall';
 
 export interface WorkState {
   id: string;

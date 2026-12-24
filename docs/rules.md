@@ -114,9 +114,17 @@ An implementation-oriented summary of Team Zombie Defence. Sections marked **(pl
 - Cost **5 coins**. Between **40 and 260 units** long, dug at **2 units per tick** (a full-length ditch takes 13 seconds).
 - A zombie within **14 units of a finished ditch's line** moves at **0.4 of its speed**, whatever it is doing.
 
-### Walls **(planned)**
+### Walls
 
-- **Walls** are built like ditches; zombies cannot cross them.
+- Cost **8 coins**. Between **40 and 200 units** long, raised at **1 unit per tick** (a full-length wall takes 20 seconds).
+- **No zombie can cross a finished wall.** A zombie's centre comes no nearer than **19 units** to the wall's line (half the wall plus its own body). A step that would bring it nearer is not taken:
+  - a wandering zombie stops and takes a new heading on its next tick;
+  - a zombie going for a target, or running from a threat, takes a step along the wall instead, towards whichever end gives the shorter way round, and carries on past the end.
+- A zombie that finds itself within that distance (a wall finished beside it) can move along the wall or away from it, never nearer.
+- Zombies still notice through a wall. Generals and defenders pass through walls, and archers shoot over them (RQ-16).
+
+### Sealed works **(planned)**
+
 - When a work is finished, if it (together with the other finished works) would leave no path from the hole to some headquarters, it disappears.
 
 ## Open decisions
@@ -139,4 +147,5 @@ Rules the original description left open. Each has the default this project took
 | RQ-12 | What do the long edges mean for fairness? | Nothing any more: all four HQs are 650 units from the hole, the long-edge seats being part-way along their edges. This holds however many seats are taken, so nobody moves when another player sits down. The bottom HQ is nearer the left one (309 units) than the right, and the top nearer the right. Six seats will need their own arrangement. |
 | RQ-13 | "The general should be able to attack zombies, like a swordsman": does the general also run after them as a swordsman does? | No. The general has a swordsman's reach and blows but goes only where the player sends them, so an order is never overridden and the player always knows where a recruit will be posted. Shamblers do not run from a general; they come for them. |
 | RQ-15 | Where does a ditch or wall run, and must the general stay to build it? | From the general towards a tapped point, up to a greatest length, because the general "starts" it and the controls are at the seat. The general is free to leave at once; the work builds itself at a fixed rate and has no effect until finished. |
+| RQ-16 | Do walls stop the players' own troops? | No: generals and defenders pass through and arrows fly over, so a wall never traps its builder and the rule needed is only about zombies. |
 | RQ-14 | How is a general caught, and for how long are they out? | A shambler that holds a general for 12 ticks carries them off; the general is out for 100 ticks (10 seconds) beside their HQ. While out they cannot be ordered and the seat cannot recruit. |
