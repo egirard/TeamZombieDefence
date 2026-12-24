@@ -39,3 +39,7 @@ continue
 Continue
 
 `OUTCOME: Slices 019-023 committed locally (not pushed): flamethrowers, death sites and stalkers, brutes and defender health, diggers, breakers; a full battle is now seven waves, one new tier each; 244 unit tests and 23 scenarios pass. Stopped at low context with slices 024-029 (ladder zombies, drag, pause/abandon, reload, six seats, responsive) still to do.`
+
+## 7
+
+continue

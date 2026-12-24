@@ -7,6 +7,7 @@ import { HQ_RADIUS } from '$features/hq/placement';
 import { DEFENDER_RADIUS } from '$features/defenders/rules';
 import { nearestOnSegment, noticedWork, paceAt, RAZE_REACH, slideAlong, standingWalls, wallStopping } from '$features/works/rules';
 import { graveStopping, remembered, skirt } from './graves';
+import { atLadder, climb, ladderOver, laddersUp } from './ladders';
 
 export interface Tier {
   speed: number;
@@ -24,6 +25,8 @@ export interface Tier {
   fights: boolean;
   /** The kind of work it makes for and undoes, if any. */
   razes: WorkKind | null;
+  /** Makes for a standing wall and stands at it as a ladder the others climb. */
+  bridges: boolean;
 }
 
 /** Tier 1. Slow, aimless. */
@@ -43,7 +46,8 @@ export const SHAMBLER: Tier = {
   bounty: 2,
   dreads: false,
   fights: false,
-  razes: null
+  razes: null,
+  bridges: false
 };
 
 /** Tier 2. Notices further and moves slightly faster; otherwise a shambler. */
@@ -61,7 +65,10 @@ export const DIGGER: Tier = { ...SHAMBLER, speed: 1.3, notice: 140, bounty: 4, r
 /** Tier 6. It makes for a standing wall it notices and breaks it down. */
 export const BREAKER: Tier = { ...SHAMBLER, speed: 1.3, notice: 140, bounty: 4, razes: 'wall' };
 
-export const TIERS: Record<ZombieKind, Tier> = { shambler: SHAMBLER, runner: RUNNER, stalker: STALKER, brute: BRUTE, digger: DIGGER, breaker: BREAKER };
+/** Tier 7. It makes for a standing wall it notices and stands at it as a ladder: the others climb over where it stands. */
+export const LADDER: Tier = { ...SHAMBLER, speed: 1.3, notice: 140, bounty: 4, bridges: true };
+
+export const TIERS: Record<ZombieKind, Tier> = { shambler: SHAMBLER, runner: RUNNER, stalker: STALKER, brute: BRUTE, digger: DIGGER, breaker: BREAKER, ladder: LADDER };
 
 export const FIRST_EMERGENCE = 10;
 
@@ -76,7 +83,7 @@ export const WAVES: readonly { count: number; every: number; mix: readonly Zombi
   { count: 22, every: 20, mix: ['shambler', 'runner', 'stalker', 'brute'] },
   { count: 26, every: 14, mix: ['digger', 'runner', 'stalker', 'brute'] },
   { count: 30, every: 12, mix: ['breaker', 'runner', 'stalker', 'brute', 'digger'] },
-  { count: 34, every: 10, mix: ['stalker', 'brute', 'digger', 'breaker'] }
+  { count: 34, every: 10, mix: ['ladder', 'stalker', 'brute', 'digger', 'breaker'] }
 ];
 
 /** The kind of the `index`th zombie (from 0) of a wave (from 1). */
@@ -191,6 +198,7 @@ export function stepZombies(state: GameState): GameState {
 
   const walls = standingWalls(state.works, state.tick);
   const graves = remembered(state.graves, state.tick);
+  const ladders = laddersUp(state.zombies, walls);
 
   for (let z of state.zombies) {
     // Caught in a net: it stands where it is until the net gives.
@@ -206,14 +214,15 @@ export function stepZombies(state: GameState): GameState {
     // A zombie in a finished ditch is slowed, whatever it is doing.
     const speed = tier.speed * paceAt(z, state.works, state.tick);
     const inField = (p: { x: number; y: number }) => ({ x: clamp(p.x, tier.radius, WORLD.width - tier.radius), y: clamp(p.y, tier.radius, WORLD.height - tier.radius) });
-    /** A step towards `to`; at a wall, a step along it instead, the shorter way round to `goal`. */
     /** The death sites this zombie will not go near: all of them for a stalker, none for the others. */
     const dread = tier.dreads ? graves : [];
     const here = { x: z.x, y: z.y };
+    /** A step towards `to`; at a wall, a step to and up a ladder over it if there is one, or else along it, the shorter way round to `goal`. */
     const walk = (to: { x: number; y: number }, goal: { x: number; y: number }) => {
       const wall = walls.length ? wallStopping(z, to, walls) : null;
       if (wall) {
-        const along = inField(slideAlong(z, wall, speed, goal, walls));
+        const ladder = ladders.length ? ladderOver(z, goal, wall, ladders) : null;
+        const along = inField((ladder && climb(z, ladder, wall, speed, walls)) || slideAlong(z, wall, speed, goal, walls));
         return dread.length && graveStopping(z, along, dread) ? here : along;
       }
       // At a death site, a step round it instead, whichever way leads on; it stands rather than squeeze past a second one or a wall.
@@ -251,18 +260,20 @@ export function stepZombies(state: GameState): GameState {
       continue;
     }
 
-    const work = tier.razes ? noticedWork(z, state.works, tier.razes, state.tick, tier.notice) : null;
-    if (work && tier.razes) {
+    const seeks = tier.razes ?? (tier.bridges ? 'wall' : null);
+    const work = seeks ? noticedWork(z, state.works, seeks, state.tick, tier.notice) : null;
+    if (work && seeks) {
       // A work of the kind it undoes comes before a headquarters or a general: to its nearest point, then a blow every interval.
+      // A ladder zombie walks up to a wall the same way and then only stands there.
       const at = nearestOnSegment(z, { x: work.ax, y: work.ay }, { x: work.bx, y: work.by });
-      const reach = RAZE_REACH[tier.razes];
+      const reach = RAZE_REACH[seeks];
       const d = Math.hypot(at.x - z.x, at.y - z.y);
       if (d > reach + 1e-9) {
         const step = Math.min(speed, d - reach);
         zombies.push({ ...z, ...walk({ x: z.x + ((at.x - z.x) / d) * step, y: z.y + ((at.y - z.y) / d) * step }, at), mood: 'approach', strikesAt: 0 });
       } else if (z.mood !== 'attack') {
-        zombies.push({ ...z, mood: 'attack', strikesAt: state.tick + tier.strikeEvery });
-      } else if (state.tick >= z.strikesAt) {
+        zombies.push({ ...z, mood: 'attack', strikesAt: tier.razes ? state.tick + tier.strikeEvery : 0 });
+      } else if (tier.razes && state.tick >= z.strikesAt) {
         razed.set(work.id, (razed.get(work.id) ?? 0) + 1);
         zombies.push({ ...z, strikesAt: state.tick + tier.strikeEvery });
       } else {
@@ -305,7 +316,9 @@ export function stepZombies(state: GameState): GameState {
     const y = z.y + z.dy * speed;
     const c = inField({ x, y });
     // At the edge of the field, at a wall, or (a stalker) at a death site the leg is over: it turns on its next tick.
-    if ((walls.length && wallStopping(z, c, walls)) || (dread.length && graveStopping(z, c, dread))) zombies.push({ ...z, legEnds: state.tick });
+    const wall = walls.length ? wallStopping(z, c, walls) : null;
+    // A wanderer that happens on the foot of a ladder wanders over the wall.
+    if ((wall && !atLadder(z, wall, ladders)) || (dread.length && graveStopping(z, c, dread))) zombies.push({ ...z, legEnds: state.tick });
     else zombies.push({ ...z, x: c.x, y: c.y, legEnds: c.x !== x || c.y !== y ? state.tick : z.legEnds });
   }
 

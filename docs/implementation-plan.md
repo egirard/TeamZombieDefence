@@ -60,8 +60,8 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 021-brutes-attack-defenders
 022-diggers-fill-ditches
 023-breakers-break-walls
-— planned —
 024-ladder-zombies
+— planned —
 025-drag-the-general
 026-pause-and-abandon
 027-reload-mid-battle
@@ -236,7 +236,10 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 
 ### 24. Ladder zombies
 
-- Stand at a wall; other zombies climb over them.
+- Tier 7, the ladder zombie (1.3 units a tick, notices at 140, bounty 4, dark teal), walks to a standing wall it notices and stands 20 units from it, holding a ladder over it. A zombie the wall stops on its way to a target follows the wall to the ladder, climbs over from within 30 units of it and carries on; a wanderer at the ladder wanders over. Ladder zombies are the first zombie of wave 7 and every fifth after, so every wave now brings a tier.
+- Introduces: `kind: 'ladder'`, `bridges` on a tier, `laddersUp` (derived from the zombies and the standing walls each tick; nothing new in state), `crosses`, `ladderOver`, `climb`, `atLadder`, the ladder's drawing.
+- Scenario 024: a battle from wave 7; a wall is raised between the general and the hole; a ladder zombie takes its place at it; a digger after the general follows the wall to the ladder, is seen on the wall, comes down the far side and is cut down. The last baseline of 023 changes: the seventh wave has just begun there, and its first zombie is now a ladder zombie.
+- Unit tests: the ladder zombie's numbers and place in the waves, the walk to the wall and staying there, what it ignores, which ladders are up (walking, netted, away from a wall, another kind), segments crossing, the nearest ladder over a wall, the reach of a ladder, the step along the wall and the step onto it, climbing from both sides, the wall closed again without the ladder, wanderers at and away from the ladder.
 
 ### 25. Drag the general
 

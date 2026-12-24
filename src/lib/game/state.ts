@@ -85,7 +85,7 @@ export interface GraveState {
 }
 
 /** The tiers of zombie, from the slow and aimless up. */
-export type ZombieKind = 'shambler' | 'runner' | 'stalker' | 'brute' | 'digger' | 'breaker';
+export type ZombieKind = 'shambler' | 'runner' | 'stalker' | 'brute' | 'digger' | 'breaker' | 'ladder';
 
 export interface ZombieState {
   id: string;

@@ -69,6 +69,11 @@
     fill: #9aa5ad;
     stroke: #ffffff;
   }
+  /* A ladder zombie is a dark teal with a rim the colour of its ladder: it makes for walls and holds a ladder over them for the rest. */
+  .zombie[data-kind='ladder'] .body {
+    fill: #1f8f86;
+    stroke: #f0d9a0;
+  }
   .eye {
     fill: #101815;
   }

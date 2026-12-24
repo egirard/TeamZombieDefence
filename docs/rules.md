@@ -42,7 +42,7 @@ An implementation-oriented summary of Team Zombie Defence. Sections marked **(pl
 - Between the last zombie of one wave and the first of the next there is a **lull of 200 ticks**, whether or not the earlier wave has been cleared.
 - Every seat shows the wave that is out and how many there are (`2/7`).
 - A game can be created as a shorter battle of the first *n* waves (`?waves=n` on the table's address), or as one that begins with wave *n* (`?from=n`), for practice against the later tiers.
-- Each wave is made of the kinds below in a fixed, repeating order from its first zombie: wave 1 is all shamblers; wave 2 is shambler, shambler, runner; wave 3 is shambler, runner, stalker; wave 4 is shambler, runner, stalker, brute; wave 5 is digger, runner, stalker, brute; wave 6 is breaker, runner, stalker, brute, digger; wave 7 is stalker, brute, digger, breaker.
+- Each wave is made of the kinds below in a fixed, repeating order from its first zombie: wave 1 is all shamblers; wave 2 is shambler, shambler, runner; wave 3 is shambler, runner, stalker; wave 4 is shambler, runner, stalker, brute; wave 5 is digger, runner, stalker, brute; wave 6 is breaker, runner, stalker, brute, digger; wave 7 is ladder zombie, stalker, brute, digger, breaker.
 
 ### Tier 1: shamblers
 
@@ -91,11 +91,17 @@ An implementation-oriented summary of Team Zombie Defence. Sections marked **(pl
 - A breaker is a shambler that moves **1.3 units per tick** and notices at **140 units**. It is drawn stone-grey with a white rim. Its bounty is **4 coins**.
 - A breaker **breaks walls**. A standing wall whose line is within its notice range comes before a headquarters or a general: it walks to the nearest point of the wall, stops 20 units from its line, and lands **one blow every 20 ticks**, the first 20 ticks after getting there. A wall takes **5 blows**; several breakers bring it down faster. Black breaches are drawn along it, closer together with every blow. It stops zombies until the last blow; then it is gone, its **rubble lies for 100 ticks** as when a wall crumbles, and zombies walk through. The coins are not given back.
 - A breaker runs from a defender it notices like the lower tiers, wall or no wall.
-- Breakers come with wave 6, its first zombie and every fifth after, and with wave 7.
+- Breakers come with wave 6, its first zombie and every fifth after, and with wave 7, every fifth of it.
 
-### Higher tiers **(planned)**
+### Tier 7: ladder zombies
 
-- **Ladder zombies** stand at a wall so others can climb over.
+- A ladder zombie is a shambler that moves **1.3 units per tick** and notices at **140 units**. It is drawn dark teal with a rim the colour of its ladder. Its bounty is **4 coins**.
+- A ladder zombie **makes a way over walls**. A standing wall whose line is within its notice range comes before a headquarters or a general: it walks to the nearest point of the wall, stops 20 units from its line, and stays, holding a **ladder** over the wall there. It does the wall no harm.
+- While the ladder is up, **a zombie the wall stops on its way to a target, or as it runs from a threat, uses the ladder** if its way lies across the wall: it follows the wall towards the ladder instead of towards an end, and from within **30 units** of where the ladder crosses it walks straight over and carries on. Zombies climb from either side. A wanderer that comes to the wall within 30 units of the ladder wanders over; anywhere else it turns away as before.
+- The ladder is down the moment its zombie is cut down, netted, or leaves: a ladder zombie runs from a defender it notices like the lower tiers. A zombie on the wall when the ladder goes can step off either side (RQ-21).
+- A stalker will not climb a ladder that leads it into a death site.
+- The search that makes a sealing wall crumble takes no account of ladders.
+- Ladder zombies come with wave 7, its first zombie and every fifth after.
 
 ## Losing and winning
 
@@ -113,7 +119,7 @@ An implementation-oriented summary of Team Zombie Defence. Sections marked **(pl
 ## Budget
 
 - Each player has their own **purse**, starting at **10 coins**.
-- Every zombie defeated pays its **bounty (2 coins for a shambler, 3 for a runner, 4 for a stalker, a digger or a breaker, 6 for a brute) to every player's purse**.
+- Every zombie defeated pays its **bounty (2 coins for a shambler, 3 for a runner, 4 for a stalker, a digger, a breaker or a ladder zombie, 6 for a brute) to every player's purse**.
 - Each seat shows the team's **tally** of zombies defeated.
 
 ## Defenders
@@ -202,4 +208,5 @@ Rules the original description left open. Each has the default this project took
 | RQ-18 | "Flamethrowers burn everything in a short cone": the players' own troops and works too? | No: every zombie in the cone, and nothing else. Generals and defenders walk through the flame unharmed, so a flamethrower can be posted beside others without a rule about who stands where. |
 | RQ-19 | "Avoid places where zombies died": how near, for how long, and what if the place is in the way? | 50 units, for 600 ticks. A stalker goes round a death site that is in its way; it never crosses one, so a target inside the ring cannot be reached until the site is forgotten. Killing zombies at your own door therefore wards it against stalkers for a minute, which rewards defending close. Death sites are shown to the players from the first kill, whatever tier is on the field. |
 | RQ-20 | How many waves, now that there are seven tiers? | Seven: each wave brings one new tier, so the battle teaches them one at a time. The first four waves are as they were; waves 6 and 7 are larger and faster again (30 every 12 ticks, 34 every 10). |
+| RQ-21 | "Form ladders for others to climb walls": how many zombies make a ladder, where, and who climbs? | One zombie is one ladder, at the point of the wall nearest to where it noticed it. Any zombie climbs, in either direction, but only one that the wall is actually stopping; nobody is drawn to a ladder from afar. A wall still slows the horde, because the climbers must first find the ladder, and killing, netting or scaring off the one zombie closes the wall again, so a guarded wall keeps its worth. A wall with a ladder is not a way through for the sealed-works rule. |
 | RQ-14 | How is a general caught, and for how long are they out? | A shambler that holds a general for 12 ticks carries them off; the general is out for 100 ticks (10 seconds) beside their HQ. While out they cannot be ordered and the seat cannot recruit. |

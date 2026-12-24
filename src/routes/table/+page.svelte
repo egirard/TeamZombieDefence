@@ -10,6 +10,8 @@
   import Hq from '$features/hq/Hq.svelte';
   import Zombie from '$features/zombies/Zombie.svelte';
   import Grave from '$features/zombies/Grave.svelte';
+  import Ladder from '$features/zombies/Ladder.svelte';
+  import { laddersUp } from '$features/zombies/ladders';
   import General from '$features/generals/General.svelte';
   import Swordsman from '$features/defenders/Swordsman.svelte';
   import Archer from '$features/defenders/Archer.svelte';
@@ -21,7 +23,7 @@
   import Ditch from '$features/works/Ditch.svelte';
   import Wall from '$features/works/Wall.svelte';
   import Rubble from '$features/works/Rubble.svelte';
-  import { WORK, WORK_KINDS, workBlocked, workEnd } from '$features/works/rules';
+  import { standingWalls, WORK, WORK_KINDS, workBlocked, workEnd } from '$features/works/rules';
   import { BattleClock, HEARTBEAT_TICKS } from '$features/clock/battle-clock';
   import { advanceTo } from '$lib/game/sim';
   import { manualClock } from '$lib/game/debug';
@@ -198,6 +200,9 @@
     {/each}
     {#each view.hqs as hq (hq.seat)}
       <Hq {hq} />
+    {/each}
+    {#each laddersUp(view.zombies, standingWalls(view.works, view.tick)) as ladder (ladder.id)}
+      <Ladder {ladder} />
     {/each}
     {#each view.zombies as zombie (zombie.id)}
       <Zombie {zombie} held={view.tick < zombie.heldUntil} />
