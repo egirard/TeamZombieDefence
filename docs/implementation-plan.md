@@ -64,8 +64,8 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 024-ladder-zombies
 025-drag-the-general
 026-pause-and-abandon
-— planned —
 027-reload-mid-battle
+— planned —
 028-six-seats
 029-responsive-table
 ```
@@ -258,7 +258,10 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 
 ### 27. Reload in the middle of a battle
 
-- The disruption scenario: reload during a busy battle with every kind of unit and work on the field.
+- The disruption scenario: a reload during a busy battle with every kind of defender and work on the field brings back exactly the same battle, running or paused.
+- Introduces: nothing. The battle has been replayed from its events since slice 3; this slice is the proof that it still is, now that there are seven tiers, four defenders, two works, death sites, rubble and a pause. Had the scenario found a difference, the fix would have landed with it.
+- Scenario 027: four seats, a battle from wave 6; by tick 300 a swordsman, an archer (hurt), a net-thrower, a flamethrower, a ditch and a wall, 21 zombies of five kinds, four death sites, a general on the march. Reload: the whole state is equal and the field is drawn element for element as it was. On to tick 465, paused, reloaded again: paused, equal. Carried on to tick 480: the wall's breaches and the purses are those of the uninterrupted battle. What a seat had chosen but not placed is staging and is not kept.
+- Unit tests: none new (`createReducer` against `reduce`, and a battle paused and resumed against one never stopped, are already pinned).
 
 ### 28. Six seats
 
