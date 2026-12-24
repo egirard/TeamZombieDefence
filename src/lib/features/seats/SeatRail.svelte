@@ -120,6 +120,11 @@
     gap: var(--gap);
     pointer-events: auto;
   }
+  /* Buttons do not inherit the page font; without this their text falls back to a system font,
+     which is not the same on every machine. */
+  button {
+    font: inherit;
+  }
   .join {
     width: var(--target);
     height: var(--target);
