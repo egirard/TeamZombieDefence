@@ -180,7 +180,7 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 
 ### 24. Reload in the middle of a battle
 
-- The disruption scenario: reload during a busy battle; an incremental reducer keeps long battles responsive.
+- The disruption scenario: reload during a busy battle with every kind of unit and work on the field.
 
 ### 25. Six seats
 

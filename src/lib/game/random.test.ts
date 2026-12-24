@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createRandom, shuffle } from './random';
+import { createRandom, draw, shuffle, streamStart } from './random';
 
 describe('createRandom', () => {
   it('produces the same sequence for the same seed', () => {
@@ -29,5 +29,19 @@ describe('shuffle', () => {
   });
   it('is deterministic for a seed', () => {
     expect(shuffle([1, 2, 3, 4, 5], createRandom(42))).toEqual(shuffle([1, 2, 3, 4, 5], createRandom(42)));
+  });
+});
+
+describe('streams', () => {
+  it('draws the same values as createRandom from the same position', () => {
+    const r = createRandom(1234);
+    const a = draw(1234);
+    const b = draw(a.next);
+    expect([a.value, b.value]).toEqual([r(), r()]);
+  });
+  it('starts differently named streams of one seed in different places', () => {
+    expect(streamStart(1234, 'wander')).not.toBe(streamStart(1234, 'spawn'));
+    expect(streamStart(1234, 'wander')).toBe(streamStart(1234, 'wander'));
+    expect(streamStart(1234, 'wander')).not.toBe(streamStart(1235, 'wander'));
   });
 });

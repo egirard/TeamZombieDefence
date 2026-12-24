@@ -13,6 +13,19 @@ export interface HqState {
   health: number;
 }
 
+export interface ZombieState {
+  id: string;
+  x: number;
+  y: number;
+  /** Unit heading of the current wandering leg. */
+  dx: number;
+  dy: number;
+  /** Tick at which the current leg ends and a new heading is chosen. */
+  legEnds: number;
+}
+
+export type Phase = 'lobby' | 'playing';
+
 export interface Diagnostic {
   eventId: string;
   reason: string;
@@ -21,11 +34,34 @@ export interface Diagnostic {
 export interface GameState {
   gameId: string | null;
   hostUid: string | null;
+  seed: number | null;
   seats: SeatState[];
   hqs: HqState[];
+  phase: Phase;
+  /** The simulation tick the state is at. Only moves while `phase` is `playing`. */
+  tick: number;
+  /** Positions of the named PRNG streams (see random.ts). */
+  rng: { wander: number };
+  zombies: ZombieState[];
+  /** How many zombies have come out of the hole, and the tick the next one is due. */
+  emerged: number;
+  nextEmergence: number;
   diagnostics: Diagnostic[];
 }
 
 export function initialState(): GameState {
-  return { gameId: null, hostUid: null, seats: [], hqs: [], diagnostics: [] };
+  return {
+    gameId: null,
+    hostUid: null,
+    seed: null,
+    seats: [],
+    hqs: [],
+    phase: 'lobby',
+    tick: 0,
+    rng: { wander: 0 },
+    zombies: [],
+    emerged: 0,
+    nextEmergence: 0,
+    diagnostics: []
+  };
 }

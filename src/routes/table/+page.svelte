@@ -7,6 +7,11 @@
   import { WORLD } from '$features/map/world';
   import Hole from '$features/map/Hole.svelte';
   import Hq from '$features/hq/Hq.svelte';
+  import Zombie from '$features/zombies/Zombie.svelte';
+  import { BattleClock, HEARTBEAT_TICKS } from '$features/clock/battle-clock';
+  import { advanceTo } from '$lib/game/sim';
+  import { manualClock } from '$lib/game/debug';
+  import type { GameEventType } from '$lib/game/events';
   import { DEFAULT_LAYOUT, seatsFor, type Seat } from '$lib/tabletop/seats';
   import { mmPerPx, pxFor, readDiagonalInches } from '$lib/tabletop/screen';
 
@@ -26,9 +31,18 @@
     return gameState.seats.find((s) => s.id === seat.id) ?? { id: seat.id, uid: null, name: null };
   }
 
-  async function join(seat: Seat) {
-    await game?.append('seat/taken', { seat: seat.id, uid: `table:${seat.id}` });
+  // The battle as it is right now: the recorded state run forward to the tick the clock has
+  // reached. With a manual clock (scenarios) the two are always the same tick.
+  let liveTick = $state(0);
+  const view = $derived(advanceTo(gameState, liveTick));
+
+  /** Appends a player's command, stamped with the tick it happened on once the battle is running. */
+  async function command(type: GameEventType, payload: Record<string, unknown>) {
+    await game?.append(type, view.phase === 'playing' ? { ...payload, tick: view.tick } : payload);
   }
+
+  const join = (seat: Seat) => command('seat/taken', { seat: seat.id, uid: `table:${seat.id}` });
+  const start = (seat: Seat) => game?.append('game/started', { seat: seat.id, tick: 0 });
 
   onMount(() => {
     diagonal = readDiagonalInches();
@@ -39,12 +53,28 @@
       onChange: (g) => {
         gameState = g.state;
         status = g.status;
+        liveTick = Math.max(liveTick, g.state.tick);
       }
     }).then((g) => {
       opened = g;
       game = g;
     });
-    return () => opened?.close();
+
+    // The table's clock. It only chooses which tick to show and records the clock in the
+    // event stream every few seconds; the simulation itself never sees the time.
+    const clock = new BattleClock();
+    const timer = manualClock()
+      ? null
+      : setInterval(() => {
+          if (gameState.phase !== 'playing') return;
+          liveTick = clock.read(performance.now(), gameState.tick);
+          if (liveTick - gameState.tick >= HEARTBEAT_TICKS) opened?.append('time/advanced', { tick: liveTick });
+        }, 25);
+
+    return () => {
+      if (timer) clearInterval(timer);
+      opened?.close();
+    };
   });
 </script>
 
@@ -54,18 +84,23 @@
   data-e2e-layout
   data-testid="table"
   data-e2e-no-scroll
+  data-phase={view.phase}
+  data-tick={view.tick}
   style="--target:{target}px; --rail-length:{Math.min(viewport.w, viewport.h) * 0.6}px; --rail-depth:{target * 2.6}px; --gap:{target * 0.3}px"
 >
   <svg class="board" data-testid="board" data-e2e-fit viewBox="0 0 {WORLD.width} {WORLD.height}" role="img" aria-label="Battlefield">
     <rect class="ground" x="12" y="12" width={WORLD.width - 24} height={WORLD.height - 24} rx="40" />
     <Hole />
-    {#each gameState.hqs as hq (hq.seat)}
+    {#each view.hqs as hq (hq.seat)}
       <Hq {hq} />
+    {/each}
+    {#each view.zombies as zombie (zombie.id)}
+      <Zombie {zombie} />
     {/each}
   </svg>
 
   {#each seats as seat (seat.id)}
-    <SeatRail {seat} state={seatState(seat)} onjoin={join} />
+    <SeatRail {seat} state={seatState(seat)} onstart={view.phase === 'lobby' ? start : null} onjoin={join} />
   {/each}
 
   <div class="corner">

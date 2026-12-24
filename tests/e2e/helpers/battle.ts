@@ -1,0 +1,15 @@
+import { expect, type Page } from '@playwright/test';
+
+/** Opens a fresh table with a pinned room code and seed and the manual clock, so the battle only moves when the scenario says so. */
+export async function openTable(page: Page, seed = 1234) {
+  await page.goto(`/table/?new=1&gameId=ABCDE&seed=${seed}&clock=manual`);
+}
+
+export const gameState = (page: Page) => page.evaluate(() => window.__TABLETOP__!.getState());
+
+/** Lets `ticks` ticks of the battle pass (a tick is a tenth of a second) and waits for the table to show it. */
+export async function advance(page: Page, ticks: number) {
+  const target = (await gameState(page)).tick + ticks;
+  await page.evaluate((n) => window.__TABLETOP__!.advance(n), ticks);
+  await expect(page.getByTestId('table')).toHaveAttribute('data-tick', String(target));
+}

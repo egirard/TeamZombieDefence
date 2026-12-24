@@ -1,3 +1,5 @@
+import { reduce } from './reduce';
+import type { GameState } from './state';
 import { eventId, REDUCER_VERSION, SCHEMA_VERSION, type GameEvent, type GameEventType } from './events';
 
 let seq = 0;
@@ -25,4 +27,16 @@ export function event(
 }
 
 export const created = (gameId = 'ABCDE', seats = { bottom: 1, top: 1, left: 1, right: 1 }) =>
-  event('game/created', { gameId, seats });
+  event('game/created', { gameId, seats, seed: 1234 });
+
+/** A battle just started at tick 0 with the given seats taken. Leaves the event sequence where it found it. */
+export function battle(seed = 1234, seats: string[] = ['bottom-1']): GameState {
+  const before = seq;
+  const state = reduce([
+    event('game/created', { gameId: 'ABCDE', seats: { bottom: 1, top: 1, left: 1, right: 1 }, seed }),
+    ...seats.map((seat) => event('seat/taken', { seat, uid: `table:${seat}` })),
+    event('game/started', { seat: seats[0], tick: 0 })
+  ]);
+  seq = before;
+  return state;
+}

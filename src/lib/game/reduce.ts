@@ -1,37 +1,68 @@
 import { REDUCER_VERSION, SCHEMA_VERSION, type GameEvent } from './events';
 import { initialState, type GameState } from './state';
+import { advanceTo } from './sim';
 import { reduceSeats } from '$features/seats/reducer';
+import { reduceClock } from '$features/clock/reducer';
 
-export type Step = (state: GameState, event: GameEvent) => GameState | string;
+export type Step = (state: GameState, event: GameEvent) => GameState | string | null;
 
-// Each feature contributes a step. A step returns the new state, or a string explaining
-// why the event is illegal (which becomes a diagnostic and leaves state untouched).
-const steps: Step[] = [reduceSeats];
+// Each feature contributes a step. A step returns the new state, a string explaining why the
+// event is illegal (which becomes a diagnostic and leaves state untouched), or null for an
+// event type that is not its own.
+const steps: Step[] = [reduceSeats, reduceClock];
 
 export function reduceOne(state: GameState, event: GameEvent): GameState {
   if (event.schemaVersion !== SCHEMA_VERSION || event.reducerVersion !== REDUCER_VERSION) {
     return reject(state, event, `incompatible version ${event.schemaVersion}/${event.reducerVersion}`);
   }
+  // An event stamped with a tick happened at that moment of the battle: run the simulation
+  // up to it first, then apply the event. Time never runs backwards.
+  let at = state;
+  const tick = event.payload.tick;
+  if (tick !== undefined) {
+    if (typeof tick !== 'number' || !Number.isInteger(tick) || tick < 0) return reject(state, event, 'tick must be a whole number');
+    if (tick < state.tick) return reject(state, event, `stale tick ${tick}, the battle is at ${state.tick}`);
+    at = advanceTo(state, tick);
+  }
   for (const step of steps) {
-    const result = step(state, event);
+    const result = step(at, event);
     if (typeof result === 'string') return reject(state, event, result);
-    if (result !== state) return result;
+    if (result) return result;
   }
   return reject(state, event, `unknown event type ${event.type}`);
 }
 
 export function reduce(events: readonly GameEvent[]): GameState {
-  const seen = new Set<string>();
+  return createReducer()(events);
+}
+
+/**
+ * A reducer that remembers how far it has got. Given the stream it saw last time plus new
+ * events on the end, it applies only the new ones, so a long battle is not re-simulated from
+ * tick 0 on every append. Given anything else it starts again from the beginning.
+ */
+export function createReducer(): (events: readonly GameEvent[]) => GameState {
+  let seen = new Set<string>();
+  let applied: string[] = [];
   let state = initialState();
-  for (const event of events) {
-    if (seen.has(event.id)) {
-      state = reject(state, event, 'duplicate event id');
-      continue;
+  return (events) => {
+    const extends_ = events.length >= applied.length && applied.every((id, i) => events[i].id === id);
+    if (!extends_) {
+      seen = new Set();
+      applied = [];
+      state = initialState();
     }
-    seen.add(event.id);
-    state = reduceOne(state, event);
-  }
-  return state;
+    for (const event of events.slice(applied.length)) {
+      applied.push(event.id);
+      if (seen.has(event.id)) {
+        state = reject(state, event, 'duplicate event id');
+        continue;
+      }
+      seen.add(event.id);
+      state = reduceOne(state, event);
+    }
+    return state;
+  };
 }
 
 function reject(state: GameState, event: GameEvent, reason: string): GameState {

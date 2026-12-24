@@ -1,5 +1,5 @@
 // Wires a repository, the reducer, and the debug hook into one reactive game.
-import { reduce } from './reduce';
+import { createReducer } from './reduce';
 import { initialState, type GameState } from './state';
 import type { GameEvent, GameEventType } from './events';
 import { exposeDebug } from './debug';
@@ -28,7 +28,12 @@ export interface OpenGameOptions {
 
 function readSeed(search: string): number | null {
   const s = Number(new URLSearchParams(search).get('seed'));
-  return Number.isFinite(s) && s > 0 ? s : null;
+  return Number.isInteger(s) && s > 0 ? s : null;
+}
+
+/** A fresh seed for a new game. Drawn here, at the edge of the app; the game itself only ever sees the seed. */
+function randomSeed(): number {
+  return crypto.getRandomValues(new Uint32Array(1))[0] || 1;
 }
 
 export async function openGame(options: OpenGameOptions): Promise<Game> {
@@ -53,6 +58,8 @@ export async function openGame(options: OpenGameOptions): Promise<Game> {
   }
 
   const { repository, actorUid } = await openRepository(gameId);
+  const reduce = createReducer();
+  const seedForNewGame = readSeed(search) ?? randomSeed();
   // Diagnostics capture (docs/diagnostics.md): inactive unless a server URL is configured.
   configureDiagnostics({ session: gameId, search });
   let diagnosticCount = 0;
@@ -63,7 +70,7 @@ export async function openGame(options: OpenGameOptions): Promise<Game> {
     state: initialState(),
     events: [],
     status: 'syncing',
-    seed: readSeed(search),
+    seed: null,
     append: (type, payload) => repository.append(type, payload),
     close() {
       unsubscribe();
@@ -74,6 +81,7 @@ export async function openGame(options: OpenGameOptions): Promise<Game> {
     (events) => {
       game.events = events;
       game.state = reduce(events);
+      game.seed = game.state.seed;
       diagLog('events/changed', { count: events.length, last: events.at(-1)?.type ?? null });
       if (game.state.diagnostics.length > diagnosticCount) {
         // Save the exact stream that produced a reducer diagnostic; it can become a unit-test fixture.
@@ -90,14 +98,15 @@ export async function openGame(options: OpenGameOptions): Promise<Game> {
   );
 
   if (game.events.length === 0) {
-    await game.append('game/created', { gameId, seats: options.layout ?? DEFAULT_LAYOUT, seed: game.seed });
+    await game.append('game/created', { gameId, seats: options.layout ?? DEFAULT_LAYOUT, seed: seedForNewGame });
   }
 
   exposeDebug({
     getState: () => game.state,
     getEvents: () => game.events,
     getSeed: () => game.seed,
-    append: game.append
+    append: game.append,
+    advance: (ticks) => game.append('time/advanced', { tick: game.state.tick + ticks })
   });
 
   return game;

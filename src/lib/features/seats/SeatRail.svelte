@@ -7,9 +7,11 @@
   interface Props {
     seat: Seat;
     state: SeatState;
+    /** Set while this seat may start the battle. */
+    onstart?: ((seat: Seat) => void) | null;
     onjoin: (seat: Seat) => void;
   }
-  let { seat, state, onjoin }: Props = $props();
+  let { seat, state, onstart = null, onjoin }: Props = $props();
 
   const taken = $derived(Boolean(state.uid));
   const rotation = $derived(rotationFor(seat.edge));
@@ -41,6 +43,11 @@
         <Icon name="player" />
         {#if state.name}<span class="name">{state.name}</span>{/if}
       </span>
+      {#if onstart}
+        <button class="action" data-testid="seat-start-{seat.id}" aria-label="Start the battle" onclick={() => onstart(seat)}>
+          <Icon name="play" />
+        </button>
+      {/if}
     {:else}
       <button class="join" data-testid="seat-join-{seat.id}" aria-label={`Take seat ${seat.id}`} onclick={() => onjoin(seat)}>
         <Icon name="sit" />
@@ -86,6 +93,20 @@
   }
   .join:active {
     background: var(--accent);
+  }
+  .action {
+    width: var(--target);
+    height: var(--target);
+    border-radius: 50%;
+    border: 3px solid var(--ink);
+    background: var(--seat);
+    color: var(--ink);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+  }
+  .action:active {
+    background: var(--paper);
   }
   .who {
     display: flex;
