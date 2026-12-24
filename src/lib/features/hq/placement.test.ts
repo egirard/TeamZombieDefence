@@ -20,14 +20,20 @@ describe('hqPosition', () => {
       expect(Math.abs(Math.hypot(hq.x - HOLE.x, hq.y - HOLE.y) - 650)).toBeLessThan(1);
     }
   });
-  it('follows the seat along an edge shared by two seats, mirrored on the far side', () => {
-    const seats = seatsFor({ bottom: 2, top: 2, left: 0, right: 0 });
-    expect(seats.map(hqPosition)).toEqual([
-      { x: 400, y: 750 },
-      { x: 1200, y: 750 },
-      { x: 1200, y: 150 },
-      { x: 400, y: 150 }
-    ]);
+  it('puts a second seat on a long edge as far to the other side, so that all six are the same distance from the hole and the first four have not moved', () => {
+    const at = Object.fromEntries(seatsFor({ bottom: 2, top: 2, left: 1, right: 1 }).map((s) => [s.id, hqPosition(s)]));
+    expect(at).toEqual({
+      'bottom-1': { x: 223, y: 750 },
+      'bottom-2': { x: 1377, y: 750 },
+      'right-1': { x: 1450, y: 450 },
+      'top-1': { x: 1377, y: 150 },
+      'top-2': { x: 223, y: 150 },
+      'left-1': { x: 150, y: 450 }
+    });
+    for (const hq of Object.values(at)) expect(Math.abs(Math.hypot(hq.x - 800, hq.y - 450) - HQ_DISTANCE)).toBeLessThan(1);
+  });
+  it('spreads three or more seats evenly along an edge', () => {
+    expect(seatsFor({ bottom: 4, top: 0, left: 0, right: 0 }).map((s) => hqPosition(s).x)).toEqual([200, 600, 1000, 1400]);
   });
 });
 

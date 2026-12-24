@@ -1,6 +1,6 @@
 <script lang="ts">
   // Inline SVG icons. Every icon is direction-agnostic and carries no text.
-  interface Props { name: 'sit' | 'player' | 'table' | 'play' | 'again' | 'coin' | 'sword' | 'skull' | 'hole' | 'bow' | 'wave' | 'ditch' | 'wall' | 'net' | 'flame' | 'pause' | 'flag' | 'yes' | 'no'; size?: string }
+  interface Props { name: 'sit' | 'player' | 'table' | 'play' | 'again' | 'coin' | 'sword' | 'skull' | 'hole' | 'bow' | 'wave' | 'ditch' | 'wall' | 'net' | 'flame' | 'pause' | 'flag' | 'yes' | 'no' | 'seats4' | 'seats6'; size?: string }
   let { name, size = '1.6em' }: Props = $props();
 </script>
 
@@ -46,6 +46,12 @@
     <path d="M4 13l5 5 11-12" stroke-width="3" />
   {:else if name === 'no'}
     <path d="M5 5l14 14M19 5L5 19" stroke-width="3" />
+  {:else if name === 'seats4'}
+    <!-- A table with a seat at each edge. -->
+    <rect x="6" y="8" width="12" height="8" rx="1.5" /><g fill="currentColor" stroke="none"><circle cx="12" cy="4.5" r="1.8" /><circle cx="12" cy="19.5" r="1.8" /><circle cx="2.5" cy="12" r="1.8" /><circle cx="21.5" cy="12" r="1.8" /></g>
+  {:else if name === 'seats6'}
+    <!-- The same table with two seats at each long edge. -->
+    <rect x="6" y="8" width="12" height="8" rx="1.5" /><g fill="currentColor" stroke="none"><circle cx="8.5" cy="4.5" r="1.8" /><circle cx="15.5" cy="4.5" r="1.8" /><circle cx="8.5" cy="19.5" r="1.8" /><circle cx="15.5" cy="19.5" r="1.8" /><circle cx="2.5" cy="12" r="1.8" /><circle cx="21.5" cy="12" r="1.8" /></g>
   {:else if name === 'hole'}
     <!-- The zombie hole inside its dotted no-post ring. -->
     <circle cx="12" cy="12" r="9.5" stroke-dasharray="0.5 3.5" /><circle cx="12" cy="12" r="4" fill="currentColor" />

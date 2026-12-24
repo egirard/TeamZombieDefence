@@ -11,7 +11,7 @@ See [commit-contract.md](commit-contract.md).
 ## Fixed technical decisions
 
 - Local backend only: one table, one browser, no phones, no relay, no Firebase.
-- One seat per edge (four) until the six-seat slice. All four headquarters are the same distance from the hole, so the seats on the long edges are off-centre.
+- One seat per edge (four), or six with two on each long edge (slice 28). All four headquarters are the same distance from the hole, so the seats on the long edges are off-centre.
 - The battle is a **seeded, deterministic fixed-tick simulation** (10 ticks per second, 1600 × 900 world units, free movement). See [rules.md](rules.md).
 - Player commands are events stamped with a tick; `time/advanced` events record the clock between them. The reducer advances the simulation to an event's tick before applying it. Nothing the simulation produces is stored.
 - Game logic never reads a clock. The table's clock driver is the only place that does, and scenarios replace it: `?clock=manual` plus `window.__TABLETOP__.advance(n)`.
@@ -65,8 +65,8 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 025-drag-the-general
 026-pause-and-abandon
 027-reload-mid-battle
-— planned —
 028-six-seats
+— planned —
 029-responsive-table
 ```
 
@@ -265,7 +265,10 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 
 ### 28. Six seats
 
-- Two seats on each long edge.
+- Before anyone sits, a control over the hole lays the table for six (a second seat on each long edge) or back for four; `?seats=6` does the same from the address. The new headquarters mirror the first on their edge, so all six are 650 units from the hole and the first four stay put. A new game keeps the layout.
+- Introduces: `SIX_LAYOUT`, `layoutOf` (the table draws the seats the game was created with, not a constant), the `seats` option read when a game is created, `hqPosition` for two seats on a long edge, the `seats4` and `seats6` icons. No new event: the layout has been on `game/created` since slice 1.
+- Scenario 028: the control on a table for four; tapped, six seats; all six sit and their headquarters are measured; a battle for six in which both new seats recruit from their own purses and all six rails fit; abandoned from a new seat, and the new game is for six again. The baselines of an empty table change (the first step of 001, 002 and 008, and the new game that ends 004, 013 and 026): it shows the control.
+- Unit tests: the six positions and their distance from the hole, three or more seats spread evenly, `layoutOf`, a game created with six seats.
 
 ### 29. Responsive table
 

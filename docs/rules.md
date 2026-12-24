@@ -14,9 +14,10 @@ An implementation-oriented summary of Team Zombie Defence. Sections marked **(pl
 
 ## Seats and headquarters
 
-- The table offers one seat on each edge (four in all). A player takes a seat by tapping it, at any time, including during a battle.
+- The table offers one seat on each edge (four in all), or **six**: a second seat on each long edge. Before anyone has sat down, a control in the middle of the table (over the hole) lays it for the other number; that clears the table, so it is gone once a seat is taken. `?seats=6` on the table's address opens a table for six directly. A new game after a battle is laid as the last one was.
+- A player takes a seat by tapping it, at any time, including during a battle.
 - Taking a seat raises that player's **headquarters (HQ)** on the field in front of the seat, 150 units in from the edge. An HQ has **20 health**.
-- Every HQ is **650 units from the hole** (to the nearest unit). The field is wider than it is tall, so the seats on the long edges are not at the middle: the bottom seat and its HQ are towards the left (223, 750) and the top ones towards the right (1377, 150), each to its own player's left and opposite each other across the hole. The side HQs are at the middle of their edges (150, 450) and (1450, 450).
+- Every HQ is **650 units from the hole** (to the nearest unit). The field is wider than it is tall, so the seats on the long edges are not at the middle: the bottom seat and its HQ are towards the left (223, 750) and the top ones towards the right (1377, 150), each to its own player's left and opposite each other across the hole. The side HQs are at the middle of their edges (150, 450) and (1450, 450). On a table for six the second seat of each long edge mirrors the first across the middle of the edge: bottom-2 at (1377, 750) and top-2 at (223, 150), so the first four do not move and all six are 650 units from the hole.
 - The **zombie hole** is at the centre of the field (800, 450).
 
 ## Starting
@@ -198,7 +199,7 @@ Rules the original description left open. Each has the default this project took
 
 | # | Question | Default taken |
 |---|---|---|
-| RQ-1 | How many players? | 1 to 4, one seat per edge. Six (two per long edge) is a later slice. |
+| RQ-1 | How many players? | 1 to 4, one seat per edge, or up to 6 with two seats on each long edge. The players choose before anyone sits down. |
 | RQ-2 | How does the team lose? | When any one HQ falls. Nobody is eliminated while the others play on, and everyone has a reason to defend every HQ. |
 | RQ-3 | How does the team win? | By clearing the last of seven waves: all of it out of the hole and no zombie left standing. Shamblers that wander off must be hunted down; generals draw them in. |
 | RQ-4 | One shared budget or one per player? | A purse per player. A bounty is paid in full to every purse, so nobody is starved by sitting on a quiet edge and there is nothing to split. |
@@ -209,7 +210,7 @@ Rules the original description left open. Each has the default this project took
 | RQ-9 | Does the battle run while the table is closed? | No. It resumes from the last recorded tick. |
 | RQ-10 | Can zombies hurt tier-1-era defenders or the general? | Defenders: only brutes (tier 4) hurt them, and kill them; the lower tiers avoid them. Nothing heals a defender and nothing is refunded. Generals: caught and put out of action for a while (RQ-14), never killed. |
 | RQ-11 | Can defenders be posted on top of the hole? | No: nothing within 200 units of it, or two swordsmen would end the game. |
-| RQ-12 | What do the long edges mean for fairness? | Nothing any more: all four HQs are 650 units from the hole, the long-edge seats being part-way along their edges. This holds however many seats are taken, so nobody moves when another player sits down. The bottom HQ is nearer the left one (309 units) than the right, and the top nearer the right. Six seats will need their own arrangement. |
+| RQ-12 | What do the long edges mean for fairness? | Nothing any more: all four HQs are 650 units from the hole, the long-edge seats being part-way along their edges. This holds however many seats are taken, so nobody moves when another player sits down. The bottom HQ is nearer the left one (309 units) than the right, and the top nearer the right. With six seats the two new headquarters mirror the first two, so each corner of the table has two headquarters 309 units apart and all six are still 650 from the hole. The waves are the same for four and for six: six purses and six generals make it easier, which is left to balancing. |
 | RQ-13 | "The general should be able to attack zombies, like a swordsman": does the general also run after them as a swordsman does? | No. The general has a swordsman's reach and blows but goes only where the player sends them, so an order is never overridden and the player always knows where a recruit will be posted. Shamblers do not run from a general; they come for them. |
 | RQ-15 | Where does a ditch or wall run, and must the general stay to build it? | From the general towards a tapped point, up to a greatest length, because the general "starts" it and the controls are at the seat. The general is free to leave at once; the work builds itself at a fixed rate and has no effect until finished. |
 | RQ-16 | Do walls stop the players' own troops? | No: generals and defenders pass through and arrows fly over, so a wall never traps its builder and the rule needed is only about zombies. |

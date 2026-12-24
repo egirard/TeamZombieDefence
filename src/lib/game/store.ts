@@ -7,7 +7,7 @@ import type { GameRepository, SyncStatus } from '$lib/repository/game-repository
 import { clearLocalGame, currentLocalGame, localGameExists, setCurrentLocalGame } from '$lib/repository/local-repository';
 import { openRepository } from '$lib/repository/select';
 import { generateRoomCode } from '$lib/tabletop/room-code';
-import { DEFAULT_LAYOUT, type SeatLayout } from '$lib/tabletop/seats';
+import { DEFAULT_LAYOUT, SIX_LAYOUT, type SeatLayout } from '$lib/tabletop/seats';
 import { configureDiagnostics, log as diagLog, snapshot as diagSnapshot } from '$lib/diagnostics/diag';
 
 export interface Game {
@@ -35,6 +35,11 @@ function readSeed(search: string): number | null {
 function readWaves(search: string): number | null {
   const n = Number(new URLSearchParams(search).get('waves'));
   return Number.isInteger(n) && n > 0 ? n : null;
+}
+
+/** `?seats=6` asks for the table of six seats, two on each long edge. Anything else means four. */
+function readLayout(search: string): SeatLayout {
+  return new URLSearchParams(search).get('seats') === '6' ? SIX_LAYOUT : DEFAULT_LAYOUT;
 }
 
 /** `?from=n` asks for a battle that begins with wave n. Anything else means it begins with the first. */
@@ -112,7 +117,7 @@ export async function openGame(options: OpenGameOptions): Promise<Game> {
   if (game.events.length === 0) {
     const waves = readWaves(search);
     const firstWave = readFirstWave(search);
-    await game.append('game/created', { gameId, seats: options.layout ?? DEFAULT_LAYOUT, seed: seedForNewGame, ...(waves ? { waves } : {}), ...(firstWave ? { firstWave } : {}) });
+    await game.append('game/created', { gameId, seats: options.layout ?? readLayout(search), seed: seedForNewGame, ...(waves ? { waves } : {}), ...(firstWave ? { firstWave } : {}) });
   }
 
   exposeDebug({

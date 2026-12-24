@@ -84,3 +84,17 @@ describe('game/created with a first wave', () => {
     }
   });
 });
+
+describe('layoutOf', () => {
+  it('is the layout a table of seats was made from', async () => {
+    const { layoutOf, seatsFor, DEFAULT_LAYOUT, SIX_LAYOUT } = await import('$lib/tabletop/seats');
+    expect(layoutOf(seatsFor(DEFAULT_LAYOUT).map((s) => s.id))).toEqual(DEFAULT_LAYOUT);
+    expect(layoutOf(seatsFor(SIX_LAYOUT).map((s) => s.id))).toEqual({ bottom: 2, top: 2, left: 1, right: 1 });
+    expect(layoutOf([])).toEqual({ bottom: 0, top: 0, left: 0, right: 0 });
+  });
+  it('makes a table of six seats when the game is created with that layout', async () => {
+    const { SIX_LAYOUT } = await import('$lib/tabletop/seats');
+    const s = reduce([event('game/created', { gameId: 'ABCDE', seats: SIX_LAYOUT, seed: 1234 })]);
+    expect(s.seats.map((seat) => seat.id)).toEqual(['bottom-1', 'bottom-2', 'right-1', 'top-1', 'top-2', 'left-1']);
+  });
+});

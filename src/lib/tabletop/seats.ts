@@ -13,6 +13,18 @@ export interface Seat {
 }
 
 export const DEFAULT_LAYOUT: SeatLayout = { bottom: 1, top: 1, left: 1, right: 1 };
+/** The larger table: two seats on each long edge. */
+export const SIX_LAYOUT: SeatLayout = { bottom: 2, top: 2, left: 1, right: 1 };
+
+/** The layout a set of seat ids was made from: how many seats each edge has. */
+export function layoutOf(ids: readonly string[]): SeatLayout {
+  const layout: SeatLayout = { bottom: 0, top: 0, left: 0, right: 0 };
+  for (const id of ids) {
+    const seat = parseSeatId(id);
+    if (seat) layout[seat.edge] = Math.max(layout[seat.edge], seat.index);
+  }
+  return layout;
+}
 
 export function seatsFor(layout: SeatLayout): Seat[] {
   const seats: Seat[] = [];

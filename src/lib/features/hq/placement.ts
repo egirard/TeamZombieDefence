@@ -16,15 +16,16 @@ export const HQ_DISTANCE = HOLE.x - HQ_INSET;
 const LONG_EDGE_OFFSET = Math.round(Math.sqrt(HQ_DISTANCE ** 2 - (HOLE.y - HQ_INSET) ** 2));
 
 /**
- * A headquarters stands 150 units in from its seat's edge. With one seat on each edge they are
- * all the same distance from the hole: the ones on the long edges stand part-way along, each
- * to its own player's left, and not at the middle where they would be much nearer.
+ * A headquarters stands 150 units in from its seat's edge, and all are the same distance from
+ * the hole: the ones on the long edges stand part-way along and not at the middle, where they
+ * would be much nearer. The first seat of a long edge is to its own player's left; a second
+ * seat on that edge is as far to the right, so the first never moves when the table has six.
  */
 export function hqPosition(seat: Seat): Point {
   const along = positionAlongEdge(seat);
   switch (seat.edge) {
-    case 'bottom': return { x: seat.count === 1 ? HOLE.x - LONG_EDGE_OFFSET : WORLD.width * along, y: WORLD.height - HQ_INSET };
-    case 'top': return { x: seat.count === 1 ? HOLE.x + LONG_EDGE_OFFSET : WORLD.width * (1 - along), y: HQ_INSET };
+    case 'bottom': return { x: seat.count <= 2 ? HOLE.x + (seat.index === 1 ? -LONG_EDGE_OFFSET : LONG_EDGE_OFFSET) : WORLD.width * along, y: WORLD.height - HQ_INSET };
+    case 'top': return { x: seat.count <= 2 ? HOLE.x + (seat.index === 1 ? LONG_EDGE_OFFSET : -LONG_EDGE_OFFSET) : WORLD.width * (1 - along), y: HQ_INSET };
     case 'left': return { x: HQ_INSET, y: WORLD.height * along };
     case 'right': return { x: WORLD.width - HQ_INSET, y: WORLD.height * (1 - along) };
   }

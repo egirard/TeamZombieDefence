@@ -5,6 +5,7 @@
   import type { DefenderKind, GameState, WorkKind } from '$lib/game/state';
   import { initialState } from '$lib/game/state';
   import SeatRail from '$features/seats/SeatRail.svelte';
+  import Icon from '$lib/ui/Icon.svelte';
   import { seatColour } from '$features/seats/colours';
   import { WORLD } from '$features/map/world';
   import Hole from '$features/map/Hole.svelte';
@@ -31,14 +32,23 @@
   import { advanceTo } from '$lib/game/sim';
   import { manualClock } from '$lib/game/debug';
   import type { GameEventType } from '$lib/game/events';
-  import { DEFAULT_LAYOUT, seatsFor, type Seat, type SeatId } from '$lib/tabletop/seats';
+  import { layoutOf, seatsFor, type Seat, type SeatId } from '$lib/tabletop/seats';
   import { mmPerPx, pxFor, readDiagonalInches } from '$lib/tabletop/screen';
-
-  const layout = DEFAULT_LAYOUT;
-  const seats = seatsFor(layout);
 
   let game = $state<Game | null>(null);
   let gameState = $state<GameState>(initialState());
+  // The seats are the ones the game was created with: four, or six with two on each long edge.
+  const seats = $derived(seatsFor(layoutOf(gameState.seats.map((s) => s.id))));
+  const six = $derived(seats.length === 6);
+
+  /** Lays the table for the other number of seats. Offered only while nobody has sat down, since it clears the table. */
+  function relay() {
+    const query = new URLSearchParams(location.search);
+    if (six) query.delete('seats');
+    else query.set('seats', '6');
+    query.set('new', '1');
+    location.assign(`${base}/table/?${query}`);
+  }
   let status = $state<'offline' | 'syncing' | 'synced'>('syncing');
   let diagonal = $state(55);
   let viewport = $state({ w: 1920, h: 1080 });
@@ -162,6 +172,8 @@
   function again() {
     const query = new URLSearchParams(location.search);
     query.set('new', '1');
+    // The new table is laid as this one was.
+    if (six) query.set('seats', '6');
     location.assign(`${base}/table/?${query}`);
   }
 
@@ -175,7 +187,6 @@
     viewport = { w: innerWidth, h: innerHeight };
     let opened: Game | null = null;
     openGame({
-      layout,
       onChange: (g) => {
         gameState = g.state;
         status = g.status;
@@ -336,6 +347,13 @@
     />
   {/each}
 
+  {#if view.phase === 'lobby' && gameState.seats.length > 0 && !gameState.seats.some((s) => s.uid)}
+    <!-- Before anyone sits down: lay the table for four or for six. The sign reads the same from every side. -->
+    <button class="relay" data-testid="seats-toggle" data-seats={seats.length} aria-label={six ? 'Lay the table for four seats' : 'Lay the table for six seats'} onclick={relay}>
+      <Icon name={six ? 'seats4' : 'seats6'} size="2.2em" />
+    </button>
+  {/if}
+
   <div class="corner">
     <span class="status" role="status" data-status={status} data-e2e-status-area aria-label="Connection status"><span class="dot"></span></span>
     <span class="build" data-testid="build-marker">{__GIT_HASH__.slice(0, 7)}</span>
@@ -432,6 +450,24 @@
     fill: #000;
     opacity: 0.6;
     pointer-events: none;
+  }
+  .relay {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+    width: calc(var(--target) * 1.5);
+    height: calc(var(--target) * 1.5);
+    border-radius: 50%;
+    border: 3px solid var(--ink);
+    background: var(--paper);
+    color: var(--ink);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+  }
+  .relay:active {
+    background: var(--accent);
   }
   .corner {
     position: absolute;

@@ -14,7 +14,7 @@ describe('headquarters', () => {
   });
   it('is placed by the number of seats on its edge', () => {
     const s = reduce([created('ABCDE', { bottom: 2, top: 0, left: 0, right: 0 }), event('seat/taken', { seat: 'bottom-2', uid: 'a' })]);
-    expect(s.hqs[0]).toMatchObject({ x: 1200, y: 750 });
+    expect(s.hqs[0]).toMatchObject({ x: 1377, y: 750 });
   });
   it('is not raised twice when the same occupant takes the seat again', () => {
     const s = reduce([created(), event('seat/taken', { seat: 'left-1', uid: 'a' }), event('seat/taken', { seat: 'left-1', uid: 'a', name: 'Ada' })]);
