@@ -53,6 +53,12 @@
     fill: #a78bda;
     stroke: #2a1d4a;
   }
+  /* A brute is big and the colour of rust, with a heavy black rim: it comes at defenders, not away. */
+  .zombie[data-kind='brute'] .body {
+    fill: #c8623f;
+    stroke: #101815;
+    stroke-width: 4;
+  }
   .eye {
     fill: #101815;
   }

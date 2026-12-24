@@ -15,7 +15,8 @@
   import Archer from '$features/defenders/Archer.svelte';
   import Netter from '$features/defenders/Netter.svelte';
   import Flamer from '$features/defenders/Flamer.svelte';
-  import { COST, DEFENDER_KINDS, NO_POST_RADIUS, recruitBlocked } from '$features/defenders/rules';
+  import Wounds from '$features/defenders/Wounds.svelte';
+  import { COST, DEFENDER_KINDS, HEALTH, NO_POST_RADIUS, recruitBlocked } from '$features/defenders/rules';
   import { HOLE } from '$features/map/world';
   import Ditch from '$features/works/Ditch.svelte';
   import Wall from '$features/works/Wall.svelte';
@@ -210,6 +211,9 @@
         <Flamer {defender} mark={view.zombies.find((z) => z.id === defender.quarry) ?? null} />
       {:else}
         <Swordsman {defender} />
+      {/if}
+      {#if defender.health < HEALTH[defender.kind]}
+        <Wounds {defender} />
       {/if}
     {/each}
     {#each view.generals as general (general.seat)}

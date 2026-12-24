@@ -20,8 +20,8 @@ test.describe('014 - Runners', () => {
     await steps.step('runner-emerges', {
       description: 'The battle begins with the second wave. At tick 74 its third zombie climbs out of the hole: a runner, yellow where the shamblers are green',
       verifications: [
-        { spec: 'Every seat shows wave 2 of 5', check: async () => {
-          await expect(page.getByTestId('seat-wave-bottom-1')).toHaveText('2/5');
+        { spec: 'Every seat shows wave 2 of 7', check: async () => {
+          await expect(page.getByTestId('seat-wave-bottom-1')).toHaveText('2/7');
         } },
         { spec: 'The third zombie is a runner at the hole; the two before it are shamblers', check: async () => {
           await expect(runner).toHaveAttribute('data-kind', 'runner');

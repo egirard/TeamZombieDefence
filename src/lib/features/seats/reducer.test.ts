@@ -60,14 +60,14 @@ describe('seat/left', () => {
 });
 
 describe('game/created with waves', () => {
-  it('is the full battle of five waves unless a shorter one is asked for', () => {
-    expect(reduce([created()]).waves).toBe(5);
+  it('is the full battle of seven waves unless a shorter one is asked for', () => {
+    expect(reduce([created()]).waves).toBe(7);
     expect(reduce([event('game/created', { gameId: 'ABCDE', seats: { bottom: 1, top: 1, left: 1, right: 1 }, seed: 7, waves: 2 })]).waves).toBe(2);
   });
   it('is refused for a number of waves the game does not have', () => {
-    for (const waves of [0, 6, 1.5]) {
+    for (const waves of [0, 8, 1.5]) {
       const s = reduce([event('game/created', { gameId: 'ABCDE', seats: { bottom: 1, top: 1, left: 1, right: 1 }, seed: 7, waves })]);
-      expect(s.diagnostics[0].reason).toBe('a battle has 1 to 5 waves');
+      expect(s.diagnostics[0].reason).toBe('a battle has 1 to 7 waves');
     }
   });
 });
@@ -79,7 +79,7 @@ describe('game/created with a first wave', () => {
     expect(make({ firstWave: 4 }).firstWave).toBe(4);
   });
   it('is refused for a wave the battle does not have', () => {
-    for (const extra of [{ firstWave: 0 }, { firstWave: 6 }, { firstWave: 2.5 }, { firstWave: 3, waves: 2 }]) {
+    for (const extra of [{ firstWave: 0 }, { firstWave: 8 }, { firstWave: 2.5 }, { firstWave: 3, waves: 2 }]) {
       expect(make(extra).diagnostics[0].reason).toBe('a battle begins with one of its own waves');
     }
   });

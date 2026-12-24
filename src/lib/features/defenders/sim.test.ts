@@ -11,7 +11,7 @@ const zombie = (id: string, x: number, y: number, extra: Partial<ZombieState> = 
   id, kind: 'shambler', x, y, dx: 1, dy: 0, legEnds: 99999, mood: 'wander', health: 2, strikesAt: 0, heldUntil: 0, ...extra
 });
 const swordsman = (x: number, y: number, extra: Partial<DefenderState> = {}): DefenderState => ({
-  id: 'd1', seat: 'bottom-1', kind: 'swordsman', px: x, py: y, x, y, strikesAt: 0, quarry: null, ...extra
+  id: 'd1', seat: 'bottom-1', kind: 'swordsman', px: x, py: y, x, y, strikesAt: 0, quarry: null, health: 4, ...extra
 });
 /** A battle with the hole silenced and the given units placed by hand, far from the bottom headquarters. */
 const field = (zombies: ZombieState[], defenders: DefenderState[], seats = ['bottom-1']): GameState => ({

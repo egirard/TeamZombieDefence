@@ -32,7 +32,7 @@ See [commit-contract.md](commit-contract.md).
 | `defender/recruited` | `seat`, `kind` (`swordsman`, from 12 `archer`, from 18 `netter`, from 19 `flamer`), `tick` | 6 |
 | `work/started` | `seat`, `kind` (`ditch`, from 16 `wall`), `x`, `y`, `tick` | 15 |
 
-Derived by replay, never stored: every zombie (position, heading, mood, health), every death site, every HQ's health, every general's and defender's position, purses, the tally of zombies defeated, the phase (`lobby`, `playing`, `lost`).
+Derived by replay, never stored: every zombie (position, heading, mood, health), every death site, every HQ's health, every general's and defender's position and every defender's health, purses, the tally of zombies defeated, the phase (`lobby`, `playing`, `lost`).
 
 ## Scenario map
 
@@ -57,8 +57,8 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 018-net-throwers
 019-flamethrowers
 020-stalkers-avoid-death-sites
-— planned —
 021-brutes-attack-defenders
+— planned —
 022-diggers-fill-ditches
 023-breakers-break-walls
 024-ladder-zombies
@@ -215,7 +215,10 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 
 ### 21. Brutes attack defenders
 
-- Tier 4: defenders gain health and can be killed.
+- Tier 4, the brute (10 health, 1.3 units a tick, notices at 140, bounty 6, rust-red and big), walks up to a defender it notices and strikes him every 20 ticks. Defenders have health (swordsman 4, flamethrower 3, archer and net-thrower 2), shown as a red ring once hurt, and are gone at 0. A full battle is now seven waves, one new tier a wave; brutes are every fourth zombie of wave 4.
+- Introduces: `kind: 'brute'`, `fights` on a tier, `health` on defenders, `recruited` in state (defender ids no longer come from how many stand), waves 6 and 7, the wounds ring.
+- Scenario 021: a battle from wave 4; a brute comes for a swordsman, hurts him twice and is cut down for 6 coins; a second brute finishes him; the next recruit is d2. Baselines of 003, 005, 006, 009-012, 014 and 020 change: the wave marker reads `n/7`.
+- Unit tests: the brute's numbers and place in the waves, approaching where a shambler runs, the reach and cadence of its blows, a defender struck down, defender before headquarters and general, the duel with a swordsman and with an archer, defender health by kind, ids after a death, seven waves.
 
 ### 22. Diggers fill ditches
 

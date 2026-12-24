@@ -13,7 +13,7 @@ test.describe('013 - Waves and victory', () => {
     const steps = new TestStepHelper(page, testInfo);
     steps.setMetadata(
       'Waves and victory',
-      'Zombies come out of the hole in waves, each larger and faster than the last, with a lull of 20 seconds between them; every seat shows which wave is out. When the last wave is out of the hole and no zombie is left standing, the team has won. A full battle has five waves (90 zombies); this one was opened as a short battle of one wave (`?waves=1`), ten zombies, which one general can hunt down alone.'
+      'Zombies come out of the hole in waves, each larger and faster than the last, with a lull of 20 seconds between them; every seat shows which wave is out. When the last wave is out of the hole and no zombie is left standing, the team has won. A full battle has seven waves (154 zombies); this one was opened as a short battle of one wave (`?waves=1`), ten zombies, which one general can hunt down alone.'
     );
 
     const general = page.getByTestId('general-bottom-1');
@@ -94,13 +94,13 @@ test.describe('013 - Waves and victory', () => {
     await page.getByTestId('seat-again-bottom-1').click();
 
     await steps.step('new-game', {
-      description: 'The player asks for a new game: an empty table and a full battle of five waves',
+      description: 'The player asks for a new game: an empty table and a full battle of seven waves',
       verifications: [
-        { spec: 'All four seats are free and the new game waits in the lobby with five waves to come', check: async () => {
+        { spec: 'All four seats are free and the new game waits in the lobby with seven waves to come', check: async () => {
           await expect(page.locator('[data-testid^="seat-join-"]:enabled')).toHaveCount(4);
           const s = await gameState(page);
           expect(s.gameId).not.toBe('ABCDE');
-          expect(s).toMatchObject({ phase: 'lobby', tick: 0, waves: 5, wave: 0 });
+          expect(s).toMatchObject({ phase: 'lobby', tick: 0, waves: 7, wave: 0 });
         } }
       ]
     });

@@ -4,6 +4,7 @@ import type { DefenderState, GameState, GeneralState, HqState, ZombieKind, Zombi
 import { GENERAL, generalStart } from '$features/generals/rules';
 import { parseSeatId } from '$lib/tabletop/seats';
 import { HQ_RADIUS } from '$features/hq/placement';
+import { DEFENDER_RADIUS } from '$features/defenders/rules';
 import { paceAt, slideAlong, standingWalls, wallStopping } from '$features/works/rules';
 import { graveStopping, remembered, skirt } from './graves';
 
@@ -19,6 +20,8 @@ export interface Tier {
   bounty: number;
   /** Will not go near a place where a zombie has died. */
   dreads: boolean;
+  /** Goes for a defender it notices and strikes him, where the others run. */
+  fights: boolean;
 }
 
 /** Tier 1. Slow, aimless. */
@@ -36,7 +39,8 @@ export const SHAMBLER: Tier = {
   health: 2,
   /** Coins paid to every purse when one is defeated. */
   bounty: 2,
-  dreads: false
+  dreads: false,
+  fights: false
 };
 
 /** Tier 2. Notices further and moves slightly faster; otherwise a shambler. */
@@ -45,7 +49,10 @@ export const RUNNER: Tier = { ...SHAMBLER, speed: 1.5, notice: 140, bounty: 3 };
 /** Tier 3. Sharper and quicker again, and it keeps away from places where zombies have died. */
 export const STALKER: Tier = { ...SHAMBLER, speed: 1.6, notice: 160, bounty: 4, dreads: true };
 
-export const TIERS: Record<ZombieKind, Tier> = { shambler: SHAMBLER, runner: RUNNER, stalker: STALKER };
+/** Tier 4. Big and hard to bring down, and it attacks the defenders the lower tiers run from. */
+export const BRUTE: Tier = { ...SHAMBLER, speed: 1.3, radius: 16, notice: 140, health: 10, bounty: 6, fights: true };
+
+export const TIERS: Record<ZombieKind, Tier> = { shambler: SHAMBLER, runner: RUNNER, stalker: STALKER, brute: BRUTE };
 
 export const FIRST_EMERGENCE = 10;
 
@@ -57,8 +64,10 @@ export const WAVES: readonly { count: number; every: number; mix: readonly Zombi
   { count: 10, every: 40, mix: ['shambler'] },
   { count: 14, every: 32, mix: ['shambler', 'shambler', 'runner'] },
   { count: 18, every: 26, mix: ['shambler', 'runner', 'stalker'] },
-  { count: 22, every: 20, mix: ['shambler', 'runner', 'stalker'] },
-  { count: 26, every: 14, mix: ['runner', 'stalker', 'stalker'] }
+  { count: 22, every: 20, mix: ['shambler', 'runner', 'stalker', 'brute'] },
+  { count: 26, every: 14, mix: ['runner', 'stalker', 'brute'] },
+  { count: 30, every: 12, mix: ['runner', 'stalker', 'brute'] },
+  { count: 34, every: 10, mix: ['stalker', 'brute'] }
 ];
 
 /** The kind of the `index`th zombie (from 0) of a wave (from 1). */
@@ -166,6 +175,8 @@ export function stepZombies(state: GameState): GameState {
   const zombies: ZombieState[] = [];
   const damage = new Map<string, number>();
   const caught = new Set<string>();
+  /** Blows landed on defenders this tick (defender id to points of damage). */
+  const hurt = new Map<string, number>();
 
   const walls = standingWalls(state.works, state.tick);
   const graves = remembered(state.graves, state.tick);
@@ -201,7 +212,25 @@ export function stepZombies(state: GameState): GameState {
       return graveStopping(z, round, dread) || (walls.length && wallStopping(z, round, walls)) ? here : round;
     };
 
-    const threat = noticedThreat(z, state.defenders, tier.notice);
+    const defender = noticedThreat(z, state.defenders, tier.notice);
+    if (defender && tier.fights) {
+      // A brute goes for a defender it notices before anything else: up to him, then a blow every interval.
+      const reach = tier.radius + DEFENDER_RADIUS;
+      const d = Math.hypot(defender.x - z.x, defender.y - z.y);
+      if (d > reach + 1e-9) {
+        const step = Math.min(speed, d - reach);
+        zombies.push({ ...z, ...walk({ x: z.x + ((defender.x - z.x) / d) * step, y: z.y + ((defender.y - z.y) / d) * step }, defender), mood: 'approach', strikesAt: 0 });
+      } else if (z.mood !== 'attack') {
+        zombies.push({ ...z, mood: 'attack', strikesAt: state.tick + tier.strikeEvery });
+      } else if (state.tick >= z.strikesAt) {
+        hurt.set(defender.id, (hurt.get(defender.id) ?? 0) + 1);
+        zombies.push({ ...z, strikesAt: state.tick + tier.strikeEvery });
+      } else {
+        zombies.push(z);
+      }
+      continue;
+    }
+    const threat = defender;
     if (threat) {
       // A threat in sight comes before everything: straight away from it.
       const d = Math.hypot(z.x - threat.x, z.y - threat.y);
@@ -281,5 +310,8 @@ export function stepZombies(state: GameState): GameState {
       })
     : state.generals;
 
-  return { ...state, phase, hqs, generals, zombies, graves, emerged, nextEmergence, wave, waveLeft, rng: { ...state.rng, wander } };
+  // A defender struck down is gone for good.
+  const defenders = hurt.size ? state.defenders.map((d) => (hurt.has(d.id) ? { ...d, health: d.health - hurt.get(d.id)! } : d)).filter((d) => d.health > 0) : state.defenders;
+
+  return { ...state, phase, hqs, generals, defenders, zombies, graves, emerged, nextEmergence, wave, waveLeft, rng: { ...state.rng, wander } };
 }

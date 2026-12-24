@@ -24,3 +24,4 @@ Each directory is one numbered scenario: a spec, committed baseline screenshots,
 | 018 | [Net-throwers](018-net-throwers/README.md) | A net-thrower posted for 6 coins nets a zombie in range; it stands where it was caught for 60 ticks, then walks again while the next is held |
 | 019 | [Flamethrowers](019-flamethrowers/README.md) | A flamethrower costs 12 coins, more than a fresh purse; once posted he burns a wounded zombie, then two zombies in his cone with one burst |
 | 020 | [Stalkers avoid death sites](020-stalkers-avoid-death-sites/README.md) | A zombie cut down leaves a death site; a stalker coming for the general stops at its ring, walks round without stepping inside, and is cut down in its turn |
+| 021 | [Brutes attack defenders](021-brutes-attack-defenders/README.md) | A brute walks up to a swordsman instead of running; he is hurt (a red ring), cuts it down for 6 coins, and falls to the next brute; a full battle has seven waves |

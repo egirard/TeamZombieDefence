@@ -42,6 +42,8 @@ export interface DefenderState {
   strikesAt: number;
   /** The zombie it is after (an archer: aiming at; a flamethrower: turned towards), if any. */
   quarry: string | null;
+  /** What a brute's blows have left of it; at 0 it is gone. */
+  health: number;
 }
 
 /** What a general can have built on the field. */
@@ -81,7 +83,7 @@ export interface GraveState {
 }
 
 /** The tiers of zombie, from the slow and aimless up. */
-export type ZombieKind = 'shambler' | 'runner' | 'stalker';
+export type ZombieKind = 'shambler' | 'runner' | 'stalker' | 'brute';
 
 export interface ZombieState {
   id: string;
@@ -101,7 +103,7 @@ export interface ZombieState {
   heldUntil: number;
 }
 
-/** What a zombie is doing: wandering, running from a threat, walking to a target it has noticed, or attacking it. */
+/** What a zombie is doing: wandering, running from a threat, walking to a target it has noticed (a brute: a defender too), or attacking it. */
 export type ZombieMood = 'wander' | 'flee' | 'approach' | 'attack';
 
 export type Phase = 'lobby' | 'playing' | 'lost' | 'won';
@@ -121,6 +123,8 @@ export interface GameState {
   /** Coins per seat. */
   purses: Record<string, number>;
   defenders: DefenderState[];
+  /** How many defenders have been recruited, for their ids: some may have fallen since. */
+  recruited: number;
   works: WorkState[];
   rubble: RubbleState[];
   /** How many works have been started, for their ids. */
@@ -157,6 +161,7 @@ export function initialState(): GameState {
     generals: [],
     purses: {},
     defenders: [],
+    recruited: 0,
     works: [],
     rubble: [],
     worksStarted: 0,

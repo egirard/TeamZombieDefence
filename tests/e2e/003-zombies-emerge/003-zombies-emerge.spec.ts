@@ -71,7 +71,7 @@ test.describe('003 - Zombies emerge', () => {
       verifications: [
         { spec: 'Eleven zombies are on the field: ten of the first wave, one every 4 seconds, and after a lull of 20 seconds the first of the second', check: async () => {
           await expect(page.locator('[data-testid^="zombie-"]')).toHaveCount(11);
-          await expect(page.getByTestId('seat-wave-bottom-1')).toHaveText('2/5');
+          await expect(page.getByTestId('seat-wave-bottom-1')).toHaveText('2/7');
         } },
         { spec: 'Every zombie is inside the field', check: async () => {
           for (const z of before.zombies) {

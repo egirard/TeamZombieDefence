@@ -36,8 +36,8 @@ describe('zombies emerging', () => {
 });
 
 describe('waves', () => {
-  it('are five, each larger and faster than the one before', () => {
-    expect(WAVES.map((w) => [w.count, w.every])).toEqual([[10, 40], [14, 32], [18, 26], [22, 20], [26, 14]]);
+  it('are seven, each larger and faster than the one before', () => {
+    expect(WAVES.map((w) => [w.count, w.every])).toEqual([[10, 40], [14, 32], [18, 26], [22, 20], [26, 14], [30, 12], [34, 10]]);
     expect(LULL).toBe(200);
   });
   it('have a lull of 200 ticks between them, in which nothing comes out', () => {
@@ -194,7 +194,7 @@ describe('runners', () => {
   it('are absent from the first wave and every third zombie of the second', () => {
     expect(Array.from({ length: 10 }, (_, i) => kindOf(1, i))).toEqual(Array(10).fill('shambler'));
     expect(Array.from({ length: 6 }, (_, i) => kindOf(2, i))).toEqual(['shambler', 'shambler', 'runner', 'shambler', 'shambler', 'runner']);
-    for (let wave = 2; wave <= 5; wave++) expect(WAVES[wave - 1].mix).toContain('runner');
+    for (let wave = 2; wave <= 6; wave++) expect(WAVES[wave - 1].mix).toContain('runner');
   });
   it('come out of the hole in the place the wave gives them', () => {
     const s = advanceTo(battle(1234, ['bottom-1'], { firstWave: 2 }), 74);

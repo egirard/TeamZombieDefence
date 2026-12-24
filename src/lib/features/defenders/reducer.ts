@@ -1,6 +1,6 @@
 import type { GameEvent } from '$lib/game/events';
 import type { GameState } from '$lib/game/state';
-import { COST, isDefenderKind, recruitBlocked } from './rules';
+import { COST, HEALTH, isDefenderKind, recruitBlocked } from './rules';
 
 export function reduceDefenders(state: GameState, event: GameEvent): GameState | string | null {
   switch (event.type) {
@@ -18,7 +18,8 @@ export function reduceDefenders(state: GameState, event: GameEvent): GameState |
       return {
         ...state,
         purses: { ...state.purses, [general.seat]: state.purses[general.seat] - COST[kind] },
-        defenders: [...state.defenders, { id: `d${state.defenders.length + 1}`, seat: general.seat, kind, px: general.x, py: general.y, x: general.x, y: general.y, strikesAt: 0, quarry: null }]
+        recruited: state.recruited + 1,
+        defenders: [...state.defenders, { id: `d${state.recruited + 1}`, seat: general.seat, kind, px: general.x, py: general.y, x: general.x, y: general.y, strikesAt: 0, quarry: null, health: HEALTH[kind] }]
       };
     }
     default:

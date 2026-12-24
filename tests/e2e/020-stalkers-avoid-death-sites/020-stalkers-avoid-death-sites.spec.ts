@@ -23,8 +23,8 @@ test.describe('020 - Stalkers avoid death sites', () => {
     await steps.step('stalker-emerges', {
       description: 'A battle begun at the third wave. At tick 62 its third zombie climbs out: a stalker',
       verifications: [
-        { spec: 'The seat shows wave 3 of 5', check: async () => {
-          await expect(page.getByTestId('seat-wave-bottom-1')).toHaveText('3/5');
+        { spec: 'The seat shows wave 3 of 7', check: async () => {
+          await expect(page.getByTestId('seat-wave-bottom-1')).toHaveText('3/7');
         } },
         { spec: 'The first three zombies are a shambler, a runner and a stalker', check: async () => {
           expect((await gameState(page)).zombies.map((z) => z.kind)).toEqual(['shambler', 'runner', 'stalker']);
