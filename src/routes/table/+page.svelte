@@ -5,6 +5,7 @@
   import type { DefenderKind, GameState, WorkKind } from '$lib/game/state';
   import { initialState } from '$lib/game/state';
   import SeatRail from '$features/seats/SeatRail.svelte';
+  import { seatColour } from '$features/seats/colours';
   import { WORLD } from '$features/map/world';
   import Hole from '$features/map/Hole.svelte';
   import Hq from '$features/hq/Hq.svelte';
@@ -13,6 +14,8 @@
   import Ladder from '$features/zombies/Ladder.svelte';
   import { laddersUp } from '$features/zombies/ladders';
   import General from '$features/generals/General.svelte';
+  import { dragAim } from '$features/generals/drag';
+  import { insideField } from '$features/generals/sim';
   import Swordsman from '$features/defenders/Swordsman.svelte';
   import Archer from '$features/defenders/Archer.svelte';
   import Netter from '$features/defenders/Netter.svelte';
@@ -101,6 +104,32 @@
     command('work/started', { seat: last.seat, kind: last.what, ...to });
   }
 
+  // Dragging from a general to a point is a shortcut for the two taps. Where each seat's drag
+  // is right now is staging too, drawn as a line from the general to the finger.
+  let aims = $state<Record<string, { x: number; y: number }>>({});
+  /** A drag has just ended in an order: the click the browser makes of it is not a tap. */
+  let dragged = false;
+
+  function dragGeneral(seat: SeatId, at: { x: number; y: number } | null, done: boolean) {
+    const general = view.generals.find((g) => g.seat === seat);
+    const matrix = board?.getScreenCTM();
+    const aim = at && general && matrix && view.phase === 'playing' && general.outUntil === 0 ? dragAim(general, new DOMPoint(at.x, at.y).matrixTransform(matrix.inverse())) : null;
+    // An aim that is on the general still is no drag; one beyond the field is brought back inside it, as the order would be.
+    const { [seat]: _, ...others } = aims;
+    aims = aim && !done ? { ...others, [seat]: insideField(aim) } : others;
+    if (!aim || !done) return;
+    dragged = true;
+    staged = staged.filter((s) => s.seat !== seat);
+    command('general/ordered', { seat, ...aim });
+  }
+
+  /** Swallows the click that ends a drag, wherever the browser delivers it. */
+  function afterDrag(e: MouseEvent) {
+    if (!dragged) return;
+    dragged = false;
+    e.stopPropagation();
+  }
+
   const recruit = (seat: Seat, kind: DefenderKind) => command('defender/recruited', { seat: seat.id, kind });
 
   /** Clears the table for a new game, keeping any other settings in the address. */
@@ -171,6 +200,8 @@
     role="img"
     aria-label="Battlefield"
     onclick={tapField}
+    onclickcapture={afterDrag}
+    onpointerdowncapture={() => (dragged = false)}
   >
     <rect class="ground" x="12" y="12" width={WORLD.width - 24} height={WORLD.height - 24} rx="40" />
     <Hole />
@@ -222,7 +253,15 @@
       {/if}
     {/each}
     {#each view.generals as general (general.seat)}
-      <General {general} passthrough={staged.length > 0 && staged.at(-1)?.what !== 'order'} chosen={isStaged(general.seat, 'order')} onchoose={view.phase === 'playing' && general.outUntil === 0 ? () => stage(general.seat, 'order') : null} />
+      {@const aim = aims[general.seat]}
+      {#if aim}
+        <!-- A drag in progress: where the general will be sent if the finger is lifted here. -->
+        <g class="aim" data-testid="general-aim-{general.seat}" style="--seat:{seatColour(general.seat)}">
+          <line x1={general.x.toFixed(1)} y1={general.y.toFixed(1)} x2={aim.x} y2={aim.y} />
+          <circle cx={aim.x} cy={aim.y} r="14" />
+        </g>
+      {/if}
+      <General {general} ondrag={(at, done) => dragGeneral(general.seat, at, done)} passthrough={staged.length > 0 && staged.at(-1)?.what !== 'order'} chosen={isStaged(general.seat, 'order')} onchoose={view.phase === 'playing' && general.outUntil === 0 ? () => stage(general.seat, 'order') : null} />
     {/each}
     {#if view.phase === 'won'}
       <!-- Day breaks on a battle won: a golden frame around the field, which stays in full view. -->
@@ -277,6 +316,8 @@
     height: 100vh;
     overflow: hidden;
     color: var(--paper);
+    /* The table never scrolls or zooms under a finger: a touch is a tap or a drag of the game's own. */
+    touch-action: none;
   }
   .board {
     position: absolute;
@@ -304,6 +345,17 @@
     stroke-width: 2;
     stroke-dasharray: 2 8;
     pointer-events: none;
+  }
+  .aim {
+    pointer-events: none;
+  }
+  .aim line,
+  .aim circle {
+    fill: none;
+    stroke: var(--seat);
+    stroke-width: 4;
+    stroke-dasharray: 6 5;
+    opacity: 0.8;
   }
   .victory {
     fill: #f5d76e;

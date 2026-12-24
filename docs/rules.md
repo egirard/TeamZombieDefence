@@ -113,6 +113,7 @@ An implementation-oriented summary of Team Zombie Defence. Sections marked **(pl
 
 - Each seated player has a **general**, who starts beside their HQ.
 - During the battle a player orders their general to a point on the field; the general walks there in a straight line at 3 units per tick.
+- The order is given with two taps (the general, then the field) or, as a shortcut, by **dragging**: a finger put down on the general and lifted somewhere else sends them there. While the finger is down a dashed line runs from the general to it. A finger lifted while still on the general (within 31 units of their centre: their body and the ring that marks them chosen) is a tap. A drag gives one order, when the finger is lifted; nothing is recorded while it moves. Every finger is followed by itself, so several players can drag at once.
 - A general **fights like a swordsman**: a zombie within 25 units is struck for **1 damage every 5 ticks**, the first blow 5 ticks after a zombie comes into reach, whether the general is standing or walking. The kill pays the bounty like any other. A general does not chase: the player sends them where the zombies are (RQ-13), and the zombies that notice them come closer by themselves.
 - Zombies treat a general as a target. A general who is **caught** is carried back to the spot beside their HQ and is **out of action for 100 ticks**: faded, deaf to orders, unable to recruit, and ignored by zombies. A general needs 10 ticks to cut a shambler down and a shambler 12 to take hold, so one alone never succeeds; two arriving together do.
 
@@ -194,7 +195,7 @@ Rules the original description left open. Each has the default this project took
 | RQ-3 | How does the team win? | By clearing the last of seven waves: all of it out of the hole and no zombie left standing. Shamblers that wander off must be hunted down; generals draw them in. |
 | RQ-4 | One shared budget or one per player? | A purse per player. A bounty is paid in full to every purse, so nobody is starved by sitting on a quiet edge and there is nothing to split. |
 | RQ-5 | Grid or free movement? | Free movement in continuous coordinates. |
-| RQ-6 | How does a touch steer the general? | Tap the general (it is marked as chosen), then tap the field. Two taps rather than a drag so several players can do it at once; drag is a planned shortcut. |
+| RQ-6 | How does a touch steer the general? | Tap the general (it is marked as chosen), then tap the field. Two taps rather than a drag so several players can do it at once. Dragging from the general to the point is a shortcut for the same order; the two taps always work. |
 | RQ-7 | Where does a recruited defender appear? | Where the recruiting player's general is standing, since the general "initiates" and the controls are at the HQ. |
 | RQ-8 | Can a player join a battle in progress? | Yes. Their HQ rises when they sit down. Leaving a seat is not offered. |
 | RQ-9 | Does the battle run while the table is closed? | No. It resumes from the last recorded tick. |

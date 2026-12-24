@@ -11,8 +11,31 @@
     onchoose: (() => void) | null;
     /** While a seat is placing a work, a tap on a general is a tap on the field under them. */
     passthrough?: boolean;
+    /**
+     * A touch that began on the general is at this point of the screen (null: it was broken off).
+     * `done` when it has been let go; the answer is whether that sent the general somewhere.
+     */
+    ondrag?: ((at: { x: number; y: number } | null, done: boolean) => void) | null;
   }
-  let { general, chosen, onchoose, passthrough = false }: Props = $props();
+  let { general, chosen, onchoose, passthrough = false, ondrag = null }: Props = $props();
+
+  // Dragging from the general is a shortcut for the two taps. Each finger is followed by
+  // itself, wherever on the screen it goes, so several players can drag at once.
+  let held: number | null = null;
+
+  function follow(e: PointerEvent) {
+    if (e.pointerId !== held) return;
+    if (e.type === 'pointermove') return ondrag?.({ x: e.clientX, y: e.clientY }, false);
+    held = null;
+    for (const type of ['pointermove', 'pointerup', 'pointercancel']) removeEventListener(type, follow as EventListener, true);
+    ondrag?.(e.type === 'pointerup' ? { x: e.clientX, y: e.clientY } : null, true);
+  }
+
+  function down(e: PointerEvent) {
+    if (passthrough || !onchoose || !ondrag || held !== null) return;
+    held = e.pointerId;
+    for (const type of ['pointermove', 'pointerup', 'pointercancel']) addEventListener(type, follow as EventListener, true);
+  }
 
   function tap(e: Event) {
     if (passthrough) return;
@@ -51,6 +74,7 @@
   aria-pressed={chosen}
   aria-disabled={!onchoose}
   onclick={tap}
+  onpointerdown={down}
   onkeydown={(e) => e.key === 'Enter' && tap(e)}
 >
   <!-- Fighting: a red blaze around the general while a zombie is within reach. -->

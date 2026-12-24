@@ -61,8 +61,8 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 022-diggers-fill-ditches
 023-breakers-break-walls
 024-ladder-zombies
-— planned —
 025-drag-the-general
+— planned —
 026-pause-and-abandon
 027-reload-mid-battle
 028-six-seats
@@ -243,7 +243,10 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 
 ### 25. Drag the general
 
-- Dragging from a general is a shortcut for tap-then-tap.
+- A finger put down on a general and lifted elsewhere orders them there: the same `general/ordered` as the two taps, recorded once, when the finger is lifted. A dashed line in the seat's colour runs from the general to the finger meanwhile. Lifted while still on the general (31 units), it is a tap. Each finger is followed by its own pointer id, so players drag at the same time.
+- Introduces: `dragAim`, the aim line (staging, like a chosen general: not in the game), `touch-action: none` on the table so the browser never takes a touch for a scroll or a zoom. No new event.
+- Scenario 025, driven with real touches (two fingers down at once): one drag in progress, two at once, one finger lifted and its general ordered while the other still drags, both arrived, a slipped tap that orders nothing, and tap-then-tap as before. No other baseline changes.
+- Unit tests: `dragAim` on the general, at the edge of the ring, beyond it, rounding.
 
 ### 26. Pause and abandon
 
