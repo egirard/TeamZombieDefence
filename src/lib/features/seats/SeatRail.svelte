@@ -78,6 +78,12 @@
           <Icon name="sword" />
           <span class="cost">{recruit.cost}</span>
         </button>
+        {#if recruit.blocked === 'hole'}
+          <!-- The coins are there: it is the general, standing inside the ring around the hole, who is in the way. -->
+          <span class="barred" data-testid="seat-recruit-barred-{seat.id}" role="img" aria-label="Your general is too close to the hole to post anyone">
+            <Icon name="hole" />
+          </span>
+        {/if}
       {/if}
       {#if onstart}
         <button class="action" data-testid="seat-start-{seat.id}" aria-label="Start the battle" onclick={() => onstart(seat)}>
@@ -190,6 +196,13 @@
     color: #9fc27a;
     font-size: calc(var(--target) * 0.55);
     font-weight: 700;
+  }
+  /* Nobody can be posted where the general stands: the hole and its ring, in the same red as an empty purse. */
+  .barred {
+    display: flex;
+    align-items: center;
+    color: #e23b3b;
+    font-size: calc(var(--target) * 0.55);
   }
   /* Not enough coins for what is on offer: the purse itself says so. */
   .purse.short {

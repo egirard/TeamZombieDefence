@@ -58,9 +58,11 @@ test.describe('006 - Recruit a swordsman', () => {
           expect((await gameState(page)).generals[0]).toMatchObject({ x: 800, y: 560 });
           await expect(page.getByTestId('no-post-zone')).toBeVisible();
         } },
-        { spec: 'The recruit control is dimmed because of the hole, not the purse', check: async () => {
+        { spec: 'The recruit control is dimmed because of the hole, not the purse: a red hole-and-ring sign appears beside it and the purse is not red', check: async () => {
           await expect(recruit).toHaveAttribute('aria-disabled', 'true');
           await expect(recruit).toHaveAttribute('data-blocked', 'hole');
+          await expect(page.getByTestId('seat-recruit-barred-bottom-1')).toBeVisible();
+          await expect(purse).not.toHaveClass(/short/);
         } },
         { spec: 'Tapping it did nothing: still one swordsman and 5 coins', check: async () => {
           await expect(page.locator('[data-testid^="defender-"]')).toHaveCount(1);
@@ -86,6 +88,7 @@ test.describe('006 - Recruit a swordsman', () => {
         } },
         { spec: 'The recruit control is dimmed for want of coins, and a further tap did nothing', check: async () => {
           await expect(recruit).toHaveAttribute('data-blocked', 'coins');
+          await expect(page.getByTestId('seat-recruit-barred-bottom-1')).toHaveCount(0);
           await expect(page.locator('[data-testid^="defender-"]')).toHaveCount(2);
           expect((await gameState(page)).diagnostics).toEqual([]);
         } }

@@ -67,7 +67,7 @@ An implementation-oriented summary of Team Zombie Defence. Sections marked **(pl
 ## Defenders
 
 - A player recruits a defender from their HQ controls; the defender is posted **where that player's general is standing** at that moment.
-- No defender may be posted within **200 units of the hole**.
+- No defender may be posted within **200 units of the hole**. While a player's general stands inside that ring their recruit control is dimmed and a red hole-and-ring sign appears beside it; when it is the purse that is short, the purse turns red instead.
 
 ### Swordsmen
 

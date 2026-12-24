@@ -9,7 +9,8 @@ Each directory is one numbered scenario: a spec, committed baseline screenshots,
 | 003 | [Zombies emerge](003-zombies-emerge/README.md) | A seated player starts the battle; zombies emerge from the hole on schedule and wander; a reload replays the same battle |
 | 004 | [Headquarters falls](004-headquarters-falls/README.md) | A zombie notices an undefended headquarters, attacks it until it falls, the battle is lost, and a new game clears the table |
 | 005 | [General moves](005-general-moves/README.md) | A player chooses their general with a tap and sends it across the field with another |
-| 006 | [Recruit a swordsman](006-recruit-swordsman/README.md) | A seat shows its purse; recruiting posts a swordsman at the general for 5 coins; the control is dimmed near the hole and when the purse is short |
+| 006 | [Recruit a swordsman](006-recruit-swordsman/README.md) | A seat shows its purse; recruiting posts a swordsman at the general for 5 coins; the control is dimmed near the hole (with a sign saying so) and when the purse is short |
 | 007 | [Swordsman defeats zombies](007-swordsman-defeats-zombies/README.md) | A swordsman chases down zombies in his circle; they flee; each kill pays every purse and adds to the tally; the defended headquarters holds |
 | 008 | [Equal distances](008-equal-distances/README.md) | The seats on the long edges are part-way along them, so all four headquarters are the same distance from the hole, each in line with its seat |
 | 009 | [General strikes](009-general-strikes/README.md) | A general sent among the zombies strikes one that comes within reach and cuts it down in two blows; the kill pays the bounty and counts on the tally |
+| 010 | [Bounty for every seat](010-bounty-for-every-seat/README.md) | Two players empty their purses; every kill pays both; a general inside the ring around the hole bars recruiting and a sign at the seat says so; both step out and recruit again |

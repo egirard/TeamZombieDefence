@@ -45,26 +45,27 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 007-swordsman-defeats-zombies
 008-equal-distances
 009-general-strikes
+010-bounty-for-every-seat
 — planned —
-010-zombies-hunt-the-general
-011-archers
-012-waves-and-victory
-013-runners
-014-ditches
-015-walls
-016-sealed-works-crumble
-017-net-throwers
-018-flamethrowers
-019-stalkers-avoid-death-sites
-020-brutes-attack-defenders
-021-diggers-fill-ditches
-022-breakers-break-walls
-023-ladder-zombies
-024-drag-the-general
-025-pause-and-abandon
-026-reload-mid-battle
-027-six-seats
-028-responsive-table
+011-zombies-hunt-the-general
+012-archers
+013-waves-and-victory
+014-runners
+015-ditches
+016-walls
+017-sealed-works-crumble
+018-net-throwers
+019-flamethrowers
+020-stalkers-avoid-death-sites
+021-brutes-attack-defenders
+022-diggers-fill-ditches
+023-breakers-break-walls
+024-ladder-zombies
+025-drag-the-general
+026-pause-and-abandon
+027-reload-mid-battle
+028-six-seats
+029-responsive-table
 ```
 
 ## Slice sequence
@@ -134,75 +135,82 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 - Scenario 009: the general is sent towards the hole, a zombie walks into reach, two blows later it is gone and the bounty is paid.
 - Unit tests: reach, strike cadence, kill and bounty, no chase, striking on the march, not noticed by shamblers.
 
-### 10. Zombies hunt the general
+### 10. Every seat is paid, and a seat barred by the hole says so
+
+- With two players, every zombie defeated pays both purses, and both can recruit again. A seat whose general stands inside the ring around the hole shows a red hole-and-ring sign beside its dimmed recruit control, so a full purse that cannot be spent explains itself.
+- Introduces: the `hole` icon and the sign at the seat. No new state.
+- Scenario 010: two seats spend their purses, three kills pay both, both are barred by the hole with the sign showing, both step out and recruit a third swordsman. Scenario 006 gains the sign in its hole step.
+- Unit tests: none new (bounty to every purse is covered in slices 7 and 9; the sign is drawn from `recruitBlocked`, covered in slice 6).
+
+### 11. Zombies hunt the general
 
 - A general inside a zombie's notice range is a target; a caught general is carried back to the HQ and is out for a while.
 
-### 11. Archers
+### 12. Archers
 
 - A second defender: shoots zombies at range, slowly.
 
-### 12. Waves and victory
+### 13. Waves and victory
 
 - Zombies arrive in numbered waves with a lull between; a wave marker at every seat; clearing the last wave wins.
 
-### 13. Runners
+### 14. Runners
 
 - Tier 2: notice further, move slightly faster. Appear from a given wave.
 
-### 14. Ditches
+### 15. Ditches
 
 - The general starts a ditch between two points; it is dug gradually; zombies crossing it are slowed.
 
-### 15. Walls
+### 16. Walls
 
 - As ditches, but zombies cannot cross and must go around.
 
-### 16. Sealed works crumble
+### 17. Sealed works crumble
 
 - A finished work that leaves no path from the hole to some HQ disappears. Introduces path-finding over the works.
 
-### 17. Net-throwers
+### 18. Net-throwers
 
 - Hold a zombie in place for a time.
 
-### 18. Flamethrowers
+### 19. Flamethrowers
 
 - Burn everything in a short cone; expensive.
 
-### 19. Stalkers avoid death sites
+### 20. Stalkers avoid death sites
 
 - Tier 3: remember where zombies died and route around those places.
 
-### 20. Brutes attack defenders
+### 21. Brutes attack defenders
 
 - Tier 4: defenders gain health and can be killed.
 
-### 21. Diggers fill ditches
+### 22. Diggers fill ditches
 
-### 22. Breakers break walls
+### 23. Breakers break walls
 
-### 23. Ladder zombies
+### 24. Ladder zombies
 
 - Stand at a wall; other zombies climb over them.
 
-### 24. Drag the general
+### 25. Drag the general
 
 - Dragging from a general is a shortcut for tap-then-tap.
 
-### 25. Pause and abandon
+### 26. Pause and abandon
 
 - A pause control at every seat; abandoning a battle asks for confirmation at that seat.
 
-### 26. Reload in the middle of a battle
+### 27. Reload in the middle of a battle
 
 - The disruption scenario: reload during a busy battle with every kind of unit and work on the field.
 
-### 27. Six seats
+### 28. Six seats
 
 - Two seats on each long edge.
 
-### 28. Responsive table
+### 29. Responsive table
 
 - 27", 55" and 4K with the fit check at every step; the screen-size setting.
 
