@@ -187,7 +187,10 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 
 ### 17. Sealed works crumble
 
-- A finished work that leaves no path from the hole to some HQ disappears. Introduces path-finding over the works.
+- A wall that, on the tick it is finished, leaves some headquarters out of the zombies' reach crumbles at once; its rubble lies there for 100 ticks.
+- Introduces: path-finding over the walls (`cutOff`: a flood of 10-unit squares from the hole), `stepWorks` as the first part of a tick, `rubble[]` and `worksStarted` in state, the rubble drawing; a tap on a general falls through to the field while a work is being placed.
+- Scenario 017: three seats each raise one side of a triangle round the hole; at tick 385 one stands, at 386 the other two are finished and the first of them crumbles, at 486 the rubble is gone.
+- Unit tests: `cutOff` on an open field, behind one wall, with the hole ringed, with a wide and a narrow gap, with one headquarters boxed in against the edge; crumbling on the tick, the order when two finish together, a wall that seals nothing, rubble cleared.
 
 ### 18. Net-throwers
 

@@ -123,9 +123,13 @@ An implementation-oriented summary of Team Zombie Defence. Sections marked **(pl
 - A zombie that finds itself within that distance (a wall finished beside it) can move along the wall or away from it, never nearer.
 - Zombies still notice through a wall. Generals and defenders pass through walls, and archers shoot over them (RQ-16).
 
-### Sealed works **(planned)**
+### Sealed works
 
-- When a work is finished, if it (together with the other finished works) would leave no path from the hole to some headquarters, it disappears.
+- The zombies must always have a way from the hole to every standing headquarters. On the tick a wall is finished the field is searched (in squares of 10 units; a square can be walked if its centre is at least 19 units from every standing wall, so a gap narrower than 38 units is closed). If some headquarters can no longer be reached, **that wall crumbles at once**; the walls finished before it stand. The coins are not given back.
+- Rubble lies along its line for **100 ticks**, then is cleared away. It stops nothing.
+- When two walls that close a ring are finished on the same tick, the one started first is checked first and falls.
+- A ditch only slows zombies, so a ditch never crumbles (RQ-17).
+- While a seat is placing a work, a tap on a general counts as a tap on the field beneath them, so a work can end where a general stands.
 
 ## Open decisions
 
@@ -148,4 +152,5 @@ Rules the original description left open. Each has the default this project took
 | RQ-13 | "The general should be able to attack zombies, like a swordsman": does the general also run after them as a swordsman does? | No. The general has a swordsman's reach and blows but goes only where the player sends them, so an order is never overridden and the player always knows where a recruit will be posted. Shamblers do not run from a general; they come for them. |
 | RQ-15 | Where does a ditch or wall run, and must the general stay to build it? | From the general towards a tapped point, up to a greatest length, because the general "starts" it and the controls are at the seat. The general is free to leave at once; the work builds itself at a fixed rate and has no effect until finished. |
 | RQ-16 | Do walls stop the players' own troops? | No: generals and defenders pass through and arrows fly over, so a wall never traps its builder and the rule needed is only about zombies. |
+| RQ-17 | "Walls and ditches ... on completion disappear if they would fully block the zombies' path": can a ditch block? And is the path checked again later? | A ditch never blocks, so only walls crumble. The check is made once, when a wall is finished; a headquarters raised later by a player joining behind standing walls is not checked. |
 | RQ-14 | How is a general caught, and for how long are they out? | A shambler that holds a general for 12 ticks carries them off; the general is out for 100 ticks (10 seconds) beside their HQ. While out they cannot be ordered and the seat cannot recruit. |

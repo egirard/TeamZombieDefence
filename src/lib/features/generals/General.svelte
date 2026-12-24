@@ -9,10 +9,13 @@
     chosen: boolean;
     /** Set while the general can be given orders. */
     onchoose: (() => void) | null;
+    /** While a seat is placing a work, a tap on a general is a tap on the field under them. */
+    passthrough?: boolean;
   }
-  let { general, chosen, onchoose }: Props = $props();
+  let { general, chosen, onchoose, passthrough = false }: Props = $props();
 
   function tap(e: Event) {
+    if (passthrough) return;
     // The tap is for the general, not for the field underneath.
     e.stopPropagation();
     onchoose?.();

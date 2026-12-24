@@ -61,6 +61,17 @@ export interface WorkState {
   doneAt: number;
 }
 
+/** Where a wall crumbled as it was finished, and the tick it did. */
+export interface RubbleState {
+  id: string;
+  seat: SeatId;
+  ax: number;
+  ay: number;
+  bx: number;
+  by: number;
+  at: number;
+}
+
 /** The tiers of zombie, from the slow and aimless up. */
 export type ZombieKind = 'shambler' | 'runner';
 
@@ -101,6 +112,9 @@ export interface GameState {
   purses: Record<string, number>;
   defenders: DefenderState[];
   works: WorkState[];
+  rubble: RubbleState[];
+  /** How many works have been started, for their ids. */
+  worksStarted: number;
   phase: Phase;
   /** The simulation tick the state is at. Only moves while `phase` is `playing`. */
   tick: number;
@@ -132,6 +146,8 @@ export function initialState(): GameState {
     purses: {},
     defenders: [],
     works: [],
+    rubble: [],
+    worksStarted: 0,
     phase: 'lobby',
     tick: 0,
     rng: { wander: 0 },

@@ -20,3 +20,4 @@ Each directory is one numbered scenario: a spec, committed baseline screenshots,
 | 014 | [Runners](014-runners/README.md) | A battle begun at the second wave lets out runners: yellow, faster than shamblers, noticing the general from further away, and worth 3 coins |
 | 015 | [Ditches](015-ditches/README.md) | A seat chooses the ditch and taps the field; the ditch is dug gradually from the general towards the tap for 5 coins and, once finished, slows the zombies in it |
 | 016 | [Walls](016-walls/README.md) | A wall is raised gradually for 8 coins; a zombie making for the headquarters cannot cross it, follows it to its end and comes round |
+| 017 | [Sealed works crumble](017-sealed-works-crumble/README.md) | Three players wall in the hole; the wall that would close the ring crumbles on the tick it is finished and its rubble is cleared 10 seconds later |

@@ -16,6 +16,7 @@
   import { HOLE } from '$features/map/world';
   import Ditch from '$features/works/Ditch.svelte';
   import Wall from '$features/works/Wall.svelte';
+  import Rubble from '$features/works/Rubble.svelte';
   import { WORK, WORK_KINDS, workBlocked, workEnd } from '$features/works/rules';
   import { BattleClock, HEARTBEAT_TICKS } from '$features/clock/battle-clock';
   import { advanceTo } from '$lib/game/sim';
@@ -171,6 +172,9 @@
       <!-- Too close to the hole to post anyone. -->
       <circle class="no-post" data-testid="no-post-zone" cx={HOLE.x} cy={HOLE.y} r={NO_POST_RADIUS} />
     {/if}
+    {#each view.rubble as rubble (rubble.id)}
+      <Rubble {rubble} />
+    {/each}
     {#each view.works as work (work.id)}
       {#if work.kind === 'wall'}
         <Wall {work} tick={view.tick} />
@@ -199,7 +203,7 @@
       {/if}
     {/each}
     {#each view.generals as general (general.seat)}
-      <General {general} chosen={isStaged(general.seat, 'order')} onchoose={view.phase === 'playing' && general.outUntil === 0 ? () => stage(general.seat, 'order') : null} />
+      <General {general} passthrough={staged.length > 0 && staged.at(-1)?.what !== 'order'} chosen={isStaged(general.seat, 'order')} onchoose={view.phase === 'playing' && general.outUntil === 0 ? () => stage(general.seat, 'order') : null} />
     {/each}
     {#if view.phase === 'won'}
       <!-- Day breaks on a battle won: a golden frame around the field, which stays in full view. -->
