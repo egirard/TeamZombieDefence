@@ -13,7 +13,9 @@ export const DITCH = {
   /** A zombie within half of this of the ditch's line is in it. */
   width: 28,
   /** In it, a zombie moves at this fraction of its speed. */
-  slow: 0.4
+  slow: 0.4,
+  /** A digger fills it in with this many spadefuls. */
+  health: 3
 } as const;
 
 /** A wall stops zombies: they must go round its ends. */
@@ -25,11 +27,12 @@ export const WALL = {
   rate: 1,
   width: 14,
   /** A zombie's centre comes no nearer to the wall's line than this: half the wall plus the zombie's own body. */
-  clearance: 19
+  clearance: 19,
+  health: 5
 } as const;
 
 export const WORK_KINDS: readonly WorkKind[] = ['ditch', 'wall'];
-export const WORK: Record<WorkKind, { cost: number; minLength: number; maxLength: number; rate: number; width: number }> = { ditch: DITCH, wall: WALL };
+export const WORK: Record<WorkKind, { cost: number; minLength: number; maxLength: number; rate: number; width: number; health: number }> = { ditch: DITCH, wall: WALL };
 export const isWorkKind = (kind: unknown): kind is WorkKind => WORK_KINDS.includes(kind as WorkKind);
 
 export const workLength = (w: { ax: number; ay: number; bx: number; by: number }) => Math.hypot(w.bx - w.ax, w.by - w.ay);
@@ -59,6 +62,33 @@ export function distanceToSegment(p: Point, a: Point, b: Point): number {
   const t = l2 === 0 ? 0 : Math.min(1, Math.max(0, ((p.x - a.x) * vx + (p.y - a.y) * vy) / l2));
   return Math.hypot(p.x - (a.x + vx * t), p.y - (a.y + vy * t));
 }
+
+/** The point of the segment from `a` to `b` nearest to `p`. */
+export function nearestOnSegment(p: Point, a: Point, b: Point): Point {
+  const vx = b.x - a.x;
+  const vy = b.y - a.y;
+  const l2 = vx * vx + vy * vy;
+  const t = l2 === 0 ? 0 : Math.min(1, Math.max(0, ((p.x - a.x) * vx + (p.y - a.y) * vy) / l2));
+  return { x: a.x + vx * t, y: a.y + vy * t };
+}
+
+/** The nearest finished work of `kind` whose line is within `notice` of `p`, if any: what a digger makes for. */
+export function noticedWork(p: Point, works: readonly WorkState[], kind: WorkKind, tick: number, notice: number): WorkState | null {
+  let best: WorkState | null = null;
+  let bestDistance = Infinity;
+  for (const w of works) {
+    if (w.kind !== kind || !isDone(w, tick)) continue;
+    const d = distanceToSegment(p, { x: w.ax, y: w.ay }, { x: w.bx, y: w.by });
+    if (d <= notice && d < bestDistance) {
+      best = w;
+      bestDistance = d;
+    }
+  }
+  return best;
+}
+
+/** How near its line a zombie must be to undo a work: a digger stands in the ditch. */
+export const RAZE_REACH: Record<WorkKind, number> = { ditch: DITCH.width / 2, wall: WALL.clearance + 1 };
 
 /** Why a seat cannot start a work right now: not enough coins, or its general is out of action. Null when it can. */
 export type WorkBlocked = 'coins' | 'out' | null;

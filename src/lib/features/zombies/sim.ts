@@ -1,11 +1,11 @@
 import { HOLE, WORLD } from '$features/map/world';
 import { draw } from '$lib/game/random';
-import type { DefenderState, GameState, GeneralState, HqState, ZombieKind, ZombieState } from '$lib/game/state';
+import type { DefenderState, GameState, GeneralState, HqState, WorkKind, ZombieKind, ZombieState } from '$lib/game/state';
 import { GENERAL, generalStart } from '$features/generals/rules';
 import { parseSeatId } from '$lib/tabletop/seats';
 import { HQ_RADIUS } from '$features/hq/placement';
 import { DEFENDER_RADIUS } from '$features/defenders/rules';
-import { paceAt, slideAlong, standingWalls, wallStopping } from '$features/works/rules';
+import { nearestOnSegment, noticedWork, paceAt, RAZE_REACH, slideAlong, standingWalls, wallStopping } from '$features/works/rules';
 import { graveStopping, remembered, skirt } from './graves';
 
 export interface Tier {
@@ -22,6 +22,8 @@ export interface Tier {
   dreads: boolean;
   /** Goes for a defender it notices and strikes him, where the others run. */
   fights: boolean;
+  /** The kind of work it makes for and undoes, if any. */
+  razes: WorkKind | null;
 }
 
 /** Tier 1. Slow, aimless. */
@@ -40,7 +42,8 @@ export const SHAMBLER: Tier = {
   /** Coins paid to every purse when one is defeated. */
   bounty: 2,
   dreads: false,
-  fights: false
+  fights: false,
+  razes: null
 };
 
 /** Tier 2. Notices further and moves slightly faster; otherwise a shambler. */
@@ -52,7 +55,10 @@ export const STALKER: Tier = { ...SHAMBLER, speed: 1.6, notice: 160, bounty: 4, 
 /** Tier 4. Big and hard to bring down, and it attacks the defenders the lower tiers run from. */
 export const BRUTE: Tier = { ...SHAMBLER, speed: 1.3, radius: 16, notice: 140, health: 10, bounty: 6, fights: true };
 
-export const TIERS: Record<ZombieKind, Tier> = { shambler: SHAMBLER, runner: RUNNER, stalker: STALKER, brute: BRUTE };
+/** Tier 5. It makes for a finished ditch it notices and fills it in. */
+export const DIGGER: Tier = { ...SHAMBLER, speed: 1.3, notice: 140, bounty: 4, razes: 'ditch' };
+
+export const TIERS: Record<ZombieKind, Tier> = { shambler: SHAMBLER, runner: RUNNER, stalker: STALKER, brute: BRUTE, digger: DIGGER };
 
 export const FIRST_EMERGENCE = 10;
 
@@ -65,9 +71,9 @@ export const WAVES: readonly { count: number; every: number; mix: readonly Zombi
   { count: 14, every: 32, mix: ['shambler', 'shambler', 'runner'] },
   { count: 18, every: 26, mix: ['shambler', 'runner', 'stalker'] },
   { count: 22, every: 20, mix: ['shambler', 'runner', 'stalker', 'brute'] },
-  { count: 26, every: 14, mix: ['runner', 'stalker', 'brute'] },
-  { count: 30, every: 12, mix: ['runner', 'stalker', 'brute'] },
-  { count: 34, every: 10, mix: ['stalker', 'brute'] }
+  { count: 26, every: 14, mix: ['digger', 'runner', 'stalker', 'brute'] },
+  { count: 30, every: 12, mix: ['runner', 'stalker', 'brute', 'digger'] },
+  { count: 34, every: 10, mix: ['stalker', 'brute', 'digger'] }
 ];
 
 /** The kind of the `index`th zombie (from 0) of a wave (from 1). */
@@ -177,6 +183,8 @@ export function stepZombies(state: GameState): GameState {
   const caught = new Set<string>();
   /** Blows landed on defenders this tick (defender id to points of damage). */
   const hurt = new Map<string, number>();
+  /** Blows landed on works this tick (work id to points of damage). */
+  const razed = new Map<string, number>();
 
   const walls = standingWalls(state.works, state.tick);
   const graves = remembered(state.graves, state.tick);
@@ -237,6 +245,26 @@ export function stepZombies(state: GameState): GameState {
       const away = d > 0 ? { dx: (z.x - threat.x) / d, dy: (z.y - threat.y) / d } : { dx: z.dx, dy: z.dy };
       const to = inField({ x: z.x + away.dx * speed, y: z.y + away.dy * speed });
       zombies.push({ ...z, ...walk(to, { x: z.x + away.dx * 1000, y: z.y + away.dy * 1000 }), mood: 'flee', strikesAt: 0 });
+      continue;
+    }
+
+    const work = tier.razes ? noticedWork(z, state.works, tier.razes, state.tick, tier.notice) : null;
+    if (work && tier.razes) {
+      // A work of the kind it undoes comes before a headquarters or a general: to its nearest point, then a blow every interval.
+      const at = nearestOnSegment(z, { x: work.ax, y: work.ay }, { x: work.bx, y: work.by });
+      const reach = RAZE_REACH[tier.razes];
+      const d = Math.hypot(at.x - z.x, at.y - z.y);
+      if (d > reach + 1e-9) {
+        const step = Math.min(speed, d - reach);
+        zombies.push({ ...z, ...walk({ x: z.x + ((at.x - z.x) / d) * step, y: z.y + ((at.y - z.y) / d) * step }, at), mood: 'approach', strikesAt: 0 });
+      } else if (z.mood !== 'attack') {
+        zombies.push({ ...z, mood: 'attack', strikesAt: state.tick + tier.strikeEvery });
+      } else if (state.tick >= z.strikesAt) {
+        razed.set(work.id, (razed.get(work.id) ?? 0) + 1);
+        zombies.push({ ...z, strikesAt: state.tick + tier.strikeEvery });
+      } else {
+        zombies.push(z);
+      }
       continue;
     }
 
@@ -312,6 +340,8 @@ export function stepZombies(state: GameState): GameState {
 
   // A defender struck down is gone for good.
   const defenders = hurt.size ? state.defenders.map((d) => (hurt.has(d.id) ? { ...d, health: d.health - hurt.get(d.id)! } : d)).filter((d) => d.health > 0) : state.defenders;
+  // A work undone is gone: a ditch filled in leaves nothing behind.
+  const works = razed.size ? state.works.map((w) => (razed.has(w.id) ? { ...w, health: w.health - razed.get(w.id)! } : w)).filter((w) => w.health > 0) : state.works;
 
-  return { ...state, phase, hqs, generals, defenders, zombies, graves, emerged, nextEmergence, wave, waveLeft, rng: { ...state.rng, wander } };
+  return { ...state, phase, hqs, generals, defenders, works, zombies, graves, emerged, nextEmergence, wave, waveLeft, rng: { ...state.rng, wander } };
 }

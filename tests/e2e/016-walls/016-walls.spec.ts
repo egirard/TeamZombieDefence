@@ -45,7 +45,7 @@ test.describe('016 - Walls', () => {
       description: 'The player taps up and to the right; the wall is marked out across the way to the headquarters and, 99 ticks later, half of it stands',
       verifications: [
         { spec: 'A wall runs from (160, 660) to (300, 520), 198 units, started at tick 23 and due at tick 221; it is 50% done', check: async () => {
-          expect((await gameState(page)).works).toEqual([{ id: 'w1', seat: 'bottom-1', kind: 'wall', ax: 160, ay: 660, bx: 300, by: 520, startedAt: 23, doneAt: 221 }]);
+          expect((await gameState(page)).works).toEqual([{ id: 'w1', seat: 'bottom-1', kind: 'wall', ax: 160, ay: 660, bx: 300, by: 520, startedAt: 23, doneAt: 221, health: 5 }]);
           await expect(wall).toHaveAttribute('aria-label', 'Wall being built, 50% done');
         } },
         { spec: 'It cost 8 coins: the purse shows 2, in red', check: async () => {

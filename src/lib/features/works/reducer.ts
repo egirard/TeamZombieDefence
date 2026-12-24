@@ -17,7 +17,7 @@ export function reduceWorks(state: GameState, event: GameEvent): GameState | str
       // The work runs from where the general stands at this tick towards the point given.
       const end = workEnd(kind, general, { x, y });
       if (!end) return `a ${kind} is at least ${WORK[kind].minLength} units long`;
-      const work = { id: `w${state.worksStarted + 1}`, seat: general.seat, kind, ax: general.x, ay: general.y, bx: end.x, by: end.y, startedAt: state.tick, doneAt: 0 };
+      const work = { id: `w${state.worksStarted + 1}`, seat: general.seat, kind, ax: general.x, ay: general.y, bx: end.x, by: end.y, startedAt: state.tick, doneAt: 0, health: WORK[kind].health };
       work.doneAt = state.tick + Math.ceil(workLength(work) / WORK[kind].rate);
       return { ...state, purses: { ...state.purses, [general.seat]: state.purses[general.seat] - WORK[kind].cost }, works: [...state.works, work], worksStarted: state.worksStarted + 1 };
     }

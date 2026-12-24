@@ -60,7 +60,7 @@ test.describe('015 - Ditches', () => {
       description: 'The player taps the field 200 units up from the general. The ditch is marked out and paid for, and the general is sent home',
       verifications: [
         { spec: 'A ditch runs from (680, 680) to (680, 480); it was started at tick 155 and will be finished at tick 255', check: async () => {
-          expect((await gameState(page)).works).toEqual([{ id: 'w1', seat: 'bottom-1', kind: 'ditch', ax: 680, ay: 680, bx: 680, by: 480, startedAt: 155, doneAt: 255 }]);
+          expect((await gameState(page)).works).toEqual([{ id: 'w1', seat: 'bottom-1', kind: 'ditch', ax: 680, ay: 680, bx: 680, by: 480, startedAt: 155, doneAt: 255, health: 3 }]);
           await expect(ditch).toHaveAttribute('data-done', 'false');
         } },
         { spec: 'It cost 5 coins, and the control and the reach circle are back to rest', check: async () => {

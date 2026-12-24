@@ -59,6 +59,11 @@
     stroke: #101815;
     stroke-width: 4;
   }
+  /* A digger is the brown of turned earth with a pale rim: it makes for ditches and fills them in. */
+  .zombie[data-kind='digger'] .body {
+    fill: #9c6b3a;
+    stroke: #e8d8b0;
+  }
   .eye {
     fill: #101815;
   }

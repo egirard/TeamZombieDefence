@@ -12,7 +12,7 @@ describe('work/started', () => {
   it('starts a ditch from the general to the point given, for 5 coins, dug at 2 units a tick', () => {
     const s = reduce([...started(), dig({})]);
     expect(s.diagnostics).toEqual([]);
-    expect(s.works).toEqual([{ id: 'w1', seat: 'bottom-1', kind: 'ditch', ax: 223, ay: 660, bx: 223, by: 560, startedAt: 0, doneAt: 50 }]);
+    expect(s.works).toEqual([{ id: 'w1', seat: 'bottom-1', kind: 'ditch', ax: 223, ay: 660, bx: 223, by: 560, startedAt: 0, doneAt: 50, health: 3 }]);
     expect(s.purses['bottom-1']).toBe(5);
   });
   it('stops a ditch at 260 units, which takes 130 ticks', () => {

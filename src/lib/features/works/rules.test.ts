@@ -6,7 +6,7 @@ import { builtFraction, distanceToSegment, DITCH, isDone, paceAt, slideAlong, st
 
 beforeEach(resetSequence);
 
-const ditch = (extra: Partial<WorkState> = {}): WorkState => ({ id: 'w1', seat: 'bottom-1', kind: 'ditch', ax: 600, ay: 300, bx: 600, by: 500, startedAt: 0, doneAt: 100, ...extra });
+const ditch = (extra: Partial<WorkState> = {}): WorkState => ({ id: 'w1', seat: 'bottom-1', kind: 'ditch', ax: 600, ay: 300, bx: 600, by: 500, startedAt: 0, doneAt: 100, health: 3, ...extra });
 
 describe('where a work ends', () => {
   it('is the point tapped when that is within its greatest length', () => {
@@ -76,7 +76,7 @@ describe('workBlocked', () => {
 });
 
 describe('a wall', () => {
-  const wall = (extra: Partial<WorkState> = {}): WorkState => ({ id: 'w1', seat: 'bottom-1', kind: 'wall', ax: 600, ay: 300, bx: 600, by: 500, startedAt: 0, doneAt: 0, ...extra });
+  const wall = (extra: Partial<WorkState> = {}): WorkState => ({ id: 'w1', seat: 'bottom-1', kind: 'wall', ax: 600, ay: 300, bx: 600, by: 500, startedAt: 0, doneAt: 0, health: 5, ...extra });
   const lone = (x: number, y: number, extra: Partial<GameState> = {}): GameState => ({
     ...battle(),
     nextEmergence: Infinity,

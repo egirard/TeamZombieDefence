@@ -58,8 +58,8 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 019-flamethrowers
 020-stalkers-avoid-death-sites
 021-brutes-attack-defenders
-— planned —
 022-diggers-fill-ditches
+— planned —
 023-breakers-break-walls
 024-ladder-zombies
 025-drag-the-general
@@ -221,6 +221,11 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 - Unit tests: the brute's numbers and place in the waves, approaching where a shambler runs, the reach and cadence of its blows, a defender struck down, defender before headquarters and general, the duel with a swordsman and with an archer, defender health by kind, ids after a death, seven waves.
 
 ### 22. Diggers fill ditches
+
+- Tier 5, the digger (1.3 units a tick, notices at 140, bounty 4, earth-brown), walks to a finished ditch it notices and fills it in: a spadeful every 20 ticks, three to a ditch, drawn filling from its near end. Diggers are the first zombie of wave 5 and every fourth after.
+- Introduces: `kind: 'digger'`, `razes` on a tier, `health` on works, `noticedWork`, `nearestOnSegment`, the fill drawn on a ditch.
+- Scenario 022: a battle from wave 5; a ditch is dug; a digger notices it, walks in, and with three spadefuls it is gone. No other baseline changes.
+- Unit tests: the nearest point of a segment, which work is noticed, the digger's numbers and place in the waves, the walk to the ditch, what it ignores, the three spadefuls and the ditch gone, ditch before headquarters and defender before ditch, two diggers.
 
 ### 23. Breakers break walls
 

@@ -6,7 +6,7 @@ import { cutOff, RUBBLE_TICKS, stepWorks } from './paths';
 
 beforeEach(resetSequence);
 
-const wall = (id: string, ax: number, ay: number, bx: number, by: number, doneAt = 0): WorkState => ({ id, seat: 'bottom-1', kind: 'wall', ax, ay, bx, by, startedAt: 0, doneAt });
+const wall = (id: string, ax: number, ay: number, bx: number, by: number, doneAt = 0): WorkState => ({ id, seat: 'bottom-1', kind: 'wall', ax, ay, bx, by, startedAt: 0, doneAt, health: 5 });
 // A triangle round the hole at (800, 450), each side 190 units.
 const ring = (doneAt = 0) => [wall('w1', 705, 505, 895, 505, doneAt), wall('w2', 800, 340, 705, 505, doneAt), wall('w3', 895, 505, 800, 340, doneAt)];
 const quiet = (extra: Partial<GameState>): GameState => ({ ...battle(1234, ['bottom-1', 'left-1']), nextEmergence: Infinity, ...extra });

@@ -61,6 +61,8 @@ export interface WorkState {
   /** The tick it was started on and the tick the last of it is built; it does nothing before then. */
   startedAt: number;
   doneAt: number;
+  /** What the zombies that undo works have left of it; at 0 it is gone. */
+  health: number;
 }
 
 /** Where a wall crumbled as it was finished, and the tick it did. */
@@ -83,7 +85,7 @@ export interface GraveState {
 }
 
 /** The tiers of zombie, from the slow and aimless up. */
-export type ZombieKind = 'shambler' | 'runner' | 'stalker' | 'brute';
+export type ZombieKind = 'shambler' | 'runner' | 'stalker' | 'brute' | 'digger';
 
 export interface ZombieState {
   id: string;

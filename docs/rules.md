@@ -42,7 +42,7 @@ An implementation-oriented summary of Team Zombie Defence. Sections marked **(pl
 - Between the last zombie of one wave and the first of the next there is a **lull of 200 ticks**, whether or not the earlier wave has been cleared.
 - Every seat shows the wave that is out and how many there are (`2/7`).
 - A game can be created as a shorter battle of the first *n* waves (`?waves=n` on the table's address), or as one that begins with wave *n* (`?from=n`), for practice against the later tiers.
-- Each wave is made of the kinds below in a fixed, repeating order from its first zombie: wave 1 is all shamblers; wave 2 is shambler, shambler, runner; wave 3 is shambler, runner, stalker; wave 4 is shambler, runner, stalker, brute; waves 5 and 6 are runner, stalker, brute; wave 7 is stalker, brute.
+- Each wave is made of the kinds below in a fixed, repeating order from its first zombie: wave 1 is all shamblers; wave 2 is shambler, shambler, runner; wave 3 is shambler, runner, stalker; wave 4 is shambler, runner, stalker, brute; wave 5 is digger, runner, stalker, brute; wave 6 is runner, stalker, brute, digger; wave 7 is stalker, brute, digger.
 
 ### Tier 1: shamblers
 
@@ -79,9 +79,16 @@ An implementation-oriented summary of Team Zombie Defence. Sections marked **(pl
 - A brute **attacks defenders instead of avoiding them**. A defender within its notice range comes before any other target: it walks up to the nearest one (to 32 units, its body and his) and strikes him for **1 damage every 20 ticks**, the first blow 20 ticks after getting there. With no defender in sight it goes for a headquarters or a general like any zombie.
 - Brutes come with wave 4, every fourth zombie of it, and with every wave after.
 
+### Tier 5: diggers
+
+- A digger is a shambler that moves **1.3 units per tick** and notices at **140 units**. It is drawn earth-brown with a pale rim. Its bounty is **4 coins**.
+- A digger **fills ditches**. A finished ditch whose line is within its notice range comes before a headquarters or a general: it walks to the nearest point of the ditch, into it (within 14 units of its line), and throws in **one spadeful every 20 ticks**, the first 20 ticks after getting there. A ditch takes **3 spadefuls**; several diggers fill it faster. It is drawn filling up from its near end, a third at a time, and after the third it is gone. It slows zombies until then. The coins are not given back.
+- A digger runs from a defender it notices like the lower tiers, ditch or no ditch.
+- Diggers come with wave 5, its first zombie and every fourth after, and with the waves after it.
+
 ### Higher tiers **(planned)**
 
-- **Diggers** fill ditches, **breakers** break walls, and **ladder zombies** stand at a wall so others can climb over.
+- **Breakers** break walls, and **ladder zombies** stand at a wall so others can climb over.
 
 ## Losing and winning
 
@@ -99,7 +106,7 @@ An implementation-oriented summary of Team Zombie Defence. Sections marked **(pl
 ## Budget
 
 - Each player has their own **purse**, starting at **10 coins**.
-- Every zombie defeated pays its **bounty (2 coins for a shambler, 3 for a runner, 4 for a stalker, 6 for a brute) to every player's purse**.
+- Every zombie defeated pays its **bounty (2 coins for a shambler, 3 for a runner, 4 for a stalker or a digger, 6 for a brute) to every player's purse**.
 - Each seat shows the team's **tally** of zombies defeated.
 
 ## Defenders
