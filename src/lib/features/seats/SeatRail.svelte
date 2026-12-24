@@ -5,7 +5,8 @@
   import Icon from '$lib/ui/Icon.svelte';
   import { seatColour } from './colours';
   import type { Blocked } from '$features/defenders/rules';
-  import type { DefenderKind } from '$lib/game/state';
+  import type { DefenderKind, WorkKind } from '$lib/game/state';
+  import type { WorkBlocked } from '$features/works/rules';
 
   interface Props {
     seat: Seat;
@@ -21,13 +22,16 @@
     /** Set during the battle: each kind of defender on offer, what it costs and, if it cannot be recruited now, what is missing. */
     recruits?: { kind: DefenderKind; cost: number; blocked: Blocked }[] | null;
     onrecruit?: (seat: Seat, kind: DefenderKind) => void;
+    /** Set during the battle: each kind of work on offer, what it costs, what is missing if it cannot be started, and whether the seat has chosen it and is about to tap the field. */
+    works?: { kind: WorkKind; cost: number; blocked: WorkBlocked; armed: boolean }[] | null;
+    onwork?: (seat: Seat, kind: WorkKind) => void;
     /** Set once the battle is over: this seat may clear the table for a new game. */
     onagain?: (() => void) | null;
     /** False once the battle is over: nobody sits down at a lost battle. */
     canjoin?: boolean;
     onjoin: (seat: Seat) => void;
   }
-  let { seat, state, onstart = null, purse = null, tally = null, wave = null, recruits = null, onrecruit, onagain = null, canjoin = true, onjoin }: Props = $props();
+  let { seat, state, onstart = null, purse = null, tally = null, wave = null, recruits = null, onrecruit, works = null, onwork, onagain = null, canjoin = true, onjoin }: Props = $props();
 
   const taken = $derived(Boolean(state.uid));
   const rotation = $derived(rotationFor(seat.edge));
@@ -55,6 +59,7 @@
 >
   <div class="face">
     {#if taken}
+      <div class="row">
       <span class="who" data-testid="seat-name-{seat.id}" aria-label={`Seat ${seat.id} taken by ${state.name ?? 'a player'}`}>
         <Icon name="player" />
         {#if state.name}<span class="name">{state.name}</span>{/if}
@@ -74,6 +79,9 @@
           <Icon name="wave" /><span class="count">{wave.now}/{wave.of}</span>
         </span>
       {/if}
+      </div>
+      {#if recruits || works || onstart || onagain}
+      <div class="row">
       {#if recruits}
         {#each recruits as recruit (recruit.kind)}
           <button
@@ -95,6 +103,23 @@
           </span>
         {/if}
       {/if}
+      {#if works}
+        {#each works as work (work.kind)}
+          <button
+            class="action work"
+            data-testid="seat-work-{work.kind}-{seat.id}"
+            data-blocked={work.blocked ?? ''}
+            data-armed={work.armed}
+            aria-label={`Start a ${work.kind} for ${work.cost} coins, from your general to where you tap next`}
+            aria-disabled={work.blocked !== null}
+            aria-pressed={work.armed}
+            onclick={() => work.blocked === null && onwork?.(seat, work.kind)}
+          >
+            <Icon name={work.kind} />
+            <span class="cost">{work.cost}</span>
+          </button>
+        {/each}
+      {/if}
       {#if onstart}
         <button class="action" data-testid="seat-start-{seat.id}" aria-label="Start the battle" onclick={() => onstart(seat)}>
           <Icon name="play" />
@@ -104,6 +129,8 @@
         <button class="action" data-testid="seat-again-{seat.id}" aria-label="Start a new game" onclick={onagain}>
           <Icon name="again" />
         </button>
+      {/if}
+      </div>
       {/if}
     {:else}
       <button class="join" data-testid="seat-join-{seat.id}" aria-label={`Take seat ${seat.id}`} disabled={!canjoin} onclick={() => onjoin(seat)}>
@@ -133,9 +160,16 @@
     translate: -50% -50%;
     rotate: var(--rotation);
     display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: calc(var(--gap) * 0.5);
+    pointer-events: auto;
+  }
+  /* What the seat has, and beneath it (nearer the player) what the seat can do. */
+  .row {
+    display: flex;
     align-items: center;
     gap: var(--gap);
-    pointer-events: auto;
   }
   /* Buttons do not inherit the page font; without this their text falls back to a system font,
      which is not the same on every machine. */
@@ -175,8 +209,14 @@
     opacity: 0.35;
     cursor: default;
   }
-  .recruit {
+  .recruit,
+  .work {
     position: relative;
+  }
+  /* Chosen, and waiting for a tap on the field. */
+  .work[data-armed='true'] {
+    background: var(--paper);
+    box-shadow: 0 0 0 4px var(--seat);
   }
   .cost {
     position: absolute;

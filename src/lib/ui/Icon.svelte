@@ -1,6 +1,6 @@
 <script lang="ts">
   // Inline SVG icons. Every icon is direction-agnostic and carries no text.
-  interface Props { name: 'sit' | 'player' | 'table' | 'play' | 'again' | 'coin' | 'sword' | 'skull' | 'hole' | 'bow' | 'wave'; size?: string }
+  interface Props { name: 'sit' | 'player' | 'table' | 'play' | 'again' | 'coin' | 'sword' | 'skull' | 'hole' | 'bow' | 'wave' | 'ditch'; size?: string }
   let { name, size = '1.6em' }: Props = $props();
 </script>
 
@@ -25,6 +25,9 @@
     <path d="M2 9c3-4 6-4 9 0s6 4 9 0" /><path d="M2 16c3-4 6-4 9 0s6 4 9 0" />
   {:else if name === 'bow'}
     <path d="M7 3a11 11 0 0 1 0 18" /><path d="M7 3v18" /><path d="M3 12h16" /><path d="M16 9l3 3-3 3" />
+  {:else if name === 'ditch'}
+    <!-- A trench seen from the side: level ground, a dip, level ground. -->
+    <path d="M2 8h5l2.5 9h5l2.5-9h5" />
   {:else if name === 'hole'}
     <!-- The zombie hole inside its dotted no-post ring. -->
     <circle cx="12" cy="12" r="9.5" stroke-dasharray="0.5 3.5" /><circle cx="12" cy="12" r="4" fill="currentColor" />

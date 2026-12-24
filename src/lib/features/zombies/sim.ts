@@ -4,6 +4,7 @@ import type { DefenderState, GameState, GeneralState, HqState, ZombieKind, Zombi
 import { GENERAL, generalStart } from '$features/generals/rules';
 import { parseSeatId } from '$lib/tabletop/seats';
 import { HQ_RADIUS } from '$features/hq/placement';
+import { paceAt } from '$features/works/rules';
 
 export interface Tier {
   speed: number;
@@ -160,6 +161,8 @@ export function stepZombies(state: GameState): GameState {
 
   for (let z of state.zombies) {
     const tier = TIERS[z.kind];
+    // A zombie in a finished ditch is slowed, whatever it is doing.
+    const speed = tier.speed * paceAt(z, state.works, state.tick);
     const threat = noticedThreat(z, state.defenders, tier.notice);
     if (threat) {
       // A threat in sight comes before everything: straight away from it.
@@ -167,8 +170,8 @@ export function stepZombies(state: GameState): GameState {
       const away = d > 0 ? { dx: (z.x - threat.x) / d, dy: (z.y - threat.y) / d } : { dx: z.dx, dy: z.dy };
       zombies.push({
         ...z,
-        x: clamp(z.x + away.dx * tier.speed, tier.radius, WORLD.width - tier.radius),
-        y: clamp(z.y + away.dy * tier.speed, tier.radius, WORLD.height - tier.radius),
+        x: clamp(z.x + away.dx * speed, tier.radius, WORLD.width - tier.radius),
+        y: clamp(z.y + away.dy * speed, tier.radius, WORLD.height - tier.radius),
         mood: 'flee',
         strikesAt: 0
       });
@@ -186,7 +189,7 @@ export function stepZombies(state: GameState): GameState {
       const wait = prey ? tier.grabAfter : tier.strikeEvery;
       const d = Math.hypot(target.x - z.x, target.y - z.y);
       if (d > reach + 1e-9) {
-        const step = Math.min(tier.speed, d - reach);
+        const step = Math.min(speed, d - reach);
         zombies.push({ ...z, x: z.x + ((target.x - z.x) / d) * step, y: z.y + ((target.y - z.y) / d) * step, mood: 'approach', strikesAt: 0 });
       } else if (z.mood !== 'attack') {
         zombies.push({ ...z, mood: 'attack', strikesAt: state.tick + wait });
@@ -205,8 +208,8 @@ export function stepZombies(state: GameState): GameState {
       z = leg.zombie;
       wander = leg.next;
     }
-    const x = z.x + z.dx * tier.speed;
-    const y = z.y + z.dy * tier.speed;
+    const x = z.x + z.dx * speed;
+    const y = z.y + z.dy * speed;
     const cx = clamp(x, tier.radius, WORLD.width - tier.radius);
     const cy = clamp(y, tier.radius, WORLD.height - tier.radius);
     // At the edge of the field the leg is over: it turns on its next tick.

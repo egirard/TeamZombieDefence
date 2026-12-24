@@ -1,0 +1,69 @@
+import type { Point } from '$features/map/world';
+import { WORLD } from '$features/map/world';
+import type { GameState, WorkKind, WorkState } from '$lib/game/state';
+
+/** A ditch slows the zombies that are in it. */
+export const DITCH = {
+  cost: 5,
+  /** A work runs from the general to the point tapped, no shorter and no longer than this. */
+  minLength: 40,
+  maxLength: 260,
+  /** Units of its length dug each tick. */
+  rate: 2,
+  /** A zombie within half of this of the ditch's line is in it. */
+  width: 28,
+  /** In it, a zombie moves at this fraction of its speed. */
+  slow: 0.4
+} as const;
+
+export const WORK_KINDS: readonly WorkKind[] = ['ditch'];
+export const WORK: Record<WorkKind, { cost: number; minLength: number; maxLength: number; rate: number; width: number }> = { ditch: DITCH };
+export const isWorkKind = (kind: unknown): kind is WorkKind => WORK_KINDS.includes(kind as WorkKind);
+
+export const workLength = (w: { ax: number; ay: number; bx: number; by: number }) => Math.hypot(w.bx - w.ax, w.by - w.ay);
+
+/**
+ * Where a work started at `from` towards `to` ends: at `to`, or at the work's greatest length
+ * on the way there. Null when `to` is nearer than its least length.
+ */
+export function workEnd(kind: WorkKind, from: Point, to: Point): Point | null {
+  const d = Math.hypot(to.x - from.x, to.y - from.y);
+  if (d < WORK[kind].minLength) return null;
+  const length = Math.min(d, WORK[kind].maxLength);
+  return { x: from.x + ((to.x - from.x) / d) * length, y: from.y + ((to.y - from.y) / d) * length };
+}
+
+/** A work does nothing until the last of it is built. */
+export const isDone = (w: WorkState, tick: number) => tick >= w.doneAt;
+
+/** How much of a work is built at `tick`, from 0 to 1. */
+export const builtFraction = (w: WorkState, tick: number) => Math.min(1, Math.max(0, (tick - w.startedAt) / (w.doneAt - w.startedAt)));
+
+/** The distance from `p` to the nearest point of the segment from `a` to `b`. */
+export function distanceToSegment(p: Point, a: Point, b: Point): number {
+  const vx = b.x - a.x;
+  const vy = b.y - a.y;
+  const l2 = vx * vx + vy * vy;
+  const t = l2 === 0 ? 0 : Math.min(1, Math.max(0, ((p.x - a.x) * vx + (p.y - a.y) * vy) / l2));
+  return Math.hypot(p.x - (a.x + vx * t), p.y - (a.y + vy * t));
+}
+
+/** Why a seat cannot start a work right now: not enough coins, or its general is out of action. Null when it can. */
+export type WorkBlocked = 'coins' | 'out' | null;
+
+export function workBlocked(state: GameState, seat: string, kind: WorkKind): WorkBlocked {
+  if ((state.purses[seat] ?? 0) < WORK[kind].cost) return 'coins';
+  const general = state.generals.find((g) => g.seat === seat);
+  if (general && general.outUntil > 0) return 'out';
+  return null;
+}
+
+/** The fraction of its speed a zombie standing at `p` moves at: slowed in a finished ditch, otherwise 1. */
+export function paceAt(p: Point, works: readonly WorkState[], tick: number): number {
+  for (const w of works) {
+    if (w.kind === 'ditch' && isDone(w, tick) && distanceToSegment(p, { x: w.ax, y: w.ay }, { x: w.bx, y: w.by }) <= DITCH.width / 2) return DITCH.slow;
+  }
+  return 1;
+}
+
+export const insideWorld = (p: Point) => p.x >= 0 && p.x <= WORLD.width && p.y >= 0 && p.y <= WORLD.height;

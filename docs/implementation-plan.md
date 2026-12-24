@@ -30,6 +30,7 @@ See [commit-contract.md](commit-contract.md).
 | `time/advanced` | `tick` | 3 |
 | `general/ordered` | `seat`, `x`, `y`, `tick` | 5 |
 | `defender/recruited` | `seat`, `kind` (`swordsman`, from 12 `archer`), `tick` | 6 |
+| `work/started` | `seat`, `kind` (`ditch`), `x`, `y`, `tick` | 15 |
 
 Derived by replay, never stored: every zombie (position, heading, mood, health), every HQ's health, every general's and defender's position, purses, the tally of zombies defeated, the phase (`lobby`, `playing`, `lost`).
 
@@ -172,7 +173,10 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 
 ### 15. Ditches
 
-- The general starts a ditch between two points; it is dug gradually; zombies crossing it are slowed.
+- A seat chooses the ditch at its rail and taps the field: for 5 coins a ditch is started from its general towards the tap, 40 to 260 units long. It is dug at 2 units a tick, shown growing from the general's end along a marked-out line, and once finished slows any zombie within 14 units of its line to 0.4 of its speed.
+- Introduces: `works[]` in state (each with its two ends, `startedAt` and `doneAt`; how much is built is derived from the tick), `work/started`, the staging of a work at a seat beside the staging of a general, the reach circle, and a seat rail in two rows (what the seat has; what it can do) to make room for the controls to come.
+- Scenario 015: the ditch on offer, chosen (control lit, reach circle), started (marked out, 5 coins paid), half dug, finished, and a zombie in it crawling at 0.48 a tick while one outside walks 1.2. Every baseline with a taken seat changes: the rail is in two rows and, in battle, has the ditch control.
+- Unit tests: where a work ends, the built fraction, distance to a segment, the slow-down in and out of a ditch and before it is finished, `work/started` and its refusals.
 
 ### 16. Walls
 

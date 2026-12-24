@@ -44,6 +44,23 @@ export interface DefenderState {
   quarry: string | null;
 }
 
+/** What a general can have built on the field. */
+export type WorkKind = 'ditch';
+
+export interface WorkState {
+  id: string;
+  seat: SeatId;
+  kind: WorkKind;
+  /** It runs from where the general stood (a) to its far end (b). */
+  ax: number;
+  ay: number;
+  bx: number;
+  by: number;
+  /** The tick it was started on and the tick the last of it is built; it does nothing before then. */
+  startedAt: number;
+  doneAt: number;
+}
+
 /** The tiers of zombie, from the slow and aimless up. */
 export type ZombieKind = 'shambler' | 'runner';
 
@@ -83,6 +100,7 @@ export interface GameState {
   /** Coins per seat. */
   purses: Record<string, number>;
   defenders: DefenderState[];
+  works: WorkState[];
   phase: Phase;
   /** The simulation tick the state is at. Only moves while `phase` is `playing`. */
   tick: number;
@@ -113,6 +131,7 @@ export function initialState(): GameState {
     generals: [],
     purses: {},
     defenders: [],
+    works: [],
     phase: 'lobby',
     tick: 0,
     rng: { wander: 0 },

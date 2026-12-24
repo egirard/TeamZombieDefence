@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import { base } from '$app/paths';
   import { openGame, type Game } from '$lib/game/store';
-  import type { DefenderKind, GameState } from '$lib/game/state';
+  import type { DefenderKind, GameState, WorkKind } from '$lib/game/state';
   import { initialState } from '$lib/game/state';
   import SeatRail from '$features/seats/SeatRail.svelte';
   import { WORLD } from '$features/map/world';
@@ -14,6 +14,8 @@
   import Archer from '$features/defenders/Archer.svelte';
   import { COST, DEFENDER_KINDS, NO_POST_RADIUS, recruitBlocked } from '$features/defenders/rules';
   import { HOLE } from '$features/map/world';
+  import Ditch from '$features/works/Ditch.svelte';
+  import { WORK, WORK_KINDS, workBlocked, workEnd } from '$features/works/rules';
   import { BattleClock, HEARTBEAT_TICKS } from '$features/clock/battle-clock';
   import { advanceTo } from '$lib/game/sim';
   import { manualClock } from '$lib/game/debug';
@@ -52,23 +54,43 @@
   const join = (seat: Seat) => command('seat/taken', { seat: seat.id, uid: `table:${seat.id}` });
   const start = (seat: Seat) => game?.append('game/started', { seat: seat.id, tick: 0 });
 
-  // Steering a general takes two taps: the general, then the field. Which generals are waiting
-  // for their second tap is staging, kept here and not in the game; several players can each
-  // have one waiting, and a tap on the field goes to the one chosen most recently.
-  let chosen = $state<SeatId[]>([]);
+  // Steering a general takes two taps: the general, then the field. Starting a work does too:
+  // its control at the seat, then the field. What each seat has chosen and is waiting to place
+  // is staging, kept here and not in the game; several players can each have something
+  // waiting (one thing a seat), and a tap on the field goes to whatever was chosen most recently.
+  type Staged = { seat: SeatId; what: 'order' | WorkKind };
+  let staged = $state<Staged[]>([]);
   let board = $state<SVGSVGElement | null>(null);
 
-  function choose(seat: SeatId) {
-    chosen = chosen.includes(seat) ? chosen.filter((s) => s !== seat) : [...chosen, seat];
+  const isStaged = (seat: SeatId, what: Staged['what']) => staged.some((s) => s.seat === seat && s.what === what);
+
+  /** Chooses something for a seat, or puts it down again if it was already chosen. */
+  function stage(seat: SeatId, what: Staged['what']) {
+    const again = isStaged(seat, what);
+    staged = staged.filter((s) => s.seat !== seat);
+    if (!again) staged = [...staged, { seat, what }];
   }
 
   function tapField(e: MouseEvent) {
-    const seat = chosen.at(-1);
+    const last = staged.at(-1);
     const matrix = board?.getScreenCTM();
-    if (!seat || !matrix || view.phase !== 'playing') return;
+    if (!last || !matrix || view.phase !== 'playing') return;
     const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(matrix.inverse());
-    chosen = chosen.slice(0, -1);
-    command('general/ordered', { seat, x: Math.round(p.x), y: Math.round(p.y) });
+    const to = { x: Math.round(p.x), y: Math.round(p.y) };
+    if (last.what === 'order') {
+      staged = staged.slice(0, -1);
+      command('general/ordered', { seat: last.seat, ...to });
+      return;
+    }
+    // A work: from the seat's general towards the tap. A tap too near the general is not an answer; the seat stays chosen.
+    const general = view.generals.find((g) => g.seat === last.seat);
+    if (!general || workBlocked(view, last.seat, last.what) !== null) {
+      staged = staged.slice(0, -1);
+      return;
+    }
+    if (!workEnd(last.what, general, to)) return;
+    staged = staged.slice(0, -1);
+    command('work/started', { seat: last.seat, kind: last.what, ...to });
   }
 
   const recruit = (seat: Seat, kind: DefenderKind) => command('defender/recruited', { seat: seat.id, kind });
@@ -148,6 +170,16 @@
       <!-- Too close to the hole to post anyone. -->
       <circle class="no-post" data-testid="no-post-zone" cx={HOLE.x} cy={HOLE.y} r={NO_POST_RADIUS} />
     {/if}
+    {#each view.works as work (work.id)}
+      <Ditch {work} tick={view.tick} />
+    {/each}
+    {#each staged.filter((s) => s.what !== 'order') as s (s.seat)}
+      {@const general = view.generals.find((g) => g.seat === s.seat)}
+      {#if general && s.what !== 'order'}
+        <!-- How far a work can reach from this seat's general: the next tap inside the field decides where it runs. -->
+        <circle class="reach" data-testid="work-reach-{s.seat}" cx={general.x.toFixed(1)} cy={general.y.toFixed(1)} r={WORK[s.what].maxLength} />
+      {/if}
+    {/each}
     {#each view.hqs as hq (hq.seat)}
       <Hq {hq} />
     {/each}
@@ -162,7 +194,7 @@
       {/if}
     {/each}
     {#each view.generals as general (general.seat)}
-      <General {general} chosen={chosen.includes(general.seat)} onchoose={view.phase === 'playing' && general.outUntil === 0 ? () => choose(general.seat) : null} />
+      <General {general} chosen={isStaged(general.seat, 'order')} onchoose={view.phase === 'playing' && general.outUntil === 0 ? () => stage(general.seat, 'order') : null} />
     {/each}
     {#if view.phase === 'won'}
       <!-- Day breaks on a battle won: a golden frame around the field, which stays in full view. -->
@@ -186,6 +218,8 @@
       wave={view.phase !== 'lobby' && seat.id in view.purses ? { now: view.wave, of: view.waves } : null}
       recruits={view.phase === 'playing' && seat.id in view.purses ? DEFENDER_KINDS.map((kind) => ({ kind, cost: COST[kind], blocked: recruitBlocked(view, seat.id, kind) })) : null}
       onrecruit={recruit}
+      works={view.phase === 'playing' && seat.id in view.purses ? WORK_KINDS.map((kind) => ({ kind, cost: WORK[kind].cost, blocked: workBlocked(view, seat.id, kind), armed: isStaged(seat.id, kind) })) : null}
+      onwork={(s, kind) => stage(s.id, kind)}
       onstart={view.phase === 'lobby' ? start : null}
       onagain={view.phase === 'lost' || view.phase === 'won' ? again : null}
       canjoin={view.phase === 'lobby' || view.phase === 'playing'}
@@ -232,6 +266,15 @@
     stroke: #6b4a3a;
     stroke-width: 3;
     stroke-dasharray: 4 14;
+    pointer-events: none;
+  }
+  .reach {
+    fill: #e8d8b0;
+    fill-opacity: 0.05;
+    stroke: #e8d8b0;
+    stroke-opacity: 0.6;
+    stroke-width: 2;
+    stroke-dasharray: 2 8;
     pointer-events: none;
   }
   .victory {
