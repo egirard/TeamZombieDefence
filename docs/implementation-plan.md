@@ -1,0 +1,195 @@
+# Team Zombie Defence implementation plan
+
+## Objective
+
+The complete game as a sequence of independently playable slices: a co-operative, real-time defence game in which zombies emerge from a hole in the centre of the table and players defend headquarters on its edges with generals, defenders, ditches and walls. Slices 1 to 7 are the smallest playable loop and are built first; the rest follow in the order below.
+
+## Commit contract
+
+See [commit-contract.md](commit-contract.md).
+
+## Fixed technical decisions
+
+- Local backend only: one table, one browser, no phones, no relay, no Firebase.
+- One seat per edge (four) until the six-seat slice.
+- The battle is a **seeded, deterministic fixed-tick simulation** (10 ticks per second, 1600 × 900 world units, free movement). See [rules.md](rules.md).
+- Player commands are events stamped with a tick; `time/advanced` events record the clock between them. The reducer advances the simulation to an event's tick before applying it. Nothing the simulation produces is stored.
+- Game logic never reads a clock. The table's clock driver is the only place that does, and scenarios replace it: `?clock=manual` plus `window.__TABLETOP__.advance(n)`.
+- Randomness: named PRNG streams (`spawn`, `wander`, …) derived from the seed in `game/created`, their positions carried in state. No trigonometry in the simulation (directions are sampled and normalised with `sqrt`) so results do not depend on a maths library.
+- The field is drawn as SVG in the DOM (one element per unit, each with a `data-testid`), not on a canvas, so scenarios can assert on it.
+- The UI font is bundled (`static/fonts`), per the lesson in [ci-and-deployment.md](ci-and-deployment.md).
+- Screens: 1920 × 1080 is the primary project (27" and 55" tables are both 16:9); 4K only in the responsive scenario.
+
+## Event and state model (initial vocabulary)
+
+| Event | Payload | Slice |
+|---|---|---|
+| `game/created` | `gameId`, `seats`, `seed` | 1 |
+| `seat/taken` | `seat`, `uid` | 1 (raises the HQ from 2, the general from 5, the purse from 6) |
+| `game/started` | `tick` (0) | 3 |
+| `time/advanced` | `tick` | 3 |
+| `general/ordered` | `seat`, `x`, `y`, `tick` | 5 |
+| `defender/recruited` | `seat`, `kind`, `tick` | 6 |
+
+Derived by replay, never stored: every zombie (position, heading, mood, health), every HQ's health, every general's and defender's position, purses, the tally of zombies defeated, the phase (`lobby`, `playing`, `lost`).
+
+## Scenario map
+
+```
+001-app-shell-and-seats
+002-headquarters
+003-zombies-emerge
+004-headquarters-falls
+005-general-moves
+006-recruit-swordsman
+007-swordsman-defeats-zombies
+— planned —
+008-zombies-hunt-the-general
+009-archers
+010-waves-and-victory
+011-runners
+012-ditches
+013-walls
+014-sealed-works-crumble
+015-net-throwers
+016-flamethrowers
+017-stalkers-avoid-death-sites
+018-brutes-attack-defenders
+019-diggers-fill-ditches
+020-breakers-break-walls
+021-ladder-zombies
+022-drag-the-general
+023-pause-and-abandon
+024-reload-mid-battle
+025-six-seats
+026-responsive-table
+```
+
+## Slice sequence
+
+### 1. The table shows a seat on each edge
+
+- The field fills the screen; each edge has a seat a player can take; the room code, sync status and build marker sit in a corner.
+- Introduces: the shell from the template without phones or relay, the bundled font, the world rectangle.
+- Scenario 001: empty table, bottom seat taken, survives a reload.
+- Unit tests: seats, seat reducer, local repository, room codes, screen sizing (from the template).
+
+### 2. Taking a seat raises a headquarters
+
+- The zombie hole is in the centre. Taking a seat raises that player's HQ in front of them, in their colour, with a full ring of health.
+- Introduces: seat colours, `hqs[]` in state, HQ placement geometry.
+- Scenario 002: hole visible, bottom HQ rises, a second HQ rises on another edge in another colour.
+- Unit tests: HQ position per edge, HQ raised once per seat.
+
+### 3. The battle starts and shamblers emerge and wander
+
+- A seated player taps start. Zombies climb out of the hole and wander.
+- Introduces: `game/started`, `time/advanced`, the tick simulation and its clock driver, the manual clock for scenarios, PRNG streams in state, the emergence schedule, wandering.
+- Scenario 003: start, first zombie at tick 10, a wandering crowd later, identical after a reload.
+- Unit tests: emergence schedule, wandering stays in the field, determinism (same seed, same battle; one long advance equals many short ones), stale ticks rejected.
+
+### 4. Shamblers attack a headquarters and its fall ends the game
+
+- A shambler that notices an HQ walks to it and attacks; the HQ's ring empties; at zero the game is lost and each seat offers a new game.
+- Introduces: notice range and moods (`wander`, `approach`, `attack`), HQ damage, the `lost` phase.
+- Scenario 004: a zombie approaches, the HQ is damaged, the HQ falls and the battle stops, new game returns to an empty table.
+- Unit tests: nearest target inside notice range only, attack cadence, loss stops the simulation.
+
+### 5. A player sends their general across the field
+
+- Each HQ has a general. Tap the general, tap the field; the general walks there.
+- Introduces: `generals[]`, `general/ordered`, per-general staging in the UI.
+- Scenario 005: general chosen, ordered, on the way, arrived.
+- Unit tests: movement per tick, arrival, orders outside the field or for an empty seat rejected.
+
+### 6. A player recruits a swordsman where their general stands
+
+- Each seat shows its purse. Recruiting costs coins and posts a swordsman at the general's position; the control is dimmed when it cannot be used.
+- Introduces: `purses`, `defenders[]`, `defender/recruited`, the no-post zone around the hole.
+- Scenario 006: purse shown, swordsman posted, purse spent, control dimmed when broke and when the general is too near the hole.
+- Unit tests: cost, insufficient coins, no-post zone, post position.
+
+### 7. Swordsmen defeat zombies and the bounty fills every purse
+
+- A swordsman runs down zombies in his circle and kills them; shamblers that notice him flee; every kill pays every purse and adds to the tally at each seat.
+- Introduces: defender behaviour, zombie health, the `flee` mood, bounty, `defeated`.
+- Scenario 007: a zombie flees, the swordsman catches it, purses and tally grow.
+- Unit tests: guard circle, chase and return, strike cadence, flee direction, bounty to every purse.
+
+**The smallest playable loop ends here.**
+
+### 8. Zombies hunt the general
+
+- A general inside a zombie's notice range is a target; a caught general is carried back to the HQ and is out for a while.
+
+### 9. Archers
+
+- A second defender: shoots zombies at range, slowly.
+
+### 10. Waves and victory
+
+- Zombies arrive in numbered waves with a lull between; a wave marker at every seat; clearing the last wave wins.
+
+### 11. Runners
+
+- Tier 2: notice further, move slightly faster. Appear from a given wave.
+
+### 12. Ditches
+
+- The general starts a ditch between two points; it is dug gradually; zombies crossing it are slowed.
+
+### 13. Walls
+
+- As ditches, but zombies cannot cross and must go around.
+
+### 14. Sealed works crumble
+
+- A finished work that leaves no path from the hole to some HQ disappears. Introduces path-finding over the works.
+
+### 15. Net-throwers
+
+- Hold a zombie in place for a time.
+
+### 16. Flamethrowers
+
+- Burn everything in a short cone; expensive.
+
+### 17. Stalkers avoid death sites
+
+- Tier 3: remember where zombies died and route around those places.
+
+### 18. Brutes attack defenders
+
+- Tier 4: defenders gain health and can be killed.
+
+### 19. Diggers fill ditches
+
+### 20. Breakers break walls
+
+### 21. Ladder zombies
+
+- Stand at a wall; other zombies climb over them.
+
+### 22. Drag the general
+
+- Dragging from a general is a shortcut for tap-then-tap.
+
+### 23. Pause and abandon
+
+- A pause control at every seat; abandoning a battle asks for confirmation at that seat.
+
+### 24. Reload in the middle of a battle
+
+- The disruption scenario: reload during a busy battle; an incremental reducer keeps long battles responsive.
+
+### 25. Six seats
+
+- Two seats on each long edge.
+
+### 26. Responsive table
+
+- 27", 55" and 4K with the fit check at every step; the screen-size setting.
+
+## Definition of complete
+
+Every slice above has landed with its scenario; four players can fight a full set of waves to a win or a loss on a 27" and a 55" table; every zombie tier, defender and work in [rules.md](rules.md) is implemented and none is marked planned; a reload at any moment restores the same battle.

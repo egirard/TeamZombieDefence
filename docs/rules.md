@@ -1,0 +1,100 @@
+# Rules
+
+An implementation-oriented summary of Team Zombie Defence. Sections marked **(planned)** describe rules that no slice has implemented yet; everything else is in the code and pinned by tests. Numbers are first-cut values chosen for a playable loop, not balanced ones.
+
+## The model: a tick simulation
+
+- The battlefield is a rectangle of **1600 × 900 world units**. Everything moves freely in it (no grid).
+- Time advances in **ticks of 100 ms** (10 per second). The simulation is a pure function `stepTick(state) → state`; randomness comes only from seeded PRNG streams carried in the state.
+- Nothing about the simulation is stored. The event stream holds only what players did and how far the clock has run:
+  - every command carries the `tick` it happened on;
+  - `time/advanced { tick }` records that the clock reached a tick with nothing else happening (the table appends one every 5 seconds of play, so a reload loses at most that much).
+- To apply an event stamped `tick`, the reducer first runs the simulation forward to that tick, then applies the command. An event stamped earlier than the current tick is stale and is rejected.
+- The battle only runs while the table is open; closing the table pauses it.
+
+## Seats and headquarters
+
+- The table offers one seat on each edge (four in all). A player takes a seat by tapping it, at any time, including during a battle.
+- Taking a seat raises that player's **headquarters (HQ)** on the field in front of the seat, 150 units in from the edge. An HQ has **20 health**.
+- The **zombie hole** is at the centre of the field (800, 450).
+
+## Starting
+
+- Any seated player starts the battle from their seat. The battle begins at tick 0.
+
+## Zombies
+
+### Emerging
+
+- The first zombie emerges from the hole at tick 10. After that one emerges every *interval* ticks; the interval starts at 40 and shortens by 2 every 600 ticks (one minute) down to a minimum of 10.
+
+### Tier 1: shamblers
+
+- Speed 1.2 units per tick. Health 2.
+- **Wander:** a shambler picks a random direction and walks it for 40 to 120 ticks, then picks another. One that reaches the edge of the field turns to a new direction.
+- **Notice range 90 units.** A shambler acts only on what is inside that range:
+  - a **threat** (a defender): it walks directly away from the nearest one;
+  - otherwise a **target** (a headquarters): it walks to the nearest one and, on reaching it, attacks for **1 damage every 10 ticks**;
+  - otherwise it wanders.
+
+### Higher tiers **(planned)**
+
+- **Runners** notice further and move slightly faster.
+- **Stalkers** also avoid places where zombies have died.
+- **Brutes** attack defenders instead of avoiding them.
+- **Diggers** fill ditches, **breakers** break walls, and **ladder zombies** stand at a wall so others can climb over.
+
+## Losing and winning
+
+- The team **loses** the moment any one headquarters reaches 0 health. The simulation stops.
+- After a loss any seated player can start a new game from their seat; it is a fresh table (seats are taken again).
+- **(planned)** Zombies arrive in numbered waves; the team **wins** by clearing the last wave.
+
+## Generals
+
+- Each seated player has a **general**, who starts beside their HQ.
+- During the battle a player orders their general to a point on the field; the general walks there in a straight line at 3 units per tick.
+- **(planned)** Zombies treat a general as a target; a general who is caught is carried back to the HQ and is out of action for a while.
+
+## Budget
+
+- Each player has their own **purse**, starting at **10 coins**.
+- Every zombie defeated pays its **bounty (2 coins for a shambler) to every player's purse**.
+
+## Defenders
+
+- A player recruits a defender from their HQ controls; the defender is posted **where that player's general is standing** at that moment.
+- No defender may be posted within **200 units of the hole**.
+
+### Swordsmen
+
+- Cost **5 coins**.
+- A swordsman guards the **150 units around his post**. He runs (2.5 units per tick) at the nearest zombie inside that circle, strikes when within 25 units for **1 damage every 5 ticks**, and walks back to his post when the circle is clear.
+
+### Archers, net-throwers, flamethrowers **(planned)**
+
+- **Archers** shoot from range. **Net-throwers** hold a zombie in place. **Flamethrowers** burn everything in a short cone.
+
+## Works **(planned)**
+
+- **Ditches** and **walls** are started by the general and built gradually. Ditches slow zombies; walls stop them.
+- When a work is finished, if it (together with the other finished works) would leave no path from the hole to some headquarters, it disappears.
+
+## Open decisions
+
+Rules the original description left open. Each has the default this project took; a different answer is a one-line prompt citing the number.
+
+| # | Question | Default taken |
+|---|---|---|
+| RQ-1 | How many players? | 1 to 4, one seat per edge. Six (two per long edge) is a later slice. |
+| RQ-2 | How does the team lose? | When any one HQ falls. Nobody is eliminated while the others play on, and everyone has a reason to defend every HQ. |
+| RQ-3 | How does the team win? | Not in the first cut (survive as long as possible, counted by zombies defeated). Planned: clear the last of a fixed number of waves. |
+| RQ-4 | One shared budget or one per player? | A purse per player. A bounty is paid in full to every purse, so nobody is starved by sitting on a quiet edge and there is nothing to split. |
+| RQ-5 | Grid or free movement? | Free movement in continuous coordinates. |
+| RQ-6 | How does a touch steer the general? | Tap the general (it is marked as chosen), then tap the field. Two taps rather than a drag so several players can do it at once; drag is a planned shortcut. |
+| RQ-7 | Where does a recruited defender appear? | Where the recruiting player's general is standing, since the general "initiates" and the controls are at the HQ. |
+| RQ-8 | Can a player join a battle in progress? | Yes. Their HQ rises when they sit down. Leaving a seat is not offered. |
+| RQ-9 | Does the battle run while the table is closed? | No. It resumes from the last recorded tick. |
+| RQ-10 | Can zombies hurt tier-1-era defenders or the general? | Not yet. Shamblers avoid defenders and ignore generals; both change with later slices. |
+| RQ-11 | Can defenders be posted on top of the hole? | No: nothing within 200 units of it, or two swordsmen would end the game. |
+| RQ-12 | What do the long edges mean for fairness? | The top and bottom HQs are 300 units from the hole and the side ones 650. Accepted for now; six seats and a balancing pass are later slices. |

@@ -1,0 +1,17 @@
+# Prompts
+
+## 1
+
+Record all prompts I give you for this project in PROMPTS.md for later reference, verbatim and without commentary. At the conclusion of each prompt, insert a terse summary of the outcome (generally limited to 1 or 2 lines) that is flagged (using inline code). I also want to use a lightweight prompting so that I can ask unimportant questions (what port is the server on, for example) without cluttering up prompt.md. When I want to give a lightweight prompt, I will prefix it with "OTR: ", and you will not add it to prompts.md and not add the summary result. I also want to have a "ASSIST:" prefix that asks you to not record the rest of the prompt but instead take it as a prototype for a future prompt; you will review that proposed prompt and make recommendations to improve it so that it's more effective given your knowledge of the problem space, the code, and general approaches to sw development.  You will make one or more recommendations and prompt me for a choice (1, 2, 3, or none) which will then result in your improved prompt being taken as a normal prompt (including being added to prompts.md).
+
+`OUTCOME: Created PROMPTS.md (this log) and CLAUDE.md with the logging rules and the OTR: / ASSIST: prefix conventions.`
+
+## 2
+
+Create a public GitHub repository named TeamZombieDefence for a game called Team Zombie Defence, built from the contents of https://github.com/egirard/TabletopTemplate (copy it; it is not a GitHub template repo, and I accept its contents becoming public). Follow that repo's AGENTS.md and docs exactly, including the commit contract. Keep this project's existing PROMPTS.md and CLAUDE.md prompt-logging rules in place of the template's PROMPTS.md.
+
+The game is a co-operative, real-time defence game for a tabletop screen. Each player has an HQ at the map perimeter by their seat; a zombie entrance hole is at the centre. Zombies emerge, move around the map, and attack HQs they reach. Early zombies wander slowly and aimlessly, notice things only at very short range, avoid threats and approach targets. Later tiers notice further, move slightly faster, avoid places where zombies died, attack defences, fill ditches, break walls, or form ladders for others to climb walls. Each player has a general who moves around the map and starts building or recruiting; the build/recruit controls live in that player's HQ. Budget starts small and grows as zombies are defeated. It buys ditches, walls and defenders (swordsmen, archers, net-throwers, flamethrowers). Walls and ditches are built gradually, and on completion disappear if they would fully block the zombies' path to any HQ.
+
+Because this is real-time, model it as a seeded, deterministic fixed-tick simulation: player commands are events stamped with a tick, and E2E tests step ticks explicitly rather than waiting on wall-clock time.
+
+First write docs/vision.md, docs/rules.md and docs/implementation-plan.md covering the whole game as thin slices. Where the rules above are silent (player count, win/lose, shared or per-player budget, grid or free movement, how touch steers the general), choose a sensible default and list it under "Open decisions" in rules.md. Then implement slices only up to the smallest playable loop: seats and HQs, tier-1 zombies emerging and wandering, HQ damage and game over, moving the general, budget, and one defender type. Stop there and report what is playable and what the plan defers.
