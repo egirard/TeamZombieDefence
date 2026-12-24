@@ -10,6 +10,9 @@
   import Hq from '$features/hq/Hq.svelte';
   import Zombie from '$features/zombies/Zombie.svelte';
   import General from '$features/generals/General.svelte';
+  import Swordsman from '$features/defenders/Swordsman.svelte';
+  import { NO_POST_RADIUS, recruitBlocked, SWORDSMAN } from '$features/defenders/rules';
+  import { HOLE } from '$features/map/world';
   import { BattleClock, HEARTBEAT_TICKS } from '$features/clock/battle-clock';
   import { advanceTo } from '$lib/game/sim';
   import { manualClock } from '$lib/game/debug';
@@ -64,6 +67,8 @@
     chosen = chosen.slice(0, -1);
     command('general/ordered', { seat, x: Math.round(p.x), y: Math.round(p.y) });
   }
+
+  const recruit = (seat: Seat) => command('defender/recruited', { seat: seat.id, kind: 'swordsman' });
 
   /** Clears the table for a new game, keeping any other settings in the address. */
   function again() {
@@ -134,11 +139,18 @@
   >
     <rect class="ground" x="12" y="12" width={WORLD.width - 24} height={WORLD.height - 24} rx="40" />
     <Hole />
+    {#if view.phase === 'playing'}
+      <!-- Too close to the hole to post anyone. -->
+      <circle class="no-post" data-testid="no-post-zone" cx={HOLE.x} cy={HOLE.y} r={NO_POST_RADIUS} />
+    {/if}
     {#each view.hqs as hq (hq.seat)}
       <Hq {hq} />
     {/each}
     {#each view.zombies as zombie (zombie.id)}
       <Zombie {zombie} />
+    {/each}
+    {#each view.defenders as defender (defender.id)}
+      <Swordsman {defender} />
     {/each}
     {#each view.generals as general (general.seat)}
       <General {general} chosen={chosen.includes(general.seat)} onchoose={view.phase === 'playing' ? () => choose(general.seat) : null} />
@@ -156,6 +168,9 @@
     <SeatRail
       {seat}
       state={seatState(seat)}
+      purse={view.purses[seat.id] ?? null}
+      recruit={view.phase === 'playing' && seat.id in view.purses ? { cost: SWORDSMAN.cost, blocked: recruitBlocked(view, seat.id) } : null}
+      onrecruit={recruit}
       onstart={view.phase === 'lobby' ? start : null}
       onagain={view.phase === 'lost' ? again : null}
       canjoin={view.phase !== 'lost'}
@@ -196,6 +211,13 @@
     fill: #24332b;
     stroke: #33483c;
     stroke-width: 4;
+  }
+  .no-post {
+    fill: none;
+    stroke: #6b4a3a;
+    stroke-width: 3;
+    stroke-dasharray: 4 14;
+    pointer-events: none;
   }
   .defeat {
     fill: #000;

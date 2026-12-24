@@ -22,6 +22,15 @@ export interface GeneralState {
   ty: number;
 }
 
+export interface DefenderState {
+  id: string;
+  seat: SeatId;
+  kind: 'swordsman';
+  /** The post: where the defender was recruited and what it guards. */
+  px: number;
+  py: number;
+}
+
 export interface ZombieState {
   id: string;
   x: number;
@@ -53,6 +62,9 @@ export interface GameState {
   seats: SeatState[];
   hqs: HqState[];
   generals: GeneralState[];
+  /** Coins per seat. */
+  purses: Record<string, number>;
+  defenders: DefenderState[];
   phase: Phase;
   /** The simulation tick the state is at. Only moves while `phase` is `playing`. */
   tick: number;
@@ -73,6 +85,8 @@ export function initialState(): GameState {
     seats: [],
     hqs: [],
     generals: [],
+    purses: {},
+    defenders: [],
     phase: 'lobby',
     tick: 0,
     rng: { wander: 0 },

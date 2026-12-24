@@ -6,7 +6,7 @@ beforeEach(resetSequence);
 
 describe('reduce', () => {
   it('starts empty', () => {
-    expect(reduce([])).toMatchObject({ gameId: null, seats: [], hqs: [], generals: [], phase: 'lobby', tick: 0, zombies: [], diagnostics: [] });
+    expect(reduce([])).toMatchObject({ gameId: null, seats: [], hqs: [], generals: [], purses: {}, defenders: [], phase: 'lobby', tick: 0, zombies: [], diagnostics: [] });
   });
   it('records a diagnostic for a duplicate id and does not apply it twice', () => {
     const c = created();

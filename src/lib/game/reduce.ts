@@ -4,13 +4,14 @@ import { advanceTo } from './sim';
 import { reduceSeats } from '$features/seats/reducer';
 import { reduceClock } from '$features/clock/reducer';
 import { reduceGenerals } from '$features/generals/reducer';
+import { reduceDefenders } from '$features/defenders/reducer';
 
 export type Step = (state: GameState, event: GameEvent) => GameState | string | null;
 
 // Each feature contributes a step. A step returns the new state, a string explaining why the
 // event is illegal (which becomes a diagnostic and leaves state untouched), or null for an
 // event type that is not its own.
-const steps: Step[] = [reduceSeats, reduceClock, reduceGenerals];
+const steps: Step[] = [reduceSeats, reduceClock, reduceGenerals, reduceDefenders];
 
 export function reduceOne(state: GameState, event: GameEvent): GameState {
   if (event.schemaVersion !== SCHEMA_VERSION || event.reducerVersion !== REDUCER_VERSION) {

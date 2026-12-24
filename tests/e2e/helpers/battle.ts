@@ -25,3 +25,10 @@ export async function tapField(page: Page, x: number, y: number) {
   const box = (await page.getByTestId('board').boundingBox())!;
   await page.mouse.click(box.x + (x / 1600) * box.width, box.y + (y / 900) * box.height);
 }
+
+/** Chooses a seat's general and sends it to a point in world units, then lets `ticks` ticks pass. */
+export async function sendGeneral(page: Page, seat: string, x: number, y: number, ticks: number) {
+  await page.getByTestId(`general-${seat}`).click();
+  await tapField(page, x, y);
+  await advance(page, ticks);
+}

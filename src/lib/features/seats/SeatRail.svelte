@@ -3,19 +3,25 @@
   import { positionAlongEdge, rotationFor, type Seat } from '$lib/tabletop/seats';
   import Icon from '$lib/ui/Icon.svelte';
   import { seatColour } from './colours';
+  import type { Blocked } from '$features/defenders/rules';
 
   interface Props {
     seat: Seat;
     state: SeatState;
     /** Set while this seat may start the battle. */
     onstart?: ((seat: Seat) => void) | null;
+    /** This seat's coins, once it has a purse. */
+    purse?: number | null;
+    /** Set during the battle: what recruiting costs and, if it cannot be done now, what is missing. */
+    recruit?: { cost: number; blocked: Blocked } | null;
+    onrecruit?: (seat: Seat) => void;
     /** Set once the battle is over: this seat may clear the table for a new game. */
     onagain?: (() => void) | null;
     /** False once the battle is over: nobody sits down at a lost battle. */
     canjoin?: boolean;
     onjoin: (seat: Seat) => void;
   }
-  let { seat, state, onstart = null, onagain = null, canjoin = true, onjoin }: Props = $props();
+  let { seat, state, onstart = null, purse = null, recruit = null, onrecruit, onagain = null, canjoin = true, onjoin }: Props = $props();
 
   const taken = $derived(Boolean(state.uid));
   const rotation = $derived(rotationFor(seat.edge));
@@ -47,6 +53,24 @@
         <Icon name="player" />
         {#if state.name}<span class="name">{state.name}</span>{/if}
       </span>
+      {#if purse !== null}
+        <span class="purse" class:short={recruit?.blocked === 'coins'} data-testid="seat-purse-{seat.id}" aria-label={`${purse} coins`}>
+          <Icon name="coin" /><span class="count">{purse}</span>
+        </span>
+      {/if}
+      {#if recruit}
+        <button
+          class="action recruit"
+          data-testid="seat-recruit-swordsman-{seat.id}"
+          data-blocked={recruit.blocked ?? ''}
+          aria-label={`Recruit a swordsman for ${recruit.cost} coins`}
+          aria-disabled={recruit.blocked !== null}
+          onclick={() => recruit.blocked === null && onrecruit?.(seat)}
+        >
+          <Icon name="sword" />
+          <span class="cost">{recruit.cost}</span>
+        </button>
+      {/if}
       {#if onstart}
         <button class="action" data-testid="seat-start-{seat.id}" aria-label="Start the battle" onclick={() => onstart(seat)}>
           <Icon name="play" />
@@ -117,6 +141,38 @@
     display: grid;
     place-items: center;
     cursor: pointer;
+  }
+  .action[aria-disabled='true'] {
+    opacity: 0.35;
+    cursor: default;
+  }
+  .recruit {
+    position: relative;
+  }
+  .cost {
+    position: absolute;
+    right: -0.5em;
+    top: -0.5em;
+    min-width: 1.5em;
+    line-height: 1.5em;
+    border-radius: 0.75em;
+    background: var(--ink);
+    color: var(--paper);
+    font-size: calc(var(--target) * 0.3);
+    font-weight: 700;
+    text-align: center;
+  }
+  .purse {
+    display: flex;
+    align-items: center;
+    gap: 0.25em;
+    color: var(--accent);
+    font-size: calc(var(--target) * 0.55);
+    font-weight: 700;
+  }
+  /* Not enough coins for what is on offer: the purse itself says so. */
+  .purse.short {
+    color: #e23b3b;
   }
   .action:active {
     background: var(--paper);

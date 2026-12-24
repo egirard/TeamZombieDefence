@@ -13,3 +13,4 @@ gh issue create --title "001: The table shows a seat on each edge" --body-file .
 | 003 | [Zombies emerge](003-zombies-emerge.md) | `tests/e2e/003-zombies-emerge` |
 | 004 | [Headquarters falls](004-headquarters-falls.md) | `tests/e2e/004-headquarters-falls` |
 | 005 | [General moves](005-general-moves.md) | `tests/e2e/005-general-moves` |
+| 006 | [Recruit a swordsman](006-recruit-swordsman.md) | `tests/e2e/006-recruit-swordsman` |
