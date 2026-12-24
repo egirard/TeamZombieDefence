@@ -1,6 +1,6 @@
 <script lang="ts">
   // Inline SVG icons. Every icon is direction-agnostic and carries no text.
-  interface Props { name: 'sit' | 'player' | 'table' | 'play' | 'again' | 'coin' | 'sword' | 'skull' | 'hole' | 'bow' | 'wave' | 'ditch' | 'wall' | 'net' | 'flame' | 'pause' | 'flag' | 'yes' | 'no' | 'seats4' | 'seats6'; size?: string }
+  interface Props { name: 'sit' | 'player' | 'table' | 'play' | 'again' | 'coin' | 'sword' | 'skull' | 'hole' | 'bow' | 'wave' | 'ditch' | 'wall' | 'net' | 'flame' | 'pause' | 'flag' | 'yes' | 'no' | 'seats4' | 'seats6' | 'screen-small' | 'screen-large'; size?: string }
   let { name, size = '1.6em' }: Props = $props();
 </script>
 
@@ -52,6 +52,12 @@
   {:else if name === 'seats6'}
     <!-- The same table with two seats at each long edge. -->
     <rect x="6" y="8" width="12" height="8" rx="1.5" /><g fill="currentColor" stroke="none"><circle cx="8.5" cy="4.5" r="1.8" /><circle cx="15.5" cy="4.5" r="1.8" /><circle cx="8.5" cy="19.5" r="1.8" /><circle cx="15.5" cy="19.5" r="1.8" /><circle cx="2.5" cy="12" r="1.8" /><circle cx="21.5" cy="12" r="1.8" /></g>
+  {:else if name === 'screen-large'}
+    <!-- A big screen, with the small one it is not marked inside it. -->
+    <rect x="2" y="5" width="20" height="14" rx="1.5" stroke-width="2.5" /><rect x="8" y="9.5" width="8" height="5" rx="1" stroke-width="1" stroke-dasharray="1.5 1.5" />
+  {:else if name === 'screen-small'}
+    <!-- A small screen, inside the big one it is not. -->
+    <rect x="2" y="5" width="20" height="14" rx="1.5" stroke-width="1" stroke-dasharray="1.5 1.5" /><rect x="8" y="9.5" width="8" height="5" rx="1" stroke-width="2.5" />
   {:else if name === 'hole'}
     <!-- The zombie hole inside its dotted no-post ring. -->
     <circle cx="12" cy="12" r="9.5" stroke-dasharray="0.5 3.5" /><circle cx="12" cy="12" r="4" fill="currentColor" />

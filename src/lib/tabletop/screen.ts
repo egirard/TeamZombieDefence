@@ -21,6 +21,23 @@ export function readDiagonalInches(search = typeof location === 'undefined' ? ''
   return DEFAULT_DIAGONAL_INCHES;
 }
 
+/** The two tables this game is laid out for: a 27 inch desk screen and a 55 inch table. */
+export const DIAGONALS = [27, 55] as const;
+
+/** The other size of table: what the screen-size control switches to. Anything that is not the small one counts as the large. */
+export function otherDiagonal(diagonalInches: number): number {
+  return diagonalInches === DIAGONALS[0] ? DIAGONALS[1] : DIAGONALS[0];
+}
+
+/** Remembers the size of this screen in this browser. */
+export function writeDiagonalInches(diagonalInches: number) {
+  try {
+    localStorage.setItem(KEY, String(diagonalInches));
+  } catch {
+    /* private mode */
+  }
+}
+
 /** Millimetres per CSS pixel for a screen of the given diagonal and CSS viewport. */
 export function mmPerPx(diagonalInches: number, widthPx: number, heightPx: number): number {
   const diagonalPx = Math.hypot(widthPx, heightPx);

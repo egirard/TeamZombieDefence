@@ -33,13 +33,26 @@
   import { manualClock } from '$lib/game/debug';
   import type { GameEventType } from '$lib/game/events';
   import { layoutOf, seatsFor, type Seat, type SeatId } from '$lib/tabletop/seats';
-  import { mmPerPx, pxFor, readDiagonalInches } from '$lib/tabletop/screen';
+  import { mmPerPx, otherDiagonal, pxFor, readDiagonalInches, writeDiagonalInches } from '$lib/tabletop/screen';
 
   let game = $state<Game | null>(null);
   let gameState = $state<GameState>(initialState());
   // The seats are the ones the game was created with: four, or six with two on each long edge.
   const seats = $derived(seatsFor(layoutOf(gameState.seats.map((s) => s.id))));
   const six = $derived(seats.length === 6);
+
+  /** Tells the table it is the other size of screen. Everything a finger must hit keeps its physical size, so on a smaller screen with as many pixels it is drawn with more of them. */
+  function resize() {
+    diagonal = otherDiagonal(diagonal);
+    writeDiagonalInches(diagonal);
+    // A size given in the address would win over the one remembered at the next reload: it has been answered.
+    const query = new URLSearchParams(location.search);
+    if (query.has('diag')) {
+      query.delete('diag');
+      const rest = query.toString();
+      history.replaceState(history.state, '', `${location.pathname}${rest ? `?${rest}` : ''}`);
+    }
+  }
 
   /** Lays the table for the other number of seats. Offered only while nobody has sat down, since it clears the table. */
   function relay() {
@@ -218,6 +231,7 @@
 </script>
 
 <svelte:head><title>Team Zombie Defence</title></svelte:head>
+<svelte:window onresize={() => (viewport = { w: innerWidth, h: innerHeight })} />
 
 <main
   data-e2e-layout
@@ -349,6 +363,10 @@
 
   {#if view.phase === 'lobby' && gameState.seats.length > 0 && !gameState.seats.some((s) => s.uid)}
     <!-- Before anyone sits down: lay the table for four or for six. The sign reads the same from every side. -->
+    <!-- And say how big this screen is, so that controls are the size of a fingertip on it. -->
+    <button class="relay screen" data-testid="screen-size" data-diagonal={diagonal} data-target={target} aria-label={`This screen is ${diagonal} inches; tap if it is ${otherDiagonal(diagonal)}`} onclick={resize}>
+      <Icon name={diagonal === 27 ? 'screen-small' : 'screen-large'} size="2.2em" />
+    </button>
     <button class="relay" data-testid="seats-toggle" data-seats={seats.length} aria-label={six ? 'Lay the table for four seats' : 'Lay the table for six seats'} onclick={relay}>
       <Icon name={six ? 'seats4' : 'seats6'} size="2.2em" />
     </button>
@@ -465,6 +483,10 @@
     display: grid;
     place-items: center;
     cursor: pointer;
+  }
+  /* Beneath the seats control, on the rim of the hole. */
+  .relay.screen {
+    top: calc(50% + var(--target) * 1.9);
   }
   .relay:active {
     background: var(--accent);

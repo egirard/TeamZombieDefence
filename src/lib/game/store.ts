@@ -69,7 +69,7 @@ export async function openGame(options: OpenGameOptions): Promise<Game> {
   setCurrentLocalGame(gameId);
   // Drop one-shot parameters so a reload resumes this game instead of creating another.
   if (query.has('new') || query.has('seed') || query.has('gameId') || query.has('waves') || query.has('from')) {
-    for (const k of ['new', 'seed', 'gameId', 'waves', 'from']) query.delete(k);
+    for (const k of ['new', 'seed', 'gameId', 'waves', 'from', 'seats', 'diag']) query.delete(k);
     const rest = query.toString();
     history.replaceState(history.state, '', `${location.pathname}${rest ? `?${rest}` : ''}`);
   }

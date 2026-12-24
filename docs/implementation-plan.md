@@ -66,7 +66,6 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 026-pause-and-abandon
 027-reload-mid-battle
 028-six-seats
-— planned —
 029-responsive-table
 ```
 
@@ -272,7 +271,11 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 
 ### 29. Responsive table
 
-- 27", 55" and 4K with the fit check at every step; the screen-size setting.
+- A second control on the empty table says how big the screen is, 27 or 55 inches; the browser remembers it (`?diag=n` still sets it once from the address). Everything a finger must hit is 12 mm on that screen and never under 44 pixels, so on a 27 inch screen with 4K pixels the seat controls are 77 pixels where a 55 inch one has 44. The field scales with the viewport, and the table follows a resized window.
+- Introduces: `DIAGONALS`, `otherDiagonal`, `writeDiagonalInches`, the `screen-small` and `screen-large` icons, `seats` and `diag` among the options taken out of the address once read.
+- Scenario 029, run at 1920 by 1080 and again at 3840 by 2160 (the `table-4k` project): the 55 inch table, the control tapped for 27 inches, a battle for six with all 42 rail controls measured, and a reload that remembers the size; the fit check passes at every step of both. The baselines of an empty table change again (001, 002, 008, the new games of 004, 013 and 026, and three steps of 028): it shows the control.
+- Unit tests: the two sizes and switching between them, the control size at both resolutions for both screens.
+- Not done: a screen that is not 16:9 still letterboxes the field while the rails keep to the screen's edges (open question G-6).
 
 ## Definition of complete
 

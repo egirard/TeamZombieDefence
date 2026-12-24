@@ -43,3 +43,5 @@ Continue
 ## 7
 
 continue
+
+`OUTCOME: Slices 024-029 committed locally (not pushed), completing the plan: ladder zombies, dragging a general, pause and abandon, the reload scenario, six seats, and the screen-size setting with a 4K run; 282 unit tests and 29 scenarios (30 runs) pass. Left open: screens that are not 16:9 (G-17).`
