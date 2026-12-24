@@ -40,6 +40,7 @@
   style="transform: translate({general.x.toFixed(1)}px, {general.y.toFixed(1)}px); --seat:{seatColour(general.seat)}"
   data-testid="general-{general.seat}"
   data-chosen={chosen}
+  data-striking={general.strikesAt > 0}
   role="button"
   tabindex="0"
   aria-label={`General of seat ${general.seat}`}
@@ -48,6 +49,10 @@
   onclick={tap}
   onkeydown={(e) => e.key === 'Enter' && tap(e)}
 >
+  <!-- Fighting: a red blaze around the general while a zombie is within reach. -->
+  {#if general.strikesAt > 0}
+    <circle class="blaze" r={GENERAL.radius + 4} />
+  {/if}
   <circle class="halo" r={GENERAL.radius + 9} />
   <circle class="body" r={GENERAL.radius} />
   <!-- A five-pointed star: the general's badge. -->
@@ -84,6 +89,12 @@
     stroke-width: 5;
     stroke-dasharray: 10 7;
     opacity: 0;
+  }
+  .blaze {
+    fill: none;
+    stroke: #e23b3b;
+    stroke-width: 6;
+    stroke-dasharray: 5 6;
   }
   .chosen .halo {
     opacity: 1;

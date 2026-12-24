@@ -20,6 +20,8 @@ export interface GeneralState {
   /** Where the general has been ordered to. Equal to the position when standing still. */
   tx: number;
   ty: number;
+  /** While a zombie is within the general's reach: the tick of the next blow. Otherwise 0. */
+  strikesAt: number;
 }
 
 export interface DefenderState {

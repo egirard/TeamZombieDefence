@@ -18,7 +18,7 @@ test.describe('005 - General moves', () => {
       verifications: [
         { spec: 'The general of bottom-1 stands 90 units in front of the headquarters', check: async () => {
           await expect(page.getByTestId('general-bottom-1')).toBeVisible();
-          expect((await gameState(page)).generals).toEqual([{ seat: 'bottom-1', x: 223, y: 660, tx: 223, ty: 660 }]);
+          expect((await gameState(page)).generals).toEqual([{ seat: 'bottom-1', x: 223, y: 660, tx: 223, ty: 660, strikesAt: 0 }]);
         } },
         { spec: 'Before the battle it cannot be chosen', check: async () => {
           await expect(page.getByTestId('general-bottom-1')).toHaveAttribute('aria-disabled', 'true');
@@ -87,7 +87,7 @@ test.describe('005 - General moves', () => {
       description: 'By tick 120 the general has arrived and stands at the tapped point',
       verifications: [
         { spec: 'The general is exactly at (523, 500)', check: async () => {
-          expect((await gameState(page)).generals[0]).toEqual({ seat: 'bottom-1', x: 523, y: 500, tx: 523, ty: 500 });
+          expect((await gameState(page)).generals[0]).toEqual({ seat: 'bottom-1', x: 523, y: 500, tx: 523, ty: 500, strikesAt: 0 });
         } },
         { spec: 'The marker is gone', check: async () => {
           await expect(page.getByTestId('general-destination-bottom-1')).toHaveCount(0);

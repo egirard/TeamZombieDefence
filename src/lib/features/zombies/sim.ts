@@ -84,6 +84,19 @@ export function noticedThreat(z: { x: number; y: number }, defenders: readonly D
   return best;
 }
 
+/**
+ * Takes the blows landed this tick (zombie id to points of damage). Zombies struck down are
+ * removed and counted, and each one's bounty is paid to every purse.
+ */
+export function woundZombies(state: GameState, wounds: ReadonlyMap<string, number>): GameState {
+  if (wounds.size === 0) return state;
+  const zombies = state.zombies.map((z) => (wounds.has(z.id) ? { ...z, health: z.health - wounds.get(z.id)! } : z)).filter((z) => z.health > 0);
+  const fallen = state.zombies.length - zombies.length;
+  if (fallen === 0) return { ...state, zombies };
+  const purses = Object.fromEntries(Object.entries(state.purses).map(([seat, coins]) => [seat, coins + fallen * SHAMBLER.bounty]));
+  return { ...state, zombies, purses, defeated: state.defeated + fallen };
+}
+
 /** One tick of every zombie, then the hole lets the next one out if it is due. */
 export function stepZombies(state: GameState): GameState {
   let wander = state.rng.wander;

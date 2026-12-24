@@ -1,5 +1,5 @@
 import type { DefenderState, GameState, ZombieState } from '$lib/game/state';
-import { SHAMBLER } from '$features/zombies/sim';
+import { woundZombies } from '$features/zombies/sim';
 import { SWORDSMAN } from './rules';
 
 /** The zombie nearest to a swordsman among those inside the circle he guards around his post. */
@@ -34,8 +34,7 @@ function approach(x: number, y: number, tx: number, ty: number, speed: number, s
 /**
  * One tick of every defender. A swordsman runs at the nearest zombie in his circle, follows it
  * to the end of his leash, and strikes it when in reach; with nothing to chase he walks back to
- * his post. Zombies struck down are
- * removed, counted, and their bounty paid to every purse.
+ * his post.
  */
 export function stepDefenders(state: GameState): GameState {
   if (state.defenders.length === 0) return state;
@@ -53,10 +52,5 @@ export function stepDefenders(state: GameState): GameState {
     return { ...d, ...at, strikesAt: state.tick + SWORDSMAN.strikeEvery };
   });
 
-  if (wounds.size === 0) return { ...state, defenders };
-
-  const zombies = state.zombies.map((z) => (wounds.has(z.id) ? { ...z, health: z.health - wounds.get(z.id)! } : z)).filter((z) => z.health > 0);
-  const fallen = state.zombies.length - zombies.length;
-  const purses = Object.fromEntries(Object.entries(state.purses).map(([seat, coins]) => [seat, coins + fallen * SHAMBLER.bounty]));
-  return { ...state, defenders, zombies, purses, defeated: state.defeated + fallen };
+  return woundZombies({ ...state, defenders }, wounds);
 }

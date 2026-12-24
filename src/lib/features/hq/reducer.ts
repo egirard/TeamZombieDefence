@@ -14,7 +14,7 @@ export function raiseHq(state: GameState, seatId: SeatId): GameState {
   return {
     ...state,
     hqs: [...state.hqs, { seat: seatId, x, y, health: HQ_MAX_HEALTH }],
-    generals: [...state.generals, { seat: seatId, x: g.x, y: g.y, tx: g.x, ty: g.y }],
+    generals: [...state.generals, { seat: seatId, x: g.x, y: g.y, tx: g.x, ty: g.y, strikesAt: 0 }],
     purses: { ...state.purses, [seatId]: STARTING_PURSE }
   };
 }
