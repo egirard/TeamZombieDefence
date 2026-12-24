@@ -1,6 +1,7 @@
 import type { GameEvent } from '$lib/game/events';
 import type { GameState, SeatState } from '$lib/game/state';
 import { parseSeatId, seatsFor, type SeatLayout } from '$lib/tabletop/seats';
+import { raiseHq } from '$features/hq/reducer';
 
 // A reducer step returns the new state, a string diagnostic, or the same state object
 // to say "not mine".
@@ -24,10 +25,11 @@ export function reduceSeats(state: GameState, event: GameEvent): GameState | str
       if (!target) return `no such seat ${parsed.id}`;
       if (target.uid && target.uid !== occupant) return `seat ${parsed.id} is taken`;
       if (state.seats.some((s) => s.uid === occupant && s.id !== parsed.id)) return 'occupant already seated';
-      return {
+      const seated = {
         ...state,
         seats: state.seats.map((s) => (s.id === parsed.id ? { ...s, uid: occupant, name: name ?? null } : s))
       };
+      return raiseHq(seated, parsed.id);
     }
     case 'seat/left': {
       const { uid } = event.payload as { uid?: string };

@@ -16,6 +16,9 @@ export default defineConfig({
     timeout: 30_000,
     toHaveScreenshot: {
       maxDiffPixels: 0,
+      // Playwright's default per-pixel colour threshold (0.2) calls two dark colours equal: it did
+      // not see the zombie hole appear on the dark field. Zero means zero.
+      threshold: 0,
       animations: 'disabled',
       caret: 'hide',
       scale: 'css'

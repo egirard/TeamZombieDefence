@@ -5,6 +5,8 @@
   import { initialState } from '$lib/game/state';
   import SeatRail from '$features/seats/SeatRail.svelte';
   import { WORLD } from '$features/map/world';
+  import Hole from '$features/map/Hole.svelte';
+  import Hq from '$features/hq/Hq.svelte';
   import { DEFAULT_LAYOUT, seatsFor, type Seat } from '$lib/tabletop/seats';
   import { mmPerPx, pxFor, readDiagonalInches } from '$lib/tabletop/screen';
 
@@ -56,6 +58,10 @@
 >
   <svg class="board" data-testid="board" data-e2e-fit viewBox="0 0 {WORLD.width} {WORLD.height}" role="img" aria-label="Battlefield">
     <rect class="ground" x="12" y="12" width={WORLD.width - 24} height={WORLD.height - 24} rx="40" />
+    <Hole />
+    {#each gameState.hqs as hq (hq.seat)}
+      <Hq {hq} />
+    {/each}
   </svg>
 
   {#each seats as seat (seat.id)}

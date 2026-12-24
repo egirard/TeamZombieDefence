@@ -2,6 +2,7 @@
   import type { SeatState } from '$lib/game/state';
   import { positionAlongEdge, rotationFor, type Seat } from '$lib/tabletop/seats';
   import Icon from '$lib/ui/Icon.svelte';
+  import { seatColour } from './colours';
 
   interface Props {
     seat: Seat;
@@ -27,7 +28,7 @@
 <div
   class="rail"
   class:taken
-  style="{style} --rotation:{rotation}deg"
+  style="{style} --rotation:{rotation}deg; --seat:{seatColour(seat.id)}"
   data-testid="seat-rail-{seat.id}"
   data-seat={seat.id}
   data-edge={seat.edge}
@@ -90,7 +91,7 @@
     display: flex;
     align-items: center;
     gap: 0.5em;
-    color: var(--paper);
-    font-size: calc(var(--target) * 0.4);
+    color: var(--seat);
+    font-size: calc(var(--target) * 0.55);
   }
 </style>

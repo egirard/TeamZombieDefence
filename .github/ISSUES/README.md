@@ -9,3 +9,4 @@ gh issue create --title "001: The table shows a seat on each edge" --body-file .
 | # | Issue | Scenario |
 |---|---|---|
 | 001 | [App shell and seats](001-app-shell-and-seats.md) | `tests/e2e/001-app-shell-and-seats` |
+| 002 | [Headquarters](002-headquarters.md) | `tests/e2e/002-headquarters` |
