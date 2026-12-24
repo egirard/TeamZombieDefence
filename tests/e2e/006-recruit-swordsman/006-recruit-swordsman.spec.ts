@@ -34,9 +34,9 @@ test.describe('006 - Recruit a swordsman', () => {
     await steps.step('swordsman-posted', {
       description: 'The battle starts and the player recruits: a swordsman is posted where the general stands',
       verifications: [
-        { spec: 'One swordsman in the seat\'s colour is posted at the general\'s position (800, 660)', check: async () => {
+        { spec: 'One swordsman in the seat\'s colour is posted at the general\'s position (223, 660)', check: async () => {
           await expect(page.getByTestId('defender-d1')).toHaveAttribute('data-seat', 'bottom-1');
-          expect((await gameState(page)).defenders).toMatchObject([{ id: 'd1', seat: 'bottom-1', kind: 'swordsman', px: 800, py: 660 }]);
+          expect((await gameState(page)).defenders).toMatchObject([{ id: 'd1', seat: 'bottom-1', kind: 'swordsman', px: 223, py: 660 }]);
         } },
         { spec: 'It cost 5 coins: the purse shows 5', check: async () => {
           await expect(purse).toHaveText('5');
@@ -48,7 +48,7 @@ test.describe('006 - Recruit a swordsman', () => {
       ]
     });
 
-    await sendGeneral(page, 'bottom-1', 800, 560, 40);
+    await sendGeneral(page, 'bottom-1', 800, 560, 200);
     await recruit.click({ force: true });
 
     await steps.step('too-near-the-hole', {

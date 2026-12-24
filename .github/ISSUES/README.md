@@ -15,3 +15,4 @@ gh issue create --title "001: The table shows a seat on each edge" --body-file .
 | 005 | [General moves](005-general-moves.md) | `tests/e2e/005-general-moves` |
 | 006 | [Recruit a swordsman](006-recruit-swordsman.md) | `tests/e2e/006-recruit-swordsman` |
 | 007 | [Swordsman defeats zombies](007-swordsman-defeats-zombies.md) | `tests/e2e/007-swordsman-defeats-zombies` |
+| 008 | [Equal distances](008-equal-distances.md) | `tests/e2e/008-equal-distances` |

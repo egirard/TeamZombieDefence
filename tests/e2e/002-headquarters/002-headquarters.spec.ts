@@ -6,7 +6,7 @@ test.describe('002 - Headquarters', () => {
     const steps = new TestStepHelper(page, testInfo);
     steps.setMetadata(
       'Headquarters',
-      'The zombie hole is in the centre of the field. When a player takes a seat, their headquarters rises on the field in front of them, in their colour and at full health.'
+      'The zombie hole is in the centre of the field. When a player takes a seat, their headquarters rises on the field in front of them, in their colour and at full health. Every headquarters is the same distance from the hole, so the one on a long edge stands part-way along it.'
     );
 
     await page.goto('/table/?new=1&gameId=ABCDE&seed=1234');
@@ -34,16 +34,19 @@ test.describe('002 - Headquarters', () => {
           await expect(page.locator('[data-testid^="hq-"]')).toHaveCount(1);
           await expect(page.getByTestId('hq-bottom-1')).toHaveAttribute('data-health', '20');
         } },
-        { spec: 'It stands on the field in front of the bottom seat, 150 units in from the edge', check: async () => {
+        { spec: 'It stands 150 units in from the bottom edge and part-way along it, 650 units from the hole', check: async () => {
           const state = await page.evaluate(() => window.__TABLETOP__!.getState());
-          expect(state.hqs).toEqual([{ seat: 'bottom-1', x: 800, y: 750, health: 20 }]);
+          expect(state.hqs).toEqual([{ seat: 'bottom-1', x: 223, y: 750, health: 20 }]);
+          expect(Math.hypot(223 - 800, 750 - 450)).toBeCloseTo(650, 0);
         } },
-        { spec: 'It is drawn between the hole and the bottom rail', check: async () => {
+        { spec: 'It is drawn below the hole, above the bottom rail and in line with it', check: async () => {
           const hq = (await page.getByTestId('hq-bottom-1').boundingBox())!;
           const hole = (await page.getByTestId('hole').boundingBox())!;
           const rail = (await page.getByTestId('seat-name-bottom-1').boundingBox())!;
           expect(hq.y).toBeGreaterThan(hole.y + hole.height);
           expect(hq.y + hq.height).toBeLessThan(rail.y);
+          expect(hq.x).toBeLessThan(rail.x + rail.width / 2);
+          expect(hq.x + hq.width).toBeGreaterThan(rail.x + rail.width / 2);
         } }
       ]
     });
@@ -57,7 +60,7 @@ test.describe('002 - Headquarters', () => {
           await expect(page.locator('[data-testid^="hq-"]')).toHaveCount(2);
           await expect(page.getByTestId('hq-right-1')).toHaveAttribute('data-health', '20');
         } },
-        { spec: 'The right headquarters stands in front of the right seat', check: async () => {
+        { spec: 'The right headquarters stands in front of the right seat, also 650 units from the hole', check: async () => {
           const state = await page.evaluate(() => window.__TABLETOP__!.getState());
           expect(state.hqs[1]).toEqual({ seat: 'right-1', x: 1450, y: 450, health: 20 });
         } },

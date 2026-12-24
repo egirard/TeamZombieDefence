@@ -7,7 +7,7 @@ test.describe('007 - Swordsman defeats zombies', () => {
     const steps = new TestStepHelper(page, testInfo);
     steps.setMetadata(
       'Swordsman defeats zombies',
-      'A swordsman guards the circle around his post. Zombies that notice him run; he is faster, catches them and cuts them down. Each zombie defeated pays 2 coins into every purse and adds to the tally at each seat. With one swordsman in front of it, the headquarters that fell at tick 858 in scenario 004 is still standing.'
+      'A swordsman guards the circle around his post. Zombies that notice him run; he is faster, catches them and cuts them down. Each zombie defeated pays 2 coins into every purse and adds to the tally at each seat. With one swordsman in front of it, the headquarters that fell at tick 2032 in scenario 004 is still standing.'
     );
 
     const swordsman = page.getByTestId('defender-d1');
@@ -18,10 +18,10 @@ test.describe('007 - Swordsman defeats zombies', () => {
     await page.getByTestId('seat-join-bottom-1').click();
     await page.getByTestId('seat-start-bottom-1').click();
     await page.getByTestId('seat-recruit-swordsman-bottom-1').click();
-    await advance(page, 230);
+    await advance(page, 1510);
 
     await steps.step('swordsman-gives-chase', {
-      description: 'At tick 230 a zombie has wandered into the swordsman\'s circle; he is after it and it is running',
+      description: 'At tick 1510 a zombie has wandered into the swordsman\'s circle; he is after it and it is running',
       verifications: [
         { spec: 'The swordsman has left his post, and his circle is still drawn around it', check: async () => {
           await expect(swordsman).toHaveAttribute('data-away', 'true');
@@ -40,10 +40,10 @@ test.describe('007 - Swordsman defeats zombies', () => {
       ]
     });
 
-    await advance(page, 223);
+    await advance(page, 53);
 
     await steps.step('zombie-defeated', {
-      description: 'At tick 453 the swordsman cuts down his first zombie',
+      description: 'At tick 1563 the swordsman cuts down his first zombie',
       verifications: [
         { spec: 'The tally at the seat shows 1', check: async () => {
           await expect(tally).toHaveText('1');
@@ -51,10 +51,10 @@ test.describe('007 - Swordsman defeats zombies', () => {
         { spec: 'The bounty of 2 coins is in the purse: 7', check: async () => {
           await expect(purse).toHaveText('7');
         } },
-        { spec: 'The zombie is gone from the field: 12 have emerged and 11 remain', check: async () => {
+        { spec: 'The zombie is gone from the field: 41 have emerged and 40 remain', check: async () => {
           const s = await gameState(page);
-          expect(s.emerged).toBe(12);
-          await expect(page.locator('[data-testid^="zombie-"]')).toHaveCount(11);
+          expect(s.emerged).toBe(41);
+          await expect(page.locator('[data-testid^="zombie-"]')).toHaveCount(40);
         } }
       ]
     });
@@ -62,27 +62,27 @@ test.describe('007 - Swordsman defeats zombies', () => {
     await advance(page, 77);
 
     await steps.step('swordsman-back-at-post', {
-      description: 'With his circle clear, the swordsman has walked back to his post by tick 530',
+      description: 'With his circle clear, the swordsman has walked back to his post by tick 1640',
       verifications: [
         { spec: 'He stands exactly on his post again', check: async () => {
           await expect(swordsman).toHaveAttribute('data-away', 'false');
-          expect((await gameState(page)).defenders[0]).toMatchObject({ x: 800, y: 660, quarry: null });
+          expect((await gameState(page)).defenders[0]).toMatchObject({ x: 223, y: 660, quarry: null });
         } }
       ]
     });
 
-    await advance(page, 370);
+    await advance(page, 460);
 
     await steps.step('headquarters-holds', {
-      description: 'At tick 900 the headquarters is untouched and the swordsman has paid for himself',
+      description: 'At tick 2100 the headquarters is untouched, where undefended it had fallen',
       verifications: [
         { spec: 'The battle goes on and the headquarters has all 20 health', check: async () => {
           await expect(page.getByTestId('table')).toHaveAttribute('data-phase', 'playing');
           await expect(page.getByTestId('hq-bottom-1')).toHaveAttribute('data-health', '20');
         } },
-        { spec: 'Three zombies defeated; the purse has grown to 11, enough for two more swordsmen', check: async () => {
-          await expect(tally).toHaveText('3');
-          await expect(purse).toHaveText('11');
+        { spec: 'One zombie defeated; the purse stands at 7, enough for another swordsman', check: async () => {
+          await expect(tally).toHaveText('1');
+          await expect(purse).toHaveText('7');
           await expect(page.getByTestId('seat-recruit-swordsman-bottom-1')).toHaveAttribute('aria-disabled', 'false');
         } },
         { spec: 'No event was rejected', check: async () => {

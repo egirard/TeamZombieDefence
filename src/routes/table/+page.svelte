@@ -127,7 +127,7 @@
   data-e2e-no-scroll
   data-phase={view.phase}
   data-tick={view.tick}
-  style="--target:{target}px; --rail-length:{Math.min(viewport.w, viewport.h) * 0.6}px; --rail-depth:{target * 2.6}px; --gap:{target * 0.3}px"
+  style="--target:{target}px; --rail-length:{Math.min(viewport.w, viewport.h) * 0.45}px; --rail-depth:{target * 2.6}px; --gap:{target * 0.3}px"
 >
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
   <svg

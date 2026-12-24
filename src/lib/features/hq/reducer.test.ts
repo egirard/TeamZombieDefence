@@ -10,7 +10,7 @@ describe('headquarters', () => {
   });
   it('rises at full health in front of a seat when it is taken', () => {
     const s = reduce([created(), event('seat/taken', { seat: 'bottom-1', uid: 'table:bottom-1' })]);
-    expect(s.hqs).toEqual([{ seat: 'bottom-1', x: 800, y: 750, health: 20 }]);
+    expect(s.hqs).toEqual([{ seat: 'bottom-1', x: 223, y: 750, health: 20 }]);
   });
   it('is placed by the number of seats on its edge', () => {
     const s = reduce([created('ABCDE', { bottom: 2, top: 0, left: 0, right: 0 }), event('seat/taken', { seat: 'bottom-2', uid: 'a' })]);

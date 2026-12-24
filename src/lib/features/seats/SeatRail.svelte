@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { SeatState } from '$lib/game/state';
-  import { positionAlongEdge, rotationFor, type Seat } from '$lib/tabletop/seats';
+  import { rotationFor, type Seat } from '$lib/tabletop/seats';
+  import { railAlong } from '$features/hq/placement';
   import Icon from '$lib/ui/Icon.svelte';
   import { seatColour } from './colours';
   import type { Blocked } from '$features/defenders/rules';
@@ -27,14 +28,14 @@
 
   const taken = $derived(Boolean(state.uid));
   const rotation = $derived(rotationFor(seat.edge));
-  const along = $derived(positionAlongEdge(seat));
+  // The rail sits in front of the seat's headquarters, and never so near a corner that it leaves the screen.
   const style = $derived.by(() => {
-    const pct = `${along * 100}%`;
+    const at = `clamp(var(--rail-length) / 2, ${(railAlong(seat) * 100).toFixed(3)}%, 100% - var(--rail-length) / 2)`;
     switch (seat.edge) {
-      case 'bottom': return `left:${pct}; bottom:0; translate:-50% 0;`;
-      case 'top': return `left:${100 - along * 100}%; top:0; translate:-50% 0;`;
-      case 'left': return `left:0; top:${pct}; translate:0 -50%;`;
-      case 'right': return `right:0; top:${100 - along * 100}%; translate:0 -50%;`;
+      case 'bottom': return `left:${at}; bottom:0; translate:-50% 0;`;
+      case 'top': return `left:${at}; top:0; translate:-50% 0;`;
+      case 'left': return `left:0; top:${at}; translate:0 -50%;`;
+      case 'right': return `right:0; top:${at}; translate:0 -50%;`;
     }
   });
 </script>

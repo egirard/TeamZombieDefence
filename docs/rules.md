@@ -16,6 +16,7 @@ An implementation-oriented summary of Team Zombie Defence. Sections marked **(pl
 
 - The table offers one seat on each edge (four in all). A player takes a seat by tapping it, at any time, including during a battle.
 - Taking a seat raises that player's **headquarters (HQ)** on the field in front of the seat, 150 units in from the edge. An HQ has **20 health**.
+- Every HQ is **650 units from the hole** (to the nearest unit). The field is wider than it is tall, so the seats on the long edges are not at the middle: the bottom seat and its HQ are towards the left (223, 750) and the top ones towards the right (1377, 150), each to its own player's left and opposite each other across the hole. The side HQs are at the middle of their edges (150, 450) and (1450, 450).
 - The **zombie hole** is at the centre of the field (800, 450).
 
 ## Starting
@@ -99,4 +100,4 @@ Rules the original description left open. Each has the default this project took
 | RQ-9 | Does the battle run while the table is closed? | No. It resumes from the last recorded tick. |
 | RQ-10 | Can zombies hurt tier-1-era defenders or the general? | Not yet. Shamblers avoid defenders and ignore generals; both change with later slices. |
 | RQ-11 | Can defenders be posted on top of the hole? | No: nothing within 200 units of it, or two swordsmen would end the game. |
-| RQ-12 | What do the long edges mean for fairness? | The top and bottom HQs are 300 units from the hole and the side ones 650. Accepted for now; six seats and a balancing pass are later slices. |
+| RQ-12 | What do the long edges mean for fairness? | Nothing any more: all four HQs are 650 units from the hole, the long-edge seats being part-way along their edges. This holds however many seats are taken, so nobody moves when another player sits down. The bottom HQ is nearer the left one (309 units) than the right, and the top nearer the right. Six seats will need their own arrangement. |

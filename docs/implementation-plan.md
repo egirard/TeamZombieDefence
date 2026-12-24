@@ -11,7 +11,7 @@ See [commit-contract.md](commit-contract.md).
 ## Fixed technical decisions
 
 - Local backend only: one table, one browser, no phones, no relay, no Firebase.
-- One seat per edge (four) until the six-seat slice.
+- One seat per edge (four) until the six-seat slice. All four headquarters are the same distance from the hole, so the seats on the long edges are off-centre.
 - The battle is a **seeded, deterministic fixed-tick simulation** (10 ticks per second, 1600 × 900 world units, free movement). See [rules.md](rules.md).
 - Player commands are events stamped with a tick; `time/advanced` events record the clock between them. The reducer advances the simulation to an event's tick before applying it. Nothing the simulation produces is stored.
 - Game logic never reads a clock. The table's clock driver is the only place that does, and scenarios replace it: `?clock=manual` plus `window.__TABLETOP__.advance(n)`.
@@ -43,26 +43,27 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 005-general-moves
 006-recruit-swordsman
 007-swordsman-defeats-zombies
+008-equal-distances
 — planned —
-008-zombies-hunt-the-general
-009-archers
-010-waves-and-victory
-011-runners
-012-ditches
-013-walls
-014-sealed-works-crumble
-015-net-throwers
-016-flamethrowers
-017-stalkers-avoid-death-sites
-018-brutes-attack-defenders
-019-diggers-fill-ditches
-020-breakers-break-walls
-021-ladder-zombies
-022-drag-the-general
-023-pause-and-abandon
-024-reload-mid-battle
-025-six-seats
-026-responsive-table
+009-zombies-hunt-the-general
+010-archers
+011-waves-and-victory
+012-runners
+013-ditches
+014-walls
+015-sealed-works-crumble
+016-net-throwers
+017-flamethrowers
+018-stalkers-avoid-death-sites
+019-brutes-attack-defenders
+020-diggers-fill-ditches
+021-breakers-break-walls
+022-ladder-zombies
+023-drag-the-general
+024-pause-and-abandon
+025-reload-mid-battle
+026-six-seats
+027-responsive-table
 ```
 
 ## Slice sequence
@@ -118,75 +119,82 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 
 **The smallest playable loop ends here.**
 
-### 8. Zombies hunt the general
+### 8. Every seat is the same distance from the hole
+
+- Every headquarters is the same distance from the hole (650 units). The seats on the long edges are part-way along them, each to its player's left, with the headquarters and rail in line.
+- Introduces: nothing new in state; `hqPosition` and `railAlong` place the headquarters and the rail.
+- Scenario 008: the long-edge seats are off-centre on the empty table; four headquarters stand equally far from the hole, each in line with its seat. Every earlier scenario's baselines change, and the seeded battles of 004 and 007 run longer.
+- Unit tests: positions, equal distance, rail position.
+
+### 9. Zombies hunt the general
 
 - A general inside a zombie's notice range is a target; a caught general is carried back to the HQ and is out for a while.
 
-### 9. Archers
+### 10. Archers
 
 - A second defender: shoots zombies at range, slowly.
 
-### 10. Waves and victory
+### 11. Waves and victory
 
 - Zombies arrive in numbered waves with a lull between; a wave marker at every seat; clearing the last wave wins.
 
-### 11. Runners
+### 12. Runners
 
 - Tier 2: notice further, move slightly faster. Appear from a given wave.
 
-### 12. Ditches
+### 13. Ditches
 
 - The general starts a ditch between two points; it is dug gradually; zombies crossing it are slowed.
 
-### 13. Walls
+### 14. Walls
 
 - As ditches, but zombies cannot cross and must go around.
 
-### 14. Sealed works crumble
+### 15. Sealed works crumble
 
 - A finished work that leaves no path from the hole to some HQ disappears. Introduces path-finding over the works.
 
-### 15. Net-throwers
+### 16. Net-throwers
 
 - Hold a zombie in place for a time.
 
-### 16. Flamethrowers
+### 17. Flamethrowers
 
 - Burn everything in a short cone; expensive.
 
-### 17. Stalkers avoid death sites
+### 18. Stalkers avoid death sites
 
 - Tier 3: remember where zombies died and route around those places.
 
-### 18. Brutes attack defenders
+### 19. Brutes attack defenders
 
 - Tier 4: defenders gain health and can be killed.
 
-### 19. Diggers fill ditches
+### 20. Diggers fill ditches
 
-### 20. Breakers break walls
+### 21. Breakers break walls
 
-### 21. Ladder zombies
+### 22. Ladder zombies
 
 - Stand at a wall; other zombies climb over them.
 
-### 22. Drag the general
+### 23. Drag the general
 
 - Dragging from a general is a shortcut for tap-then-tap.
 
-### 23. Pause and abandon
+### 24. Pause and abandon
 
 - A pause control at every seat; abandoning a battle asks for confirmation at that seat.
 
-### 24. Reload in the middle of a battle
+### 25. Reload in the middle of a battle
 
 - The disruption scenario: reload during a busy battle with every kind of unit and work on the field.
 
-### 25. Six seats
+### 26. Six seats
 
 - Two seats on each long edge.
 
-### 26. Responsive table
+### 27. Responsive table
 
 - 27", 55" and 4K with the fit check at every step; the screen-size setting.
 

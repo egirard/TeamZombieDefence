@@ -25,13 +25,13 @@ describe('tooNearHole', () => {
 describe('defender/recruited', () => {
   it('posts a swordsman where the general stands and takes 5 coins', () => {
     const s = reduce([...started(), recruit(0)]);
-    expect(s.defenders).toEqual([{ id: 'd1', seat: 'bottom-1', kind: 'swordsman', px: 800, py: 660, x: 800, y: 660, strikesAt: 0, quarry: null }]);
+    expect(s.defenders).toEqual([{ id: 'd1', seat: 'bottom-1', kind: 'swordsman', px: 223, py: 660, x: 223, y: 660, strikesAt: 0, quarry: null }]);
     expect(s.purses['bottom-1']).toBe(5);
     expect(s.diagnostics).toEqual([]);
   });
   it('posts at the place the general has reached at that tick', () => {
     const s = reduce([...started(), event('general/ordered', { seat: 'bottom-1', x: 500, y: 660, tick: 0 }), recruit(10)]);
-    expect(s.defenders[0].px).toBeCloseTo(770, 9);
+    expect(s.defenders[0].px).toBeCloseTo(253, 9);
     expect(s.defenders[0].py).toBeCloseTo(660, 9);
   });
   it('is refused without enough coins and takes nothing', () => {
@@ -41,7 +41,7 @@ describe('defender/recruited', () => {
     expect(s.diagnostics.map((d) => d.reason)).toEqual(['not enough coins']);
   });
   it('is refused while the general is within 200 units of the hole', () => {
-    const s = reduce([...started(), event('general/ordered', { seat: 'bottom-1', x: 800, y: 560, tick: 0 }), recruit(40)]);
+    const s = reduce([...started(), event('general/ordered', { seat: 'bottom-1', x: 800, y: 560, tick: 0 }), recruit(200)]);
     expect(s.defenders).toEqual([]);
     expect(s.purses['bottom-1']).toBe(10);
     expect(s.diagnostics[0].reason).toBe('too close to the hole');
@@ -49,7 +49,7 @@ describe('defender/recruited', () => {
   it('spends only the recruiting seat\'s coins', () => {
     const s = reduce([created(), event('seat/taken', { seat: 'bottom-1', uid: 'a' }), event('seat/taken', { seat: 'top-1', uid: 'b' }), event('game/started', { seat: 'bottom-1', tick: 0 }), recruit(0, 'top-1')]);
     expect(s.purses).toEqual({ 'bottom-1': 10, 'top-1': 5 });
-    expect(s.defenders[0]).toMatchObject({ seat: 'top-1', px: 800, py: 240 });
+    expect(s.defenders[0]).toMatchObject({ seat: 'top-1', px: 1377, py: 240 });
   });
   it('is refused before the battle, for an empty seat, and for an unknown kind', () => {
     expect(reduce([...seated(), event('defender/recruited', { seat: 'bottom-1', kind: 'swordsman' })]).diagnostics[0].reason).toBe('defenders are recruited only during the battle');

@@ -125,14 +125,14 @@ describe('shamblers attacking a headquarters', () => {
     expect(s.zombies[0].x).toBeCloseTo(512, 9);
   });
   it('walk straight to one they notice, at their own speed', () => {
-    const s = advanceTo(withZombie(800, 620), 1);
+    const s = advanceTo(withZombie(223, 620), 1);
     expect(s.zombies[0].mood).toBe('approach');
-    expect(s.zombies[0].x).toBeCloseTo(800, 9);
+    expect(s.zombies[0].x).toBeCloseTo(223, 9);
     expect(s.zombies[0].y).toBeCloseTo(621.2, 9);
   });
   it('stop at its walls and strike 20 ticks later, then every 20 ticks', () => {
     // 57 units from the centre is touching: HQ radius 45 plus the zombie's 12.
-    let s = advanceTo(withZombie(800, 693), 1);
+    let s = advanceTo(withZombie(223, 693), 1);
     expect(s.zombies[0]).toMatchObject({ mood: 'attack', strikesAt: 21, y: 693 });
     s = advanceTo(s, 20);
     expect(s.hqs[0].health).toBe(20);
@@ -142,14 +142,14 @@ describe('shamblers attacking a headquarters', () => {
     expect(s.hqs[0].health).toBe(18);
   });
   it('lose the battle for the team when a headquarters reaches zero, and the simulation stops', () => {
-    const start = withZombie(800, 693);
+    const start = withZombie(223, 693);
     const s = advanceTo({ ...start, hqs: [{ ...start.hqs[0], health: 1 }] }, 500);
     expect(s).toMatchObject({ phase: 'lost', tick: 21 });
     expect(s.hqs[0].health).toBe(0);
     expect(advanceTo(s, 900)).toBe(s);
   });
-  it('lose the seeded battle at tick 858 when nobody defends', () => {
+  it('lose the seeded battle at tick 2032 when nobody defends', () => {
     const s = advanceTo(battle(), 5000);
-    expect(s).toMatchObject({ phase: 'lost', tick: 858 });
+    expect(s).toMatchObject({ phase: 'lost', tick: 2032 });
   });
 });

@@ -17,3 +17,7 @@ Because this is real-time, model it as a seeded, deterministic fixed-tick simula
 First write docs/vision.md, docs/rules.md and docs/implementation-plan.md covering the whole game as thin slices. Where the rules above are silent (player count, win/lose, shared or per-player budget, grid or free movement, how touch steers the general), choose a sensible default and list it under "Open decisions" in rules.md. Then implement slices only up to the smallest playable loop: seats and HQs, tier-1 zombies emerging and wandering, HQ damage and game over, moving the general, budget, and one defender type. Stop there and report what is playable and what the plan defers.
 
 `OUTCOME: Public repo egirard/TeamZombieDefence created from the template; vision, rules (12 open decisions) and a 26-slice plan written; slices 001-007 landed with unit tests and E2E scenarios: seats and HQs, zombies emerging and wandering, HQ damage and defeat, generals, purse, swordsmen and bounty. Slices 008-026 deferred.`
+
+## 3
+
+both players built their first defender (swordsman) but only the leftmost player was able to place more than one.  I think the incoming credit always went to the left player; for multiple players, position them at equal distances from the hole (so top and bottom would be part-way along their edges and not at the center).  the general should be able to attack zombies as well, like a swordsman

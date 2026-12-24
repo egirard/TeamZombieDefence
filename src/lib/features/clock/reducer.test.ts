@@ -88,15 +88,15 @@ describe('createReducer', () => {
 });
 
 describe('a lost battle', () => {
-  const lost = () => [...started(), event('time/advanced', { tick: 2000 })];
+  const lost = () => [...started(), event('time/advanced', { tick: 2500 })];
   it('is recorded by the clock event that runs into it, at the tick it was lost', () => {
     const s = reduce(lost());
-    expect(s).toMatchObject({ phase: 'lost', tick: 858 });
+    expect(s).toMatchObject({ phase: 'lost', tick: 2032 });
     expect(s.diagnostics).toEqual([]);
   });
   it('does not move again', () => {
     const s = reduce([...lost(), event('time/advanced', { tick: 3000 })]);
-    expect(s).toMatchObject({ phase: 'lost', tick: 858 });
+    expect(s).toMatchObject({ phase: 'lost', tick: 2032 });
   });
   it('cannot be restarted', () => {
     const s = reduce([...lost(), event('game/started', { seat: 'bottom-1', tick: 0 })]);

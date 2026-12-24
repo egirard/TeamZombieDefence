@@ -92,7 +92,7 @@ describe('a shambler that notices a swordsman', () => {
     expect(s.zombies[0].mood).toBe('wander');
   });
   it('flees even when a headquarters is in sight', () => {
-    const s = advanceTo(field([zombie('z', 800, 640)], [swordsman(800, 600)]), 1);
+    const s = advanceTo(field([zombie('z', 223, 640)], [swordsman(223, 600)]), 1);
     expect(s.zombies[0].mood).toBe('flee');
     expect(s.zombies[0].y).toBeGreaterThan(640);
   });
@@ -108,11 +108,11 @@ describe('a shambler that notices a swordsman', () => {
 });
 
 describe('the seeded battle with one swordsman in front of the headquarters', () => {
-  it('still stands at tick 900, where the undefended one had fallen at 858', () => {
+  it('still stands at tick 2100, where the undefended one had fallen at 2032', () => {
     let s = battle();
-    s = { ...s, defenders: [swordsman(800, 660)], purses: { 'bottom-1': 5 } };
-    s = advanceTo(s, 900);
-    expect(s).toMatchObject({ phase: 'playing', defeated: 3, purses: { 'bottom-1': 11 } });
+    s = { ...s, defenders: [swordsman(223, 660)], purses: { 'bottom-1': 5 } };
+    s = advanceTo(s, 2100);
+    expect(s).toMatchObject({ phase: 'playing', defeated: 1, purses: { 'bottom-1': 7 } });
     expect(s.hqs[0].health).toBe(20);
   });
 });
