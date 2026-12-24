@@ -13,9 +13,9 @@ export function stepTick(state: GameState): GameState {
   return stepZombies(stepDefenders(stepGenerals(stepWorks({ ...state, tick: state.tick + 1 }))));
 }
 
-/** Runs the battle forward to `tick`. A battle that is not being played does not move. */
+/** Runs the battle forward to `tick`. A battle that is not being played, or is paused, does not move. */
 export function advanceTo(state: GameState, tick: number): GameState {
   let s = state;
-  while (s.phase === 'playing' && s.tick < tick) s = stepTick(s);
+  while (s.phase === 'playing' && !s.paused && s.tick < tick) s = stepTick(s);
   return s;
 }

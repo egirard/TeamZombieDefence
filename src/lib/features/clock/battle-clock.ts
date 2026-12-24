@@ -17,6 +17,12 @@ export class BattleClock {
   private lastMs = 0;
   private lastTick = 0;
 
+  /** The battle is paused at `tick`: whenever the clock is next read, it starts again from there. */
+  hold(tick: number) {
+    this.anchorMs = null;
+    this.lastTick = tick;
+  }
+
   /** `nowMs` is a monotonic time; `recordedTick` is the tick of the latest event. */
   read(nowMs: number, recordedTick: number): number {
     if (this.anchorMs === null || nowMs - this.lastMs > MAX_GAP_MS || recordedTick > this.lastTick) {

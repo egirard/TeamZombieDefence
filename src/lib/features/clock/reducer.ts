@@ -29,6 +29,17 @@ export function reduceClock(state: GameState, event: GameEvent): GameState | str
       if (typeof event.payload.tick !== 'number') return 'time/advanced needs a tick';
       return { ...state };
     }
+    case 'game/paused':
+    case 'game/resumed':
+    case 'game/abandoned': {
+      if (state.phase !== 'playing') return 'there is no battle running';
+      const { seat } = event.payload as { seat?: string };
+      if (!state.seats.some((s) => s.id === seat && s.uid)) return 'only a seated player can stop, restart or abandon the battle';
+      if (event.type === 'game/paused') return state.paused ? 'the battle is already paused' : { ...state, paused: true };
+      if (event.type === 'game/resumed') return state.paused ? { ...state, paused: false } : 'the battle is not paused';
+      // Given up: the battle is over, with nobody the winner.
+      return { ...state, phase: 'abandoned', paused: false };
+    }
     default:
       return null;
   }

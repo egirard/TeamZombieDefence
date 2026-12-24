@@ -108,7 +108,8 @@ export interface ZombieState {
 /** What a zombie is doing: wandering, running from a threat, walking to a target it has noticed (a brute: a defender too), or attacking it. */
 export type ZombieMood = 'wander' | 'flee' | 'approach' | 'attack';
 
-export type Phase = 'lobby' | 'playing' | 'lost' | 'won';
+/** `abandoned`: the players gave the battle up. */
+export type Phase = 'lobby' | 'playing' | 'lost' | 'won' | 'abandoned';
 
 export interface Diagnostic {
   eventId: string;
@@ -132,6 +133,8 @@ export interface GameState {
   /** How many works have been started, for their ids. */
   worksStarted: number;
   phase: Phase;
+  /** A seat has stopped the battle for now: nothing moves and no orders are taken until a seat lets it run again. */
+  paused: boolean;
   /** The simulation tick the state is at. Only moves while `phase` is `playing`. */
   tick: number;
   /** Positions of the named PRNG streams (see random.ts). */
@@ -168,6 +171,7 @@ export function initialState(): GameState {
     rubble: [],
     worksStarted: 0,
     phase: 'lobby',
+    paused: false,
     tick: 0,
     rng: { wander: 0 },
     zombies: [],

@@ -14,6 +14,9 @@ export type Step = (state: GameState, event: GameEvent) => GameState | string | 
 // event type that is not its own.
 const steps: Step[] = [reduceSeats, reduceClock, reduceGenerals, reduceDefenders, reduceWorks];
 
+/** What players tell their troops to do. */
+const ORDERS: ReadonlySet<string> = new Set(['general/ordered', 'defender/recruited', 'work/started']);
+
 export function reduceOne(state: GameState, event: GameEvent): GameState {
   if (event.schemaVersion !== SCHEMA_VERSION || event.reducerVersion !== REDUCER_VERSION) {
     return reject(state, event, `incompatible version ${event.schemaVersion}/${event.reducerVersion}`);
@@ -27,6 +30,8 @@ export function reduceOne(state: GameState, event: GameEvent): GameState {
     if (tick < state.tick) return reject(state, event, `stale tick ${tick}, the battle is at ${state.tick}`);
     at = advanceTo(state, tick);
   }
+  // A paused battle takes no orders: only the clock's own events, and players sitting down.
+  if (at.paused && ORDERS.has(event.type)) return reject(state, event, 'the battle is paused');
   for (const step of steps) {
     const result = step(at, event);
     if (typeof result === 'string') return reject(state, event, result);

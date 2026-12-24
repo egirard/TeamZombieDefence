@@ -1,6 +1,6 @@
 <script lang="ts">
   // Inline SVG icons. Every icon is direction-agnostic and carries no text.
-  interface Props { name: 'sit' | 'player' | 'table' | 'play' | 'again' | 'coin' | 'sword' | 'skull' | 'hole' | 'bow' | 'wave' | 'ditch' | 'wall' | 'net' | 'flame'; size?: string }
+  interface Props { name: 'sit' | 'player' | 'table' | 'play' | 'again' | 'coin' | 'sword' | 'skull' | 'hole' | 'bow' | 'wave' | 'ditch' | 'wall' | 'net' | 'flame' | 'pause' | 'flag' | 'yes' | 'no'; size?: string }
   let { name, size = '1.6em' }: Props = $props();
 </script>
 
@@ -37,6 +37,15 @@
   {:else if name === 'flame'}
     <!-- A flame: a drop with a smaller one inside. Upright from the player's side, like the other tools. -->
     <path d="M12 2c1 4 6 7 6 12a6 6 0 0 1-12 0c0-2 1-3.5 2-5c1 1 1.5 2 2 2c1-3 1-6 2-9z" /><path d="M12 21a2.5 2.5 0 0 1-2.5-2.5c0-1.5 1.5-2.5 2.5-4.5c1 2 2.5 3 2.5 4.5A2.5 2.5 0 0 1 12 21z" fill="currentColor" stroke="none" />
+  {:else if name === 'pause'}
+    <path d="M8 5v14M16 5v14" stroke-width="4" />
+  {:else if name === 'flag'}
+    <!-- A flag on its staff: giving up. -->
+    <path d="M6 3v18" /><path d="M6 4h12l-3 4 3 4H6" />
+  {:else if name === 'yes'}
+    <path d="M4 13l5 5 11-12" stroke-width="3" />
+  {:else if name === 'no'}
+    <path d="M5 5l14 14M19 5L5 19" stroke-width="3" />
   {:else if name === 'hole'}
     <!-- The zombie hole inside its dotted no-post ring. -->
     <circle cx="12" cy="12" r="9.5" stroke-dasharray="0.5 3.5" /><circle cx="12" cy="12" r="4" fill="currentColor" />

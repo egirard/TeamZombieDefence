@@ -25,13 +25,19 @@
     /** Set during the battle: each kind of work on offer, what it costs, what is missing if it cannot be started, and whether the seat has chosen it and is about to tap the field. */
     works?: { kind: WorkKind; cost: number; blocked: WorkBlocked; armed: boolean }[] | null;
     onwork?: (seat: Seat, kind: WorkKind) => void;
+    /** Set while the battle runs: this seat may stop it for now. */
+    onpause?: ((seat: Seat) => void) | null;
+    /** Set while the battle is paused: this seat may let it run again, */
+    onresume?: ((seat: Seat) => void) | null;
+    /** or give it up, which takes two taps at the same seat: the flag (`ask`), then `yes`. `asking` while this seat has been asked and has not answered. */
+    onabandon?: { asking: boolean; ask: () => void; yes: () => void; no: () => void } | null;
     /** Set once the battle is over: this seat may clear the table for a new game. */
     onagain?: (() => void) | null;
     /** False once the battle is over: nobody sits down at a lost battle. */
     canjoin?: boolean;
     onjoin: (seat: Seat) => void;
   }
-  let { seat, state, onstart = null, purse = null, tally = null, wave = null, recruits = null, onrecruit, works = null, onwork, onagain = null, canjoin = true, onjoin }: Props = $props();
+  let { seat, state, onstart = null, purse = null, tally = null, wave = null, recruits = null, onrecruit, works = null, onwork, onpause = null, onresume = null, onabandon = null, onagain = null, canjoin = true, onjoin }: Props = $props();
 
   const taken = $derived(Boolean(state.uid));
   const rotation = $derived(rotationFor(seat.edge));
@@ -80,7 +86,7 @@
         </span>
       {/if}
       </div>
-      {#if recruits || works || onstart || onagain}
+      {#if recruits || works || onstart || onagain || onpause || onresume || onabandon}
       <div class="row">
       {#if recruits}
         {#each recruits as recruit (recruit.kind)}
@@ -124,6 +130,32 @@
         <button class="action" data-testid="seat-start-{seat.id}" aria-label="Start the battle" onclick={() => onstart(seat)}>
           <Icon name="play" />
         </button>
+      {/if}
+      {#if onpause}
+        <button class="action" data-testid="seat-pause-{seat.id}" aria-label="Pause the battle" onclick={() => onpause(seat)}>
+          <Icon name="pause" />
+        </button>
+      {/if}
+      {#if onresume && !onabandon?.asking}
+        <button class="action" data-testid="seat-resume-{seat.id}" aria-label="Carry on with the battle" onclick={() => onresume(seat)}>
+          <Icon name="play" />
+        </button>
+      {/if}
+      {#if onabandon}
+        {#if onabandon.asking}
+          <!-- Asked at this seat only: really give the battle up? -->
+          <span class="asking" data-testid="seat-abandon-asking-{seat.id}" role="img" aria-label="Give the battle up?"><Icon name="flag" /></span>
+          <button class="action grave" data-testid="seat-abandon-yes-{seat.id}" aria-label="Yes, give the battle up" onclick={onabandon.yes}>
+            <Icon name="yes" />
+          </button>
+          <button class="action" data-testid="seat-abandon-no-{seat.id}" aria-label="No, keep the battle" onclick={onabandon.no}>
+            <Icon name="no" />
+          </button>
+        {:else}
+          <button class="action" data-testid="seat-abandon-{seat.id}" aria-label="Give the battle up" onclick={onabandon.ask}>
+            <Icon name="flag" />
+          </button>
+        {/if}
       {/if}
       {#if onagain}
         <button class="action" data-testid="seat-again-{seat.id}" aria-label="Start a new game" onclick={onagain}>
@@ -212,6 +244,16 @@
   .recruit,
   .work {
     position: relative;
+  }
+  /* The question, and the answer that cannot be taken back. */
+  .asking {
+    display: flex;
+    align-items: center;
+    color: #e23b3b;
+    font-size: calc(var(--target) * 0.55);
+  }
+  .action.grave {
+    background: #e23b3b;
   }
   /* Chosen, and waiting for a tap on the field. */
   .work[data-armed='true'] {

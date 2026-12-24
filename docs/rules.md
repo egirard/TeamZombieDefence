@@ -10,7 +10,7 @@ An implementation-oriented summary of Team Zombie Defence. Sections marked **(pl
   - every command carries the `tick` it happened on;
   - `time/advanced { tick }` records that the clock reached a tick with nothing else happening (the table appends one every 5 seconds of play, so a reload loses at most that much).
 - To apply an event stamped `tick`, the reducer first runs the simulation forward to that tick, then applies the command. An event stamped earlier than the current tick is stale and is rejected.
-- The battle only runs while the table is open; closing the table pauses it.
+- The battle only runs while the table is open; closing the table pauses it. Players can also pause it themselves (see Pausing and abandoning).
 
 ## Seats and headquarters
 
@@ -108,6 +108,14 @@ An implementation-oriented summary of Team Zombie Defence. Sections marked **(pl
 - The team **loses** the moment any one headquarters reaches 0 health. The simulation stops.
 - The team **wins** the moment the last wave is out of the hole and no zombie is left on the field. The simulation stops.
 - After a loss or a win any seated player can start a new game from their seat; it is a fresh table (seats are taken again).
+
+## Pausing and abandoning
+
+- During the battle every taken seat has a **pause** control. Any seated player may pause; the pause is recorded at the tick it happened on.
+- While the battle is paused **nothing moves and no orders are taken**: the clock does not run, generals cannot be chosen or dragged, and the seats offer no recruits or works. A pause sign lies over the dimmed field. A player can still sit down.
+- Every taken seat, not only the one that paused, then offers two things: **carry on**, which lets the battle run again from the same tick, and a **flag**, to give the battle up.
+- Giving up must be **confirmed at the seat that asked**: tapping the flag puts a question at that seat alone (the flag, a yes and a no); the other seats are not asked and can still carry on. Yes abandons the battle; no withdraws the question, and so does carrying on from any seat.
+- An **abandoned** battle is over where it stands, neither won nor lost: the field goes grey and every seat offers a new game.
 
 ## Generals
 
@@ -210,4 +218,5 @@ Rules the original description left open. Each has the default this project took
 | RQ-19 | "Avoid places where zombies died": how near, for how long, and what if the place is in the way? | 50 units, for 600 ticks. A stalker goes round a death site that is in its way; it never crosses one, so a target inside the ring cannot be reached until the site is forgotten. Killing zombies at your own door therefore wards it against stalkers for a minute, which rewards defending close. Death sites are shown to the players from the first kill, whatever tier is on the field. |
 | RQ-20 | How many waves, now that there are seven tiers? | Seven: each wave brings one new tier, so the battle teaches them one at a time. The first four waves are as they were; waves 6 and 7 are larger and faster again (30 every 12 ticks, 34 every 10). |
 | RQ-21 | "Form ladders for others to climb walls": how many zombies make a ladder, where, and who climbs? | One zombie is one ladder, at the point of the wall nearest to where it noticed it. Any zombie climbs, in either direction, but only one that the wall is actually stopping; nobody is drawn to a ladder from afar. A wall still slows the horde, because the climbers must first find the ladder, and killing, netting or scaring off the one zombie closes the wall again, so a guarded wall keeps its worth. A wall with a ladder is not a way through for the sealed-works rule. |
+| RQ-22 | Who may pause, carry on or abandon, and must the others agree? | Any seated player, alone. It is a co-operative game played at one table: whoever needs the battle stopped can say so out loud as well. Abandoning is behind two steps (pause, then the flag) and a confirmation at the same seat, so a stray touch cannot end a battle. An abandoned battle counts as neither a win nor a loss. |
 | RQ-14 | How is a general caught, and for how long are they out? | A shambler that holds a general for 12 ticks carries them off; the general is out for 100 ticks (10 seconds) beside their HQ. While out they cannot be ordered and the seat cannot recruit. |

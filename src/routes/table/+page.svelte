@@ -62,6 +62,32 @@
     await game?.append(type, view.phase === 'playing' ? { ...payload, tick: view.tick } : payload);
   }
 
+  /** The battle is running: units move and seats give orders. */
+  const live = $derived(view.phase === 'playing' && !view.paused);
+
+  const pause = (seat: Seat) => {
+    // What a seat had chosen and not yet placed is put down: nothing is placed while the battle is stopped.
+    staged = [];
+    aims = {};
+    command('game/paused', { seat: seat.id });
+  };
+  // Giving the battle up is asked again at the seat that tapped the flag, and only there. The
+  // question is staging; it is dropped when the battle runs again.
+  let asking = $state<SeatId[]>([]);
+  const resume = (seat: Seat) => {
+    asking = [];
+    command('game/resumed', { seat: seat.id });
+  };
+  const abandoning = (seat: Seat) => ({
+    asking: asking.includes(seat.id),
+    ask: () => (asking = [...asking, seat.id]),
+    no: () => (asking = asking.filter((s) => s !== seat.id)),
+    yes: () => {
+      asking = [];
+      command('game/abandoned', { seat: seat.id });
+    }
+  });
+
   const join = (seat: Seat) => command('seat/taken', { seat: seat.id, uid: `table:${seat.id}` });
   const start = (seat: Seat) => game?.append('game/started', { seat: seat.id, tick: 0 });
 
@@ -85,7 +111,7 @@
   function tapField(e: MouseEvent) {
     const last = staged.at(-1);
     const matrix = board?.getScreenCTM();
-    if (!last || !matrix || view.phase !== 'playing') return;
+    if (!last || !matrix || !live) return;
     const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(matrix.inverse());
     const to = { x: Math.round(p.x), y: Math.round(p.y) };
     if (last.what === 'order') {
@@ -113,7 +139,7 @@
   function dragGeneral(seat: SeatId, at: { x: number; y: number } | null, done: boolean) {
     const general = view.generals.find((g) => g.seat === seat);
     const matrix = board?.getScreenCTM();
-    const aim = at && general && matrix && view.phase === 'playing' && general.outUntil === 0 ? dragAim(general, new DOMPoint(at.x, at.y).matrixTransform(matrix.inverse())) : null;
+    const aim = at && general && matrix && live && general.outUntil === 0 ? dragAim(general, new DOMPoint(at.x, at.y).matrixTransform(matrix.inverse())) : null;
     // An aim that is on the general still is no drag; one beyond the field is brought back inside it, as the order would be.
     const { [seat]: _, ...others } = aims;
     aims = aim && !done ? { ...others, [seat]: insideField(aim) } : others;
@@ -168,6 +194,7 @@
       ? null
       : setInterval(() => {
           if (gameState.phase !== 'playing') return;
+          if (gameState.paused) return clock.hold(gameState.tick);
           liveTick = clock.read(performance.now(), gameState.tick);
           if (liveTick - gameState.tick >= HEARTBEAT_TICKS) opened?.append('time/advanced', { tick: liveTick });
         }, 25);
@@ -261,8 +288,20 @@
           <circle cx={aim.x} cy={aim.y} r="14" />
         </g>
       {/if}
-      <General {general} ondrag={(at, done) => dragGeneral(general.seat, at, done)} passthrough={staged.length > 0 && staged.at(-1)?.what !== 'order'} chosen={isStaged(general.seat, 'order')} onchoose={view.phase === 'playing' && general.outUntil === 0 ? () => stage(general.seat, 'order') : null} />
+      <General {general} ondrag={(at, done) => dragGeneral(general.seat, at, done)} passthrough={staged.length > 0 && staged.at(-1)?.what !== 'order'} chosen={isStaged(general.seat, 'order')} onchoose={live && general.outUntil === 0 ? () => stage(general.seat, 'order') : null} />
     {/each}
+    {#if view.phase === 'playing' && view.paused}
+      <!-- The battle is stopped: the field is dimmed under a pause sign, which reads the same from every side. -->
+      <g class="paused" data-testid="paused" role="img" aria-label="The battle is paused">
+        <rect width={WORLD.width} height={WORLD.height} />
+        <circle cx={HOLE.x} cy={HOLE.y} r="92" />
+        <path d="M{HOLE.x - 28} {HOLE.y - 44}v88M{HOLE.x + 28} {HOLE.y - 44}v88" />
+      </g>
+    {/if}
+    {#if view.phase === 'abandoned'}
+      <!-- Given up: the field goes grey and still. -->
+      <rect class="abandoned" data-testid="abandoned" width={WORLD.width} height={WORLD.height} role="img" aria-label="The battle was abandoned" />
+    {/if}
     {#if view.phase === 'won'}
       <!-- Day breaks on a battle won: a golden frame around the field, which stays in full view. -->
       <rect class="victory" data-testid="victory" x="12" y="12" width={WORLD.width - 24} height={WORLD.height - 24} rx="40" role="img" aria-label="The battle is won" />
@@ -283,12 +322,15 @@
       purse={view.purses[seat.id] ?? null}
       tally={view.phase !== 'lobby' && seat.id in view.purses ? view.defeated : null}
       wave={view.phase !== 'lobby' && seat.id in view.purses ? { now: view.wave, of: view.waves } : null}
-      recruits={view.phase === 'playing' && seat.id in view.purses ? DEFENDER_KINDS.map((kind) => ({ kind, cost: COST[kind], blocked: recruitBlocked(view, seat.id, kind) })) : null}
+      recruits={live && seat.id in view.purses ? DEFENDER_KINDS.map((kind) => ({ kind, cost: COST[kind], blocked: recruitBlocked(view, seat.id, kind) })) : null}
       onrecruit={recruit}
-      works={view.phase === 'playing' && seat.id in view.purses ? WORK_KINDS.map((kind) => ({ kind, cost: WORK[kind].cost, blocked: workBlocked(view, seat.id, kind), armed: isStaged(seat.id, kind) })) : null}
+      works={live && seat.id in view.purses ? WORK_KINDS.map((kind) => ({ kind, cost: WORK[kind].cost, blocked: workBlocked(view, seat.id, kind), armed: isStaged(seat.id, kind) })) : null}
       onwork={(s, kind) => stage(s.id, kind)}
       onstart={view.phase === 'lobby' ? start : null}
-      onagain={view.phase === 'lost' || view.phase === 'won' ? again : null}
+      onpause={live && seat.id in view.purses ? pause : null}
+      onresume={view.phase === 'playing' && view.paused && seat.id in view.purses ? resume : null}
+      onabandon={view.phase === 'playing' && view.paused && seat.id in view.purses ? abandoning(seat) : null}
+      onagain={view.phase === 'lost' || view.phase === 'won' || view.phase === 'abandoned' ? again : null}
       canjoin={view.phase === 'lobby' || view.phase === 'playing'}
       onjoin={join}
     />
@@ -362,6 +404,28 @@
     fill-opacity: 0.08;
     stroke: #f5d76e;
     stroke-width: 14;
+    pointer-events: none;
+  }
+  .paused {
+    pointer-events: none;
+  }
+  .paused rect {
+    fill: #000;
+    opacity: 0.45;
+  }
+  .paused circle {
+    fill: #141d1a;
+    stroke: #e8d8b0;
+    stroke-width: 8;
+  }
+  .paused path {
+    stroke: #e8d8b0;
+    stroke-width: 26;
+    stroke-linecap: round;
+  }
+  .abandoned {
+    fill: #5b6660;
+    opacity: 0.6;
     pointer-events: none;
   }
   .defeat {

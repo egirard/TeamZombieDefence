@@ -31,8 +31,9 @@ See [commit-contract.md](commit-contract.md).
 | `general/ordered` | `seat`, `x`, `y`, `tick` | 5 |
 | `defender/recruited` | `seat`, `kind` (`swordsman`, from 12 `archer`, from 18 `netter`, from 19 `flamer`), `tick` | 6 |
 | `work/started` | `seat`, `kind` (`ditch`, from 16 `wall`), `x`, `y`, `tick` | 15 |
+| `game/paused`, `game/resumed`, `game/abandoned` | `seat`, `tick` | 26 |
 
-Derived by replay, never stored: every zombie (position, heading, mood, health), every death site, every HQ's health, every general's and defender's position and every defender's health, purses, the tally of zombies defeated, the phase (`lobby`, `playing`, `lost`).
+Derived by replay, never stored: every zombie (position, heading, mood, health), every death site, every HQ's health, every general's and defender's position and every defender's health, purses, the tally of zombies defeated, the phase (`lobby`, `playing`, `lost`, `won`, `abandoned`), whether the battle is paused.
 
 ## Scenario map
 
@@ -62,8 +63,8 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 023-breakers-break-walls
 024-ladder-zombies
 025-drag-the-general
-— planned —
 026-pause-and-abandon
+— planned —
 027-reload-mid-battle
 028-six-seats
 029-responsive-table
@@ -250,7 +251,10 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 
 ### 26. Pause and abandon
 
-- A pause control at every seat; abandoning a battle asks for confirmation at that seat.
+- A pause control at every taken seat. Paused, the simulation does not move, orders are refused, a pause sign lies over the field, and every seat offers carry on and a flag. The flag asks that seat alone to confirm (yes or no); yes abandons the battle, which is then over with no winner and offers a new game.
+- Introduces: `game/paused`, `game/resumed`, `game/abandoned`; `paused` in state and the `abandoned` phase; `advanceTo` standing still while paused; `BattleClock.hold`; the question at a seat as staging; the pause sign and the grey field.
+- Scenario 026: two seats; one pauses (the clock is asked for 50 ticks and nothing moves), the other carries on; a pause again, the flag, the question at one seat only, no, the flag again, yes, abandoned, a new game. Every baseline of a battle in progress changes: the rail has the pause control.
+- Unit tests: pausing at a tick, standing still, who may pause, orders refused, sitting down while paused, resuming by another seat, the same battle as one never stopped, abandoning and its finality, the clock held across a short pause.
 
 ### 27. Reload in the middle of a battle
 
