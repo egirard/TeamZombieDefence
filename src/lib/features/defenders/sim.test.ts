@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { advanceTo } from '$lib/game/sim';
 import type { DefenderState, GameState, ZombieState } from '$lib/game/state';
 import { battle, resetSequence } from '$lib/game/test-fixtures';
-import { archerTarget, guardTarget, netTarget, quarryOf } from './sim';
-import { NETTER } from './rules';
+import { archerTarget, guardTarget, inFlame, netTarget, quarryOf } from './sim';
+import { FLAMER, NETTER } from './rules';
 
 beforeEach(resetSequence);
 
@@ -197,5 +197,58 @@ describe('a net-thrower', () => {
     const s = advanceTo({ ...field([at], []), generals: [] }, 39);
     expect(s.hqs[0].health).toBe(20);
     expect(advanceTo(s, 70).hqs[0].health).toBe(19);
+  });
+});
+
+describe('a flamethrower', () => {
+  const flamer = (x: number, y: number, extra: Partial<DefenderState> = {}): DefenderState => swordsman(x, y, { kind: 'flamer', ...extra });
+  // Netted for the whole test, so that they stand in the flame and do not run.
+  const pinned = (id: string, x: number, y: number, extra: Partial<ZombieState> = {}) => zombie(id, x, y, { heldUntil: 9999, ...extra });
+
+  it('costs 12, reaches 110 units, and burns every 8 ticks in a cone 30 degrees either side', () => {
+    expect(FLAMER).toMatchObject({ cost: 12, range: 110, burnEvery: 8, spread: 0.866 });
+  });
+  it('has in his flame the zombies within 110 units and within 30 degrees of the line to his mark', () => {
+    const d = flamer(300, 300);
+    const mark = { x: 380, y: 300 };
+    const all = [
+      zombie('mark', 380, 300),
+      // 100 units out: 29 degrees off the line, then 31.
+      zombie('inside', 300 + 87.5, 300 + 48.5),
+      zombie('outside', 300 + 85.7, 300 - 51.5),
+      zombie('behind', 250, 300),
+      zombie('beyond', 411, 300),
+      zombie('on-post', 300, 300)
+    ];
+    expect(inFlame(d, mark, all).map((z) => z.id)).toEqual(['mark', 'inside', 'on-post']);
+  });
+  it('turns to the nearest zombie in range and keeps to it', () => {
+    expect(archerTarget(flamer(300, 300), [zombie('far', 411, 300), zombie('a', 300, 400), zombie('b', 350, 300)], FLAMER.range)?.id).toBe('b');
+    expect(archerTarget(flamer(300, 300, { quarry: 'a' }), [zombie('a', 300, 400), zombie('b', 350, 300)], FLAMER.range)?.id).toBe('a');
+  });
+  it('burns everything in the cone 8 ticks after turning to his mark and again 8 later, and never leaves his post', () => {
+    // The mark and one beside it in the cone have 3 health; one behind him is not touched.
+    const zs = [pinned('mark', 980, 300, { health: 3 }), pinned('beside', 990, 320, { health: 3 }), pinned('behind', 840, 300, { health: 3 })];
+    let s = advanceTo(field(zs, [flamer(900, 300)]), 1);
+    expect(s.defenders[0]).toMatchObject({ quarry: 'behind', strikesAt: 9 });
+    // He turned to the nearest: the one behind. Start again with it out of range.
+    zs[2] = pinned('behind', 780, 300, { health: 3 });
+    s = advanceTo(field(zs, [flamer(900, 300)]), 8);
+    expect(s.zombies.map((z) => z.health)).toEqual([3, 3, 3]);
+    s = advanceTo(s, 9);
+    expect(s.zombies.map((z) => z.health)).toEqual([2, 2, 3]);
+    expect(s.defenders[0]).toMatchObject({ quarry: 'mark', strikesAt: 17, x: 900, y: 300 });
+    s = advanceTo(s, 25);
+    expect(s.zombies.map((z) => z.id)).toEqual(['behind']);
+    expect(s.defeated).toBe(2);
+    expect(s.purses['bottom-1']).toBe(14);
+    expect(advanceTo(s, 26).defenders[0]).toMatchObject({ quarry: null, strikesAt: 0 });
+  });
+  it('catches a shambler that walks into his range before it has run out again', () => {
+    // It notices him at 90 units and turns to run; by then it is 20 units inside his flame.
+    const walker = zombie('z', 1012, 300, { dx: -1, dy: 0 });
+    const s = advanceTo(field([walker], [flamer(900, 300)]), 40);
+    expect(s.zombies).toEqual([]);
+    expect(s.defeated).toBe(1);
   });
 });

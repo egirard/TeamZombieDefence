@@ -36,8 +36,19 @@ export const NETTER = {
   holdFor: 60
 } as const;
 
-export const DEFENDER_KINDS: readonly DefenderKind[] = ['swordsman', 'archer', 'netter'];
-export const COST: Record<DefenderKind, number> = { swordsman: SWORDSMAN.cost, archer: ARCHER.cost, netter: NETTER.cost };
+export const FLAMER = {
+  cost: 12,
+  radius: 16,
+  /** His flame reaches this far from his post, and he never leaves it. */
+  range: 110,
+  /** One point of damage to every zombie in the flame every this many ticks. */
+  burnEvery: 8,
+  /** The flame is a cone 30 degrees either side of the zombie he has turned to: the cosine of that angle. */
+  spread: 0.866
+} as const;
+
+export const DEFENDER_KINDS: readonly DefenderKind[] = ['swordsman', 'archer', 'netter', 'flamer'];
+export const COST: Record<DefenderKind, number> = { swordsman: SWORDSMAN.cost, archer: ARCHER.cost, netter: NETTER.cost, flamer: FLAMER.cost };
 export const isDefenderKind = (kind: unknown): kind is DefenderKind => DEFENDER_KINDS.includes(kind as DefenderKind);
 
 /** Nobody can be posted this close to the hole. */

@@ -105,9 +105,12 @@ An implementation-oriented summary of Team Zombie Defence. Sections marked **(pl
 - A netted zombie **neither moves nor attacks for 60 ticks**, and is not hurt. Whatever it was doing is broken off: freed, it must walk up to its target and wind up its blow again.
 - Zombies run from a net-thrower they notice as from any defender.
 
-### Flamethrowers **(planned)**
+### Flamethrowers
 
-- **Flamethrowers** burn everything in a short cone.
+- Cost **12 coins**: more than a purse starts with.
+- A flamethrower never leaves his post. He turns to the nearest zombie within **110 units** of it and keeps to that one while it stays in reach. **Every 8 ticks**, the first 8 ticks after turning, he burns **every zombie in his cone for 1 damage**: those within 110 units of his post and no more than **30 degrees** either side of the line to the zombie he has turned to.
+- The flame burns zombies only (RQ-18).
+- Zombies run from a flamethrower they notice as from any defender. A shambler notices him 20 units inside his reach and is usually dead before it is out again; a runner notices him from outside it and keeps away.
 
 ## Works
 
@@ -160,4 +163,5 @@ Rules the original description left open. Each has the default this project took
 | RQ-15 | Where does a ditch or wall run, and must the general stay to build it? | From the general towards a tapped point, up to a greatest length, because the general "starts" it and the controls are at the seat. The general is free to leave at once; the work builds itself at a fixed rate and has no effect until finished. |
 | RQ-16 | Do walls stop the players' own troops? | No: generals and defenders pass through and arrows fly over, so a wall never traps its builder and the rule needed is only about zombies. |
 | RQ-17 | "Walls and ditches ... on completion disappear if they would fully block the zombies' path": can a ditch block? And is the path checked again later? | A ditch never blocks, so only walls crumble. The check is made once, when a wall is finished; a headquarters raised later by a player joining behind standing walls is not checked. |
+| RQ-18 | "Flamethrowers burn everything in a short cone": the players' own troops and works too? | No: every zombie in the cone, and nothing else. Generals and defenders walk through the flame unharmed, so a flamethrower can be posted beside others without a rule about who stands where. |
 | RQ-14 | How is a general caught, and for how long are they out? | A shambler that holds a general for 12 ticks carries them off; the general is out for 100 ticks (10 seconds) beside their HQ. While out they cannot be ordered and the seat cannot recruit. |

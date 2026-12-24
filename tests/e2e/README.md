@@ -22,3 +22,4 @@ Each directory is one numbered scenario: a spec, committed baseline screenshots,
 | 016 | [Walls](016-walls/README.md) | A wall is raised gradually for 8 coins; a zombie making for the headquarters cannot cross it, follows it to its end and comes round |
 | 017 | [Sealed works crumble](017-sealed-works-crumble/README.md) | Three players wall in the hole; the wall that would close the ring crumbles on the tick it is finished and its rubble is cleared 10 seconds later |
 | 018 | [Net-throwers](018-net-throwers/README.md) | A net-thrower posted for 6 coins nets a zombie in range; it stands where it was caught for 60 ticks, then walks again while the next is held |
+| 019 | [Flamethrowers](019-flamethrowers/README.md) | A flamethrower costs 12 coins, more than a fresh purse; once posted he burns a wounded zombie, then two zombies in his cone with one burst |

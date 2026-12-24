@@ -31,3 +31,9 @@ please start the next phases, and continue until the plan is complete
 ## 5
 
 continue
+
+`OUTCOME: Slices 014-018 committed locally (not pushed): runners and ?from=n, ditches (rail now in two rows), walls, sealed walls crumble, net-throwers; 201 unit tests and 18 scenarios pass. Stopped at low context with slices 019-029 still to do.`
+
+## 6
+
+Continue

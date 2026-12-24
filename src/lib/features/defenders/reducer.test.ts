@@ -79,3 +79,11 @@ describe('recruiting a net-thrower', () => {
     expect(s.purses['bottom-1']).toBe(4);
   });
 });
+
+describe('recruiting a flamethrower', () => {
+  it('costs 12 coins, more than a fresh purse holds', () => {
+    const s = reduce([...started(), recruit(0, 'bottom-1', 'flamer')]);
+    expect(s.defenders).toEqual([]);
+    expect(s.diagnostics.map((d) => d.reason)).toEqual(['not enough coins']);
+  });
+});

@@ -26,7 +26,7 @@ export interface GeneralState {
   outUntil: number;
 }
 
-export type DefenderKind = 'swordsman' | 'archer' | 'netter';
+export type DefenderKind = 'swordsman' | 'archer' | 'netter' | 'flamer';
 
 export interface DefenderState {
   id: string;
@@ -40,7 +40,7 @@ export interface DefenderState {
   y: number;
   /** While it has a zombie in reach (an archer: in range): the tick of its next blow or shot. */
   strikesAt: number;
-  /** The zombie it is after (an archer: aiming at), if any. */
+  /** The zombie it is after (an archer: aiming at; a flamethrower: turned towards), if any. */
   quarry: string | null;
 }
 

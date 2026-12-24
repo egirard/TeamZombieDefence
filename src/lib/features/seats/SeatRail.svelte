@@ -88,11 +88,11 @@
             class="action recruit"
             data-testid="seat-recruit-{recruit.kind}-{seat.id}"
             data-blocked={recruit.blocked ?? ''}
-            aria-label={`Recruit ${{ swordsman: 'a swordsman', archer: 'an archer', netter: 'a net-thrower' }[recruit.kind]} for ${recruit.cost} coins`}
+            aria-label={`Recruit ${{ swordsman: 'a swordsman', archer: 'an archer', netter: 'a net-thrower', flamer: 'a flamethrower' }[recruit.kind]} for ${recruit.cost} coins`}
             aria-disabled={recruit.blocked !== null}
             onclick={() => recruit.blocked === null && onrecruit?.(seat, recruit.kind)}
           >
-            <Icon name={({ swordsman: 'sword', archer: 'bow', netter: 'net' } as const)[recruit.kind]} />
+            <Icon name={({ swordsman: 'sword', archer: 'bow', netter: 'net', flamer: 'flame' } as const)[recruit.kind]} />
             <span class="cost">{recruit.cost}</span>
           </button>
         {/each}

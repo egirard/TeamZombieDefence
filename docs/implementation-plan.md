@@ -29,7 +29,7 @@ See [commit-contract.md](commit-contract.md).
 | `game/started` | `tick` (0) | 3 |
 | `time/advanced` | `tick` | 3 |
 | `general/ordered` | `seat`, `x`, `y`, `tick` | 5 |
-| `defender/recruited` | `seat`, `kind` (`swordsman`, from 12 `archer`, from 18 `netter`), `tick` | 6 |
+| `defender/recruited` | `seat`, `kind` (`swordsman`, from 12 `archer`, from 18 `netter`, from 19 `flamer`), `tick` | 6 |
 | `work/started` | `seat`, `kind` (`ditch`, from 16 `wall`), `x`, `y`, `tick` | 15 |
 
 Derived by replay, never stored: every zombie (position, heading, mood, health), every HQ's health, every general's and defender's position, purses, the tally of zombies defeated, the phase (`lobby`, `playing`, `lost`).
@@ -50,13 +50,13 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 011-zombies-hunt-the-general
 012-archers
 013-waves-and-victory
-— planned —
 014-runners
 015-ditches
 016-walls
 017-sealed-works-crumble
 018-net-throwers
 019-flamethrowers
+— planned —
 020-stalkers-avoid-death-sites
 021-brutes-attack-defenders
 022-diggers-fill-ditches
@@ -201,7 +201,10 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 
 ### 19. Flamethrowers
 
-- Burn everything in a short cone; expensive.
+- The fourth defender, for 12 coins (a purse starts with 10): from his post he turns to the nearest zombie within 110 units and every 8 ticks burns every zombie in a cone 30 degrees either side of it. The cone is drawn while he has a zombie to burn.
+- Introduces: `kind: 'flamer'`, `inFlame` (a dot product against the cosine of the angle, so no trigonometry), the flamethrower's control and drawing.
+- Scenario 019: the general earns the twelfth coin, a flamethrower is posted, a wounded zombie burns, then two in the cone are burned by one burst. Every battle baseline changes: the rail has the flamethrower's control.
+- Unit tests: his numbers, who is in the cone (inside and outside the angle, behind, beyond, on the post), turning to the nearest, the burst and its cadence, a shambler caught before it runs out, cost.
 
 ### 20. Stalkers avoid death sites
 
