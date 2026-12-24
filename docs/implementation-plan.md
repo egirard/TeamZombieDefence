@@ -46,8 +46,8 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 008-equal-distances
 009-general-strikes
 010-bounty-for-every-seat
-— planned —
 011-zombies-hunt-the-general
+— planned —
 012-archers
 013-waves-and-victory
 014-runners
@@ -144,7 +144,10 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 
 ### 11. Zombies hunt the general
 
-- A general inside a zombie's notice range is a target; a caught general is carried back to the HQ and is out for a while.
+- A shambler that notices a general within 90 units goes for them. One alone is cut down in time; one that holds on for 12 ticks carries the general back to their HQ, out of action for 100 ticks: faded, deaf to orders, unable to post anyone.
+- Introduces: `outUntil` on generals, `noticedGeneral`, the `out` reason on the recruit control. Generals' constants move to `generals/rules.ts`.
+- Scenario 011: the general stands on the hole, is surrounded, caught and carried home, and is back in action 10 seconds later. Scenarios 004, 006, 009 and 010 change because zombies now come for generals.
+- Unit tests: notice range, approach, one zombie cut down in time, two catch the general, orders and recruiting refused while out, nearer of HQ and general.
 
 ### 12. Archers
 

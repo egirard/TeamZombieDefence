@@ -22,6 +22,8 @@ export interface GeneralState {
   ty: number;
   /** While a zombie is within the general's reach: the tick of the next blow. Otherwise 0. */
   strikesAt: number;
+  /** After being caught: the tick the general is back in action. Otherwise 0. */
+  outUntil: number;
 }
 
 export interface DefenderState {

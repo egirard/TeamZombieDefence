@@ -1,6 +1,8 @@
 import { HOLE, WORLD } from '$features/map/world';
 import { draw } from '$lib/game/random';
-import type { DefenderState, GameState, HqState, ZombieState } from '$lib/game/state';
+import type { DefenderState, GameState, GeneralState, HqState, ZombieState } from '$lib/game/state';
+import { GENERAL, generalStart } from '$features/generals/rules';
+import { parseSeatId } from '$lib/tabletop/seats';
 import { HQ_RADIUS } from '$features/hq/placement';
 
 /** Tier 1. Slow, aimless. */
@@ -13,6 +15,8 @@ export const SHAMBLER = {
   notice: 90,
   /** One point of damage every this many ticks while attacking. */
   strikeEvery: 20,
+  /** A shambler that has had a general in its grasp for this many ticks carries them off. */
+  grabAfter: 12,
   health: 2,
   /** Coins paid to every purse when one is defeated. */
   bounty: 2
@@ -70,6 +74,21 @@ export function noticedHq(z: { x: number; y: number }, hqs: readonly HqState[]):
   return best;
 }
 
+/** The nearest general in action within notice range, if any. A shambler goes for them as it does for a headquarters. */
+export function noticedGeneral(z: { x: number; y: number }, generals: readonly GeneralState[]): GeneralState | null {
+  let best: GeneralState | null = null;
+  let bestDistance = Infinity;
+  for (const g of generals) {
+    if (g.outUntil > 0) continue;
+    const d = Math.hypot(g.x - z.x, g.y - z.y);
+    if (d <= SHAMBLER.notice && d < bestDistance) {
+      best = g;
+      bestDistance = d;
+    }
+  }
+  return best;
+}
+
 /** The nearest defender within notice range, if any. A shambler runs from it. */
 export function noticedThreat(z: { x: number; y: number }, defenders: readonly DefenderState[]): DefenderState | null {
   let best: DefenderState | null = null;
@@ -102,6 +121,7 @@ export function stepZombies(state: GameState): GameState {
   let wander = state.rng.wander;
   const zombies: ZombieState[] = [];
   const damage = new Map<string, number>();
+  const caught = new Set<string>();
 
   for (let z of state.zombies) {
     const threat = noticedThreat(z, state.defenders);
@@ -119,19 +139,25 @@ export function stepZombies(state: GameState): GameState {
       continue;
     }
 
-    const target = noticedHq(z, state.hqs);
+    const hq = noticedHq(z, state.hqs);
+    const general = noticedGeneral(z, state.generals);
+    // Of a headquarters and a general in sight, it goes for whichever is nearer (the headquarters measured to its walls).
+    const prey = general && (!hq || Math.hypot(general.x - z.x, general.y - z.y) < Math.hypot(hq.x - z.x, hq.y - z.y) - HQ_RADIUS) ? general : null;
+    const target = prey ?? hq;
     if (target) {
-      // A target in sight: walk up to its walls, then hit it.
-      const reach = HQ_RADIUS + SHAMBLER.radius;
+      // A target in sight: walk up to it, then hit it. A general is grabbed sooner than a wall is dented.
+      const reach = prey ? GENERAL.reach : HQ_RADIUS + SHAMBLER.radius;
+      const wait = prey ? SHAMBLER.grabAfter : SHAMBLER.strikeEvery;
       const d = Math.hypot(target.x - z.x, target.y - z.y);
-      if (d > reach) {
+      if (d > reach + 1e-9) {
         const step = Math.min(SHAMBLER.speed, d - reach);
         zombies.push({ ...z, x: z.x + ((target.x - z.x) / d) * step, y: z.y + ((target.y - z.y) / d) * step, mood: 'approach', strikesAt: 0 });
       } else if (z.mood !== 'attack') {
-        zombies.push({ ...z, mood: 'attack', strikesAt: state.tick + SHAMBLER.strikeEvery });
+        zombies.push({ ...z, mood: 'attack', strikesAt: state.tick + wait });
       } else if (state.tick >= z.strikesAt) {
-        damage.set(target.seat, (damage.get(target.seat) ?? 0) + 1);
-        zombies.push({ ...z, strikesAt: state.tick + SHAMBLER.strikeEvery });
+        if (prey) caught.add(prey.seat);
+        else damage.set(target.seat, (damage.get(target.seat) ?? 0) + 1);
+        zombies.push({ ...z, strikesAt: state.tick + wait });
       } else {
         zombies.push(z);
       }
@@ -165,5 +191,14 @@ export function stepZombies(state: GameState): GameState {
   // The team stands or falls together: one headquarters lost is the battle lost.
   const phase = hqs.some((h) => h.health <= 0) ? 'lost' : state.phase;
 
-  return { ...state, phase, hqs, zombies, emerged, nextEmergence, rng: { ...state.rng, wander } };
+  // A general who is caught is carried back to their headquarters and is out of action for a while.
+  const generals = caught.size
+    ? state.generals.map((g) => {
+        if (!caught.has(g.seat)) return g;
+        const home = generalStart(parseSeatId(g.seat)!.edge, state.hqs.find((h) => h.seat === g.seat)!);
+        return { ...g, x: home.x, y: home.y, tx: home.x, ty: home.y, strikesAt: 0, outUntil: state.tick + GENERAL.outFor };
+      })
+    : state.generals;
+
+  return { ...state, phase, hqs, generals, zombies, emerged, nextEmergence, rng: { ...state.rng, wander } };
 }

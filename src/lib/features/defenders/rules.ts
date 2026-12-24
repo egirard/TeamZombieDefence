@@ -21,12 +21,13 @@ export const NO_POST_RADIUS = 200;
 
 export const tooNearHole = (p: Point) => Math.hypot(p.x - HOLE.x, p.y - HOLE.y) < NO_POST_RADIUS;
 
-/** Why a seat cannot recruit a swordsman right now: not enough coins, or its general stands too near the hole. Null when it can. */
-export type Blocked = 'coins' | 'hole' | null;
+/** Why a seat cannot recruit a swordsman right now: not enough coins, its general is out of action, or its general stands too near the hole. Null when it can. */
+export type Blocked = 'coins' | 'out' | 'hole' | null;
 
 export function recruitBlocked(state: GameState, seat: string): Blocked {
   if ((state.purses[seat] ?? 0) < SWORDSMAN.cost) return 'coins';
   const general = state.generals.find((g) => g.seat === seat);
+  if (general && general.outUntil > 0) return 'out';
   if (general && tooNearHole(general)) return 'hole';
   return null;
 }

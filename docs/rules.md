@@ -35,7 +35,7 @@ An implementation-oriented summary of Team Zombie Defence. Sections marked **(pl
 - **Wander:** a shambler picks a random direction and walks it for 40 to 120 ticks, then picks another. One that reaches the edge of the field turns to a new direction.
 - **Notice range 90 units**, measured to a headquarters' walls (its centre is 45 further). A shambler acts only on what is inside that range:
   - a **threat** (a defender within 90 units): it walks directly away from the nearest one, and goes back to wandering once none is in range;
-  - otherwise a **target** (a headquarters): it walks to the nearest one and, on reaching it, attacks for **1 damage every 20 ticks**;
+  - otherwise a **target**: a headquarters, or a general in action within 90 units. It goes for whichever is nearer (a headquarters measured to its walls). At a headquarters it attacks for **1 damage every 20 ticks**; a general it has had within 25 units for **12 ticks** it carries off (see Generals);
   - otherwise it wanders.
 
 ### Higher tiers **(planned)**
@@ -55,8 +55,8 @@ An implementation-oriented summary of Team Zombie Defence. Sections marked **(pl
 
 - Each seated player has a **general**, who starts beside their HQ.
 - During the battle a player orders their general to a point on the field; the general walks there in a straight line at 3 units per tick.
-- A general **fights like a swordsman**: a zombie within 25 units is struck for **1 damage every 5 ticks**, the first blow 5 ticks after a zombie comes into reach, whether the general is standing or walking. The kill pays the bounty like any other. A general does not chase: the player sends them where the zombies are (RQ-13).
-- **(planned)** Zombies treat a general as a target; a general who is caught is carried back to the HQ and is out of action for a while.
+- A general **fights like a swordsman**: a zombie within 25 units is struck for **1 damage every 5 ticks**, the first blow 5 ticks after a zombie comes into reach, whether the general is standing or walking. The kill pays the bounty like any other. A general does not chase: the player sends them where the zombies are (RQ-13), and the zombies that notice them come closer by themselves.
+- Zombies treat a general as a target. A general who is **caught** is carried back to the spot beside their HQ and is **out of action for 100 ticks**: faded, deaf to orders, unable to recruit, and ignored by zombies. A general needs 10 ticks to cut a shambler down and a shambler 12 to take hold, so one alone never succeeds; two arriving together do.
 
 ## Budget
 
@@ -99,7 +99,8 @@ Rules the original description left open. Each has the default this project took
 | RQ-7 | Where does a recruited defender appear? | Where the recruiting player's general is standing, since the general "initiates" and the controls are at the HQ. |
 | RQ-8 | Can a player join a battle in progress? | Yes. Their HQ rises when they sit down. Leaving a seat is not offered. |
 | RQ-9 | Does the battle run while the table is closed? | No. It resumes from the last recorded tick. |
-| RQ-10 | Can zombies hurt tier-1-era defenders or the general? | Not yet. Shamblers avoid defenders and ignore generals, even one who is cutting them down; both change with later slices. |
+| RQ-10 | Can zombies hurt tier-1-era defenders or the general? | Defenders: not yet; shamblers avoid them. Generals: caught and put out of action for a while (RQ-14), never killed. |
 | RQ-11 | Can defenders be posted on top of the hole? | No: nothing within 200 units of it, or two swordsmen would end the game. |
 | RQ-12 | What do the long edges mean for fairness? | Nothing any more: all four HQs are 650 units from the hole, the long-edge seats being part-way along their edges. This holds however many seats are taken, so nobody moves when another player sits down. The bottom HQ is nearer the left one (309 units) than the right, and the top nearer the right. Six seats will need their own arrangement. |
-| RQ-13 | "The general should be able to attack zombies, like a swordsman": does the general also run after them as a swordsman does? | No. The general has a swordsman's reach and blows but goes only where the player sends them, so an order is never overridden and the player always knows where a recruit will be posted. Shamblers do not run from a general, so walking into them works. |
+| RQ-13 | "The general should be able to attack zombies, like a swordsman": does the general also run after them as a swordsman does? | No. The general has a swordsman's reach and blows but goes only where the player sends them, so an order is never overridden and the player always knows where a recruit will be posted. Shamblers do not run from a general; they come for them. |
+| RQ-14 | How is a general caught, and for how long are they out? | A shambler that holds a general for 12 ticks carries them off; the general is out for 100 ticks (10 seconds) beside their HQ. While out they cannot be ordered and the seat cannot recruit. |

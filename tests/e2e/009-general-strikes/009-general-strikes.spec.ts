@@ -7,7 +7,7 @@ test.describe('009 - General strikes', () => {
     const steps = new TestStepHelper(page, testInfo);
     steps.setMetadata(
       'General strikes',
-      'A general fights like a swordsman: any zombie within 25 units is struck for 1 damage every 5 ticks, the first blow 5 ticks after it comes into reach. A general does not chase; the player sends them where the zombies are. Shamblers do not notice a general, so they walk right into one. The kill pays the bounty and counts on the tally like any other.'
+      'A general fights like a swordsman: any zombie within 25 units is struck for 1 damage every 5 ticks, the first blow 5 ticks after it comes into reach. A general does not chase; the player sends them where the zombies are, and a shambler that notices a general comes for them. One alone is cut down before it can take hold. The kill pays the bounty and counts on the tally like any other.'
     );
 
     const general = page.getByTestId('general-bottom-1');
@@ -35,33 +35,33 @@ test.describe('009 - General strikes', () => {
       ]
     });
 
-    await advance(page, 200);
+    await advance(page, 160);
+    const quarry = (await gameState(page)).zombies.filter((z) => Math.hypot(z.x - 668, z.y - 563) <= 26);
 
     await steps.step('general-fights', {
-      description: 'At tick 300 the general stands where they were sent and a wandering zombie has walked into reach',
+      description: 'At tick 260 the general stands where they were sent and a zombie that noticed them has come into reach',
       verifications: [
         { spec: 'The general has arrived and shows the red blaze of a fight', check: async () => {
           expect((await gameState(page)).generals[0]).toMatchObject({ x: 668, y: 563 });
           await expect(general).toHaveAttribute('data-striking', 'true');
         } },
-        { spec: 'A zombie is within 25 units of the general, still unhurt and still wandering: it has not noticed', check: async () => {
-          const s = await gameState(page);
-          const near = s.zombies.filter((z) => Math.hypot(z.x - 668, z.y - 563) <= 25);
-          expect(near).toMatchObject([{ id: 'z5', health: 2, mood: 'wander' }]);
+        { spec: 'One zombie is within reach of the general, still unhurt, and has gone for them (red eyes)', check: async () => {
+          expect(quarry).toMatchObject([{ health: 2, mood: 'attack' }]);
+          await expect(page.getByTestId(`zombie-${quarry[0].id}`)).toHaveAttribute('data-mood', 'attack');
         } },
-        { spec: 'The first blow is due at tick 301, 5 ticks after the zombie came into reach', check: async () => {
-          expect((await gameState(page)).generals[0].strikesAt).toBe(301);
+        { spec: 'The first blow is due at tick 262, 5 ticks after the zombie came into reach', check: async () => {
+          expect((await gameState(page)).generals[0].strikesAt).toBe(262);
         } }
       ]
     });
 
-    await advance(page, 7);
+    await advance(page, 8);
 
     await steps.step('zombie-cut-down', {
-      description: 'Two blows later (ticks 301 and 306) the zombie is cut down; this is tick 307',
+      description: 'Two blows later (ticks 262 and 267) the zombie is cut down before it could take hold; this is tick 268',
       verifications: [
         { spec: 'The zombie is gone from the field', check: async () => {
-          await expect(page.getByTestId('zombie-z5')).toHaveCount(0);
+          await expect(page.getByTestId(`zombie-${quarry[0].id}`)).toHaveCount(0);
           expect((await gameState(page)).defeated).toBe(1);
         } },
         { spec: 'The tally shows 1 and the bounty of 2 coins is in the purse: 12', check: async () => {
@@ -70,7 +70,7 @@ test.describe('009 - General strikes', () => {
         } },
         { spec: 'With nothing in reach the general is no longer fighting, and has not moved', check: async () => {
           await expect(general).toHaveAttribute('data-striking', 'false');
-          expect((await gameState(page)).generals[0]).toMatchObject({ x: 668, y: 563, strikesAt: 0 });
+          expect((await gameState(page)).generals[0]).toMatchObject({ x: 668, y: 563, strikesAt: 0, outUntil: 0 });
         } },
         { spec: 'No event was rejected', check: async () => {
           expect((await gameState(page)).diagnostics).toEqual([]);

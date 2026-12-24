@@ -14,3 +14,4 @@ Each directory is one numbered scenario: a spec, committed baseline screenshots,
 | 008 | [Equal distances](008-equal-distances/README.md) | The seats on the long edges are part-way along them, so all four headquarters are the same distance from the hole, each in line with its seat |
 | 009 | [General strikes](009-general-strikes/README.md) | A general sent among the zombies strikes one that comes within reach and cuts it down in two blows; the kill pays the bounty and counts on the tally |
 | 010 | [Bounty for every seat](010-bounty-for-every-seat/README.md) | Two players empty their purses; every kill pays both; a general inside the ring around the hole bars recruiting and a sign at the seat says so; both step out and recruit again |
+| 011 | [Zombies hunt the general](011-zombies-hunt-the-general/README.md) | A general standing in the horde is surrounded, caught, carried back to the headquarters and out of action for 10 seconds, then returns |

@@ -23,3 +23,7 @@ First write docs/vision.md, docs/rules.md and docs/implementation-plan.md coveri
 both players built their first defender (swordsman) but only the leftmost player was able to place more than one.  I think the incoming credit always went to the left player; for multiple players, position them at equal distances from the hole (so top and bottom would be part-way along their edges and not at the center).  the general should be able to attack zombies as well, like a swordsman
 
 `OUTCOME: Slices 008-010 committed locally (not pushed): all four HQs and seats now 650 units from the hole; generals strike zombies in reach like a swordsman (no chasing); two-seat scenario proves the bounty reaches every purse. No bounty fault found; likely cause was the no-post ring by the old top/bottom seats, now signposted at the seat.`
+
+## 4
+
+please start the next phases, and continue until the plan is complete

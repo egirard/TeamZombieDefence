@@ -7,7 +7,7 @@ test.describe('004 - Headquarters falls', () => {
     const steps = new TestStepHelper(page, testInfo);
     steps.setMetadata(
       'Headquarters falls',
-      'Nobody defends. A wandering zombie notices the headquarters, walks up to it and attacks; the ring of health empties; when it is gone the battle is lost for the whole team and each seat can clear the table for a new game.'
+      'No defender is posted and the general stays beside the headquarters. A wandering zombie notices the headquarters, walks up to it and attacks; the ring of health empties; when it is gone the battle is lost for the whole team and each seat can clear the table for a new game.'
     );
 
     await openTable(page);
@@ -18,11 +18,11 @@ test.describe('004 - Headquarters falls', () => {
     await steps.step('zombie-notices-hq', {
       description: 'At tick 1570 a wandering zombie has noticed the headquarters and is walking to it',
       verifications: [
-        { spec: 'One zombie is approaching (red eyes); the rest still wander', check: async () => {
-          await expect(page.locator('[data-testid^="zombie-"][data-mood="approach"]')).toHaveCount(1);
-          await expect(page.locator('[data-testid^="zombie-"][data-mood="wander"]')).toHaveCount(40);
+        { spec: 'Two zombies have red eyes, one making for the headquarters and one for the general beside it; the rest still wander', check: async () => {
+          await expect(page.locator('[data-testid^="zombie-"][data-mood="approach"]')).toHaveCount(2);
+          await expect(page.locator('[data-testid^="zombie-"][data-mood="wander"]')).toHaveCount(39);
         } },
-        { spec: 'It is within notice range: no more than 90 units from the walls', check: async () => {
+        { spec: 'The one making for the headquarters is within notice range: no more than 90 units from the walls', check: async () => {
           const s = await gameState(page);
           const z = s.zombies.find((x) => x.mood === 'approach')!;
           expect(Math.hypot(z.x - 223, z.y - 750) - 45).toBeLessThanOrEqual(90);

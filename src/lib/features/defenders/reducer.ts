@@ -12,6 +12,7 @@ export function reduceDefenders(state: GameState, event: GameEvent): GameState |
       if (kind !== 'swordsman') return `no such defender ${kind}`;
       const blocked = recruitBlocked(state, general.seat);
       if (blocked === 'coins') return 'not enough coins';
+      if (blocked === 'out') return 'the general is out of action';
       if (blocked === 'hole') return 'too close to the hole';
       // The defender is posted where the general stands at this tick.
       return {

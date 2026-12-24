@@ -1,27 +1,9 @@
 import { WORLD, type Point } from '$features/map/world';
 import type { GameState, GeneralState, ZombieState } from '$lib/game/state';
-import { SWORDSMAN } from '$features/defenders/rules';
+import { GENERAL } from './rules';
 import { woundZombies } from '$features/zombies/sim';
-import type { Edge } from '$lib/tabletop/seats';
 
-export const GENERAL = {
-  speed: 3,
-  radius: 22,
-  startOffset: 90,
-  /** A general fights like a swordsman: the same reach and the same blows. */
-  reach: SWORDSMAN.reach,
-  strikeEvery: SWORDSMAN.strikeEvery
-} as const;
-
-/** A general starts beside their headquarters, on the side facing the field. */
-export function generalStart(edge: Edge, hq: Point): Point {
-  switch (edge) {
-    case 'bottom': return { x: hq.x, y: hq.y - GENERAL.startOffset };
-    case 'top': return { x: hq.x, y: hq.y + GENERAL.startOffset };
-    case 'left': return { x: hq.x + GENERAL.startOffset, y: hq.y };
-    case 'right': return { x: hq.x - GENERAL.startOffset, y: hq.y };
-  }
-}
+export { GENERAL, generalStart } from './rules';
 
 /** The nearest point to `p` at which a general still stands wholly inside the field. */
 export function insideField(p: Point): Point {
@@ -51,7 +33,8 @@ export function inReach(g: { x: number; y: number }, zombies: readonly ZombieSta
  * One tick of every general. One with somewhere to go walks 3 units straight towards it. Then,
  * walking or standing, a general with a zombie in reach strikes it as a swordsman does: the
  * first blow one interval after a zombie comes into reach, then one every interval. A general
- * does not chase; the player steers.
+ * does not chase; the player steers. A general who has been caught does nothing until they
+ * are back in action.
  */
 export function stepGenerals(state: GameState): GameState {
   if (state.generals.length === 0) return state;
@@ -59,6 +42,12 @@ export function stepGenerals(state: GameState): GameState {
   let changed = false;
 
   const generals = state.generals.map((g): GeneralState => {
+    if (g.outUntil > 0) {
+      // Out of action: no walking, no fighting, until the time is up.
+      if (state.tick < g.outUntil) return g;
+      changed = true;
+      return { ...g, outUntil: 0 };
+    }
     const d = Math.hypot(g.tx - g.x, g.ty - g.y);
     const at = d === 0 ? { x: g.x, y: g.y } : d <= GENERAL.speed ? { x: g.tx, y: g.ty } : { x: g.x + ((g.tx - g.x) / d) * GENERAL.speed, y: g.y + ((g.ty - g.y) / d) * GENERAL.speed };
     const target = inReach(at, state.zombies);

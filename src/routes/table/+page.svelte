@@ -157,7 +157,7 @@
       <Swordsman {defender} />
     {/each}
     {#each view.generals as general (general.seat)}
-      <General {general} chosen={chosen.includes(general.seat)} onchoose={view.phase === 'playing' ? () => choose(general.seat) : null} />
+      <General {general} chosen={chosen.includes(general.seat)} onchoose={view.phase === 'playing' && general.outUntil === 0 ? () => choose(general.seat) : null} />
     {/each}
     {#if view.phase === 'lost'}
       <!-- Night falls on a lost battle; the fallen headquarters stays lit above it. -->

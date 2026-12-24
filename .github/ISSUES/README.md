@@ -18,3 +18,4 @@ gh issue create --title "001: The table shows a seat on each edge" --body-file .
 | 008 | [Equal distances](008-equal-distances.md) | `tests/e2e/008-equal-distances` |
 | 009 | [General strikes](009-general-strikes.md) | `tests/e2e/009-general-strikes` |
 | 010 | [Bounty for every seat](010-bounty-for-every-seat.md) | `tests/e2e/010-bounty-for-every-seat` |
+| 011 | [Zombies hunt the general](011-zombies-hunt-the-general.md) | `tests/e2e/011-zombies-hunt-the-general` |

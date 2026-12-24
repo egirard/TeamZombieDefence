@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { reduce } from '$lib/game/reduce';
+import { reduce, reduceOne } from '$lib/game/reduce';
 import { advanceTo } from '$lib/game/sim';
 import { battle, created, event, resetSequence } from '$lib/game/test-fixtures';
 import type { GameState, ZombieState } from '$lib/game/state';
 import { generalStart, inReach, insideField } from './sim';
+import { noticedGeneral } from '$features/zombies/sim';
 
 beforeEach(resetSequence);
 
@@ -28,7 +29,7 @@ describe('insideField', () => {
 describe('a general', () => {
   it('appears beside the headquarters when the seat is taken, standing still', () => {
     const s = reduce([created(), event('seat/taken', { seat: 'bottom-1', uid: 'a' })]);
-    expect(s.generals).toEqual([{ seat: 'bottom-1', x: 223, y: 660, tx: 223, ty: 660, strikesAt: 0 }]);
+    expect(s.generals).toEqual([{ seat: 'bottom-1', x: 223, y: 660, tx: 223, ty: 660, strikesAt: 0, outUntil: 0 }]);
   });
   it('stays put without orders', () => {
     expect(advanceTo(battle(), 200).generals[0]).toMatchObject({ x: 223, y: 660 });
@@ -108,23 +109,69 @@ describe('a general fighting', () => {
     const s = advanceTo(field([zombie('z', 620, 300)], undefined, ['bottom-1', 'left-1']), 11);
     expect(s.purses).toEqual({ 'bottom-1': 12, 'left-1': 12 });
   });
-  it('leaves a zombie out of reach alone and does not go after it', () => {
-    const s = advanceTo(field([zombie('z', 640, 300)]), 30);
-    expect(s.zombies[0].health).toBe(2);
+  it('does not go after a zombie that is out of reach', () => {
+    // 100 units away: too far for the zombie to notice the general, and the general stays where they were sent.
+    const s = advanceTo(field([zombie('z', 700, 300)]), 30);
+    expect(s.zombies[0]).toMatchObject({ health: 2, x: 700 });
     expect(s.generals[0]).toMatchObject({ x: 600, y: 300, strikesAt: 0 });
   });
-  it('strikes on the march: a zombie beside the path is cut down as the general walks past', () => {
-    // Walking right at 3 a tick, the general is within 25 units of (700, 310) from tick 26 to tick 40.
-    const start = field([zombie('z', 700, 310)], { x: 900, y: 300 });
-    expect(advanceTo(start, 25).generals[0].strikesAt).toBe(0);
-    expect(advanceTo(start, 26).generals[0].strikesAt).toBe(31);
-    expect(advanceTo(start, 31).zombies[0].health).toBe(1);
-    const s = advanceTo(start, 36);
+  it('strikes on the march: a zombie on the way is cut down and the general walks on', () => {
+    const s = advanceTo(field([zombie('z', 700, 310)], { x: 900, y: 300 }), 60);
     expect(s.zombies).toEqual([]);
-    expect(s.generals[0].x).toBeCloseTo(708, 9);
-    expect(advanceTo(s, 100).generals[0]).toMatchObject({ x: 900, y: 300, strikesAt: 0 });
+    expect(s.defeated).toBe(1);
+    expect(advanceTo(s, 100).generals[0]).toMatchObject({ x: 900, y: 300, strikesAt: 0, outUntil: 0 });
   });
-  it('is not noticed by a shambler, which goes on wandering', () => {
-    expect(advanceTo(field([zombie('z', 620, 300)]), 3).zombies[0].mood).toBe('wander');
+});
+
+describe('a shambler that notices a general', () => {
+  const zombie = (id: string, x: number, y: number): ZombieState => ({ id, x, y, dx: 0, dy: 0, legEnds: 99999, mood: 'wander', health: 2, strikesAt: 0 });
+  const field = (zombies: ZombieState[]): GameState => {
+    const s = battle();
+    return { ...s, nextEmergence: Infinity, zombies, generals: s.generals.map((g) => ({ ...g, x: 600, y: 300, tx: 600, ty: 300 })) };
+  };
+
+  it('sees one within 90 units, and not one who is out of action', () => {
+    const g = battle().generals[0];
+    expect(noticedGeneral({ x: g.x + 90, y: g.y }, [g])?.seat).toBe('bottom-1');
+    expect(noticedGeneral({ x: g.x + 91, y: g.y }, [g])).toBeNull();
+    expect(noticedGeneral({ x: g.x + 10, y: g.y }, [{ ...g, outUntil: 50 }])).toBeNull();
+  });
+  it('walks straight at them at its own speed', () => {
+    const s = advanceTo(field([zombie('z', 680, 300)]), 1);
+    expect(s.zombies[0].mood).toBe('approach');
+    expect(s.zombies[0].x).toBeCloseTo(678.8, 9);
+  });
+  it('alone, is cut down before it can take hold: the general needs 10 ticks and it needs 12', () => {
+    const s = advanceTo(field([zombie('z', 620, 300)]), 11);
+    expect(s.zombies).toEqual([]);
+    expect(advanceTo(s, 30).generals[0]).toMatchObject({ x: 600, y: 300, outUntil: 0 });
+  });
+  it('with another, catches the general: carried back beside the headquarters and out of action for 100 ticks', () => {
+    let s = advanceTo(field([zombie('a', 620, 300), zombie('b', 580, 300)]), 12);
+    expect(s.zombies.map((z) => z.id)).toEqual(['b']);
+    expect(s.generals[0]).toMatchObject({ x: 600, y: 300, outUntil: 0 });
+    s = advanceTo(s, 13);
+    expect(s.generals[0]).toEqual({ seat: 'bottom-1', x: 223, y: 660, tx: 223, ty: 660, strikesAt: 0, outUntil: 113 });
+    // The zombie that did it has nothing left to go for and wanders off.
+    expect(advanceTo(s, 14).zombies[0].mood).toBe('wander');
+    expect(advanceTo(s, 112).generals[0].outUntil).toBe(113);
+    expect(advanceTo(s, 113).generals[0].outUntil).toBe(0);
+  });
+  it('leaves a general who is out of action deaf to orders and unable to recruit', () => {
+    const s = advanceTo(field([zombie('a', 620, 300), zombie('b', 580, 300)]), 13);
+    const ordered = reduceOne(s, event('general/ordered', { seat: 'bottom-1', x: 400, y: 400, tick: 20 }));
+    expect(ordered.diagnostics.at(-1)?.reason).toBe('the general is out of action');
+    expect(ordered.generals[0]).toMatchObject({ tx: 223, ty: 660 });
+    const recruited = reduceOne(s, event('defender/recruited', { seat: 'bottom-1', kind: 'swordsman', tick: 20 }));
+    expect(recruited.diagnostics.at(-1)?.reason).toBe('the general is out of action');
+    expect(recruited.defenders).toEqual([]);
+    // Back in action, both work again.
+    expect(reduceOne(s, event('general/ordered', { seat: 'bottom-1', x: 400, y: 400, tick: 113 })).generals[0]).toMatchObject({ tx: 400, ty: 400 });
+  });
+  it('goes for the headquarters when its walls are nearer than the general', () => {
+    const s = battle();
+    // 60 units from the walls of the headquarters at (223, 750), 80 from the general moved to (403, 750).
+    const near = { ...s, nextEmergence: Infinity, zombies: [zombie('z', 328, 750)], generals: s.generals.map((g) => ({ ...g, x: 408, y: 750, tx: 408, ty: 750 })) };
+    expect(advanceTo(near, 1).zombies[0].x).toBeLessThan(328);
   });
 });

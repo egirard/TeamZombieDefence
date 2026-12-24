@@ -41,6 +41,7 @@
   data-testid="general-{general.seat}"
   data-chosen={chosen}
   data-striking={general.strikesAt > 0}
+  data-out={general.outUntil > 0}
   role="button"
   tabindex="0"
   aria-label={`General of seat ${general.seat}`}
@@ -66,6 +67,10 @@
   }
   :global(.glide) .general {
     transition: transform 100ms linear;
+  }
+  /* Caught and carried home: faded until back in action. */
+  .general[data-out='true'] {
+    opacity: 0.35;
   }
   .general.idle {
     cursor: default;
