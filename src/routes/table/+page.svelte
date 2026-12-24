@@ -9,11 +9,12 @@
   import Hole from '$features/map/Hole.svelte';
   import Hq from '$features/hq/Hq.svelte';
   import Zombie from '$features/zombies/Zombie.svelte';
+  import General from '$features/generals/General.svelte';
   import { BattleClock, HEARTBEAT_TICKS } from '$features/clock/battle-clock';
   import { advanceTo } from '$lib/game/sim';
   import { manualClock } from '$lib/game/debug';
   import type { GameEventType } from '$lib/game/events';
-  import { DEFAULT_LAYOUT, seatsFor, type Seat } from '$lib/tabletop/seats';
+  import { DEFAULT_LAYOUT, seatsFor, type Seat, type SeatId } from '$lib/tabletop/seats';
   import { mmPerPx, pxFor, readDiagonalInches } from '$lib/tabletop/screen';
 
   const layout = DEFAULT_LAYOUT;
@@ -44,6 +45,25 @@
 
   const join = (seat: Seat) => command('seat/taken', { seat: seat.id, uid: `table:${seat.id}` });
   const start = (seat: Seat) => game?.append('game/started', { seat: seat.id, tick: 0 });
+
+  // Steering a general takes two taps: the general, then the field. Which generals are waiting
+  // for their second tap is staging, kept here and not in the game; several players can each
+  // have one waiting, and a tap on the field goes to the one chosen most recently.
+  let chosen = $state<SeatId[]>([]);
+  let board = $state<SVGSVGElement | null>(null);
+
+  function choose(seat: SeatId) {
+    chosen = chosen.includes(seat) ? chosen.filter((s) => s !== seat) : [...chosen, seat];
+  }
+
+  function tapField(e: MouseEvent) {
+    const seat = chosen.at(-1);
+    const matrix = board?.getScreenCTM();
+    if (!seat || !matrix || view.phase !== 'playing') return;
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(matrix.inverse());
+    chosen = chosen.slice(0, -1);
+    command('general/ordered', { seat, x: Math.round(p.x), y: Math.round(p.y) });
+  }
 
   /** Clears the table for a new game, keeping any other settings in the address. */
   function again() {
@@ -101,7 +121,17 @@
   data-tick={view.tick}
   style="--target:{target}px; --rail-length:{Math.min(viewport.w, viewport.h) * 0.6}px; --rail-depth:{target * 2.6}px; --gap:{target * 0.3}px"
 >
-  <svg class="board" data-testid="board" data-e2e-fit viewBox="0 0 {WORLD.width} {WORLD.height}" role="img" aria-label="Battlefield">
+  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+  <svg
+    bind:this={board}
+    class="board"
+    data-testid="board"
+    data-e2e-fit
+    viewBox="0 0 {WORLD.width} {WORLD.height}"
+    role="img"
+    aria-label="Battlefield"
+    onclick={tapField}
+  >
     <rect class="ground" x="12" y="12" width={WORLD.width - 24} height={WORLD.height - 24} rx="40" />
     <Hole />
     {#each view.hqs as hq (hq.seat)}
@@ -109,6 +139,9 @@
     {/each}
     {#each view.zombies as zombie (zombie.id)}
       <Zombie {zombie} />
+    {/each}
+    {#each view.generals as general (general.seat)}
+      <General {general} chosen={chosen.includes(general.seat)} onchoose={view.phase === 'playing' ? () => choose(general.seat) : null} />
     {/each}
     {#if view.phase === 'lost'}
       <!-- Night falls on a lost battle; the fallen headquarters stays lit above it. -->

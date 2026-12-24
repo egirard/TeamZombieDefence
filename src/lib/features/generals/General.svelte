@@ -1,0 +1,99 @@
+<script lang="ts">
+  import type { GeneralState } from '$lib/game/state';
+  import { seatColour } from '$features/seats/colours';
+  import { GENERAL, hasArrived } from './sim';
+
+  interface Props {
+    general: GeneralState;
+    /** True while this general is waiting for the tap that says where to go. */
+    chosen: boolean;
+    /** Set while the general can be given orders. */
+    onchoose: (() => void) | null;
+  }
+  let { general, chosen, onchoose }: Props = $props();
+
+  function tap(e: Event) {
+    // The tap is for the general, not for the field underneath.
+    e.stopPropagation();
+    onchoose?.();
+  }
+</script>
+
+{#if !hasArrived(general)}
+  <g
+    class="destination"
+    transform="translate({general.tx} {general.ty})"
+    style="--seat:{seatColour(general.seat)}"
+    data-testid="general-destination-{general.seat}"
+    role="img"
+    aria-label={`Where the general of seat ${general.seat} is going`}
+  >
+    <circle r="14" />
+    <circle class="pin" r="4" />
+  </g>
+{/if}
+
+<g
+  class="general"
+  class:chosen
+  class:idle={!onchoose}
+  style="transform: translate({general.x.toFixed(1)}px, {general.y.toFixed(1)}px); --seat:{seatColour(general.seat)}"
+  data-testid="general-{general.seat}"
+  data-chosen={chosen}
+  role="button"
+  tabindex="0"
+  aria-label={`General of seat ${general.seat}`}
+  aria-pressed={chosen}
+  aria-disabled={!onchoose}
+  onclick={tap}
+  onkeydown={(e) => e.key === 'Enter' && tap(e)}
+>
+  <circle class="halo" r={GENERAL.radius + 9} />
+  <circle class="body" r={GENERAL.radius} />
+  <!-- A five-pointed star: the general's badge. -->
+  <path class="star" d="M0 -14 L4.1 -4.4 L14.3 -4.4 L6.1 2.4 L8.8 12.6 L0 6.8 L-8.8 12.6 L-6.1 2.4 L-14.3 -4.4 L-4.1 -4.4 Z" />
+</g>
+
+<style>
+  .general {
+    cursor: pointer;
+    transition: transform 100ms linear;
+    outline: none;
+  }
+  .general.idle {
+    cursor: default;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .general {
+      transition: none;
+    }
+  }
+  .body {
+    fill: var(--seat);
+    stroke: #101815;
+    stroke-width: 3;
+  }
+  .star {
+    fill: #101815;
+  }
+  .halo {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 5;
+    stroke-dasharray: 10 7;
+    opacity: 0;
+  }
+  .chosen .halo {
+    opacity: 1;
+  }
+  .destination circle {
+    fill: none;
+    stroke: var(--seat);
+    stroke-width: 4;
+    stroke-dasharray: 6 5;
+  }
+  .destination .pin {
+    fill: var(--seat);
+    stroke: none;
+  }
+</style>

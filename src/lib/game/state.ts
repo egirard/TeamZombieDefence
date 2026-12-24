@@ -13,6 +13,15 @@ export interface HqState {
   health: number;
 }
 
+export interface GeneralState {
+  seat: SeatId;
+  x: number;
+  y: number;
+  /** Where the general has been ordered to. Equal to the position when standing still. */
+  tx: number;
+  ty: number;
+}
+
 export interface ZombieState {
   id: string;
   x: number;
@@ -43,6 +52,7 @@ export interface GameState {
   seed: number | null;
   seats: SeatState[];
   hqs: HqState[];
+  generals: GeneralState[];
   phase: Phase;
   /** The simulation tick the state is at. Only moves while `phase` is `playing`. */
   tick: number;
@@ -62,6 +72,7 @@ export function initialState(): GameState {
     seed: null,
     seats: [],
     hqs: [],
+    generals: [],
     phase: 'lobby',
     tick: 0,
     rng: { wander: 0 },

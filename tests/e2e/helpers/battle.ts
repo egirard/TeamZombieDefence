@@ -19,3 +19,9 @@ export async function advanceUntilLost(page: Page, ticks: number) {
   await page.evaluate((n) => window.__TABLETOP__!.advance(n), ticks);
   await expect(page.getByTestId('table')).toHaveAttribute('data-phase', 'lost');
 }
+
+/** Taps the field at a point given in world units (the field is 1600 by 900). */
+export async function tapField(page: Page, x: number, y: number) {
+  const box = (await page.getByTestId('board').boundingBox())!;
+  await page.mouse.click(box.x + (x / 1600) * box.width, box.y + (y / 900) * box.height);
+}

@@ -2,7 +2,7 @@
 export const SCHEMA_VERSION = 1;
 export const REDUCER_VERSION = 1;
 
-export type GameEventType = 'game/created' | 'seat/taken' | 'seat/left' | 'game/started' | 'time/advanced';
+export type GameEventType = 'game/created' | 'seat/taken' | 'seat/left' | 'game/started' | 'time/advanced' | 'general/ordered';
 
 export interface GameEvent {
   id: string;
