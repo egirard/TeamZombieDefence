@@ -5,6 +5,7 @@ import { GENERAL, generalStart } from '$features/generals/rules';
 import { parseSeatId } from '$lib/tabletop/seats';
 import { HQ_RADIUS } from '$features/hq/placement';
 import { paceAt, slideAlong, standingWalls, wallStopping } from '$features/works/rules';
+import { graveStopping, remembered, skirt } from './graves';
 
 export interface Tier {
   speed: number;
@@ -16,6 +17,8 @@ export interface Tier {
   grabAfter: number;
   health: number;
   bounty: number;
+  /** Will not go near a place where a zombie has died. */
+  dreads: boolean;
 }
 
 /** Tier 1. Slow, aimless. */
@@ -32,13 +35,17 @@ export const SHAMBLER: Tier = {
   grabAfter: 12,
   health: 2,
   /** Coins paid to every purse when one is defeated. */
-  bounty: 2
+  bounty: 2,
+  dreads: false
 };
 
 /** Tier 2. Notices further and moves slightly faster; otherwise a shambler. */
 export const RUNNER: Tier = { ...SHAMBLER, speed: 1.5, notice: 140, bounty: 3 };
 
-export const TIERS: Record<ZombieKind, Tier> = { shambler: SHAMBLER, runner: RUNNER };
+/** Tier 3. Sharper and quicker again, and it keeps away from places where zombies have died. */
+export const STALKER: Tier = { ...SHAMBLER, speed: 1.6, notice: 160, bounty: 4, dreads: true };
+
+export const TIERS: Record<ZombieKind, Tier> = { shambler: SHAMBLER, runner: RUNNER, stalker: STALKER };
 
 export const FIRST_EMERGENCE = 10;
 
@@ -49,9 +56,9 @@ export const FIRST_EMERGENCE = 10;
 export const WAVES: readonly { count: number; every: number; mix: readonly ZombieKind[] }[] = [
   { count: 10, every: 40, mix: ['shambler'] },
   { count: 14, every: 32, mix: ['shambler', 'shambler', 'runner'] },
-  { count: 18, every: 26, mix: ['shambler', 'runner'] },
-  { count: 22, every: 20, mix: ['shambler', 'runner', 'runner'] },
-  { count: 26, every: 14, mix: ['shambler', 'runner', 'runner'] }
+  { count: 18, every: 26, mix: ['shambler', 'runner', 'stalker'] },
+  { count: 22, every: 20, mix: ['shambler', 'runner', 'stalker'] },
+  { count: 26, every: 14, mix: ['runner', 'stalker', 'stalker'] }
 ];
 
 /** The kind of the `index`th zombie (from 0) of a wave (from 1). */
@@ -140,7 +147,7 @@ export function noticedThreat(z: { x: number; y: number }, defenders: readonly D
 
 /**
  * Takes the blows landed this tick (zombie id to points of damage). Zombies struck down are
- * removed and counted, and each one's bounty is paid to every purse.
+ * removed and counted, each one's bounty is paid to every purse, and the place it fell is marked.
  */
 export function woundZombies(state: GameState, wounds: ReadonlyMap<string, number>): GameState {
   if (wounds.size === 0) return state;
@@ -149,7 +156,8 @@ export function woundZombies(state: GameState, wounds: ReadonlyMap<string, numbe
   if (fallen.length === 0) return { ...state, zombies };
   const bounty = fallen.reduce((sum, z) => sum + TIERS[z.kind].bounty, 0);
   const purses = Object.fromEntries(Object.entries(state.purses).map(([seat, coins]) => [seat, coins + bounty]));
-  return { ...state, zombies, purses, defeated: state.defeated + fallen.length };
+  const graves = [...state.graves, ...fallen.map((z) => ({ id: z.id, x: z.x, y: z.y, at: state.tick }))];
+  return { ...state, zombies, purses, graves, defeated: state.defeated + fallen.length };
 }
 
 /** One tick of every zombie, then the hole lets the next one out if it is due. */
@@ -160,6 +168,7 @@ export function stepZombies(state: GameState): GameState {
   const caught = new Set<string>();
 
   const walls = standingWalls(state.works, state.tick);
+  const graves = remembered(state.graves, state.tick);
 
   for (let z of state.zombies) {
     // Caught in a net: it stands where it is until the net gives.
@@ -176,9 +185,20 @@ export function stepZombies(state: GameState): GameState {
     const speed = tier.speed * paceAt(z, state.works, state.tick);
     const inField = (p: { x: number; y: number }) => ({ x: clamp(p.x, tier.radius, WORLD.width - tier.radius), y: clamp(p.y, tier.radius, WORLD.height - tier.radius) });
     /** A step towards `to`; at a wall, a step along it instead, the shorter way round to `goal`. */
+    /** The death sites this zombie will not go near: all of them for a stalker, none for the others. */
+    const dread = tier.dreads ? graves : [];
+    const here = { x: z.x, y: z.y };
     const walk = (to: { x: number; y: number }, goal: { x: number; y: number }) => {
       const wall = walls.length ? wallStopping(z, to, walls) : null;
-      return wall ? inField(slideAlong(z, wall, speed, goal, walls)) : to;
+      if (wall) {
+        const along = inField(slideAlong(z, wall, speed, goal, walls));
+        return dread.length && graveStopping(z, along, dread) ? here : along;
+      }
+      // At a death site, a step round it instead, whichever way leads on; it stands rather than squeeze past a second one or a wall.
+      const grave = dread.length ? graveStopping(z, to, dread) : null;
+      if (!grave) return to;
+      const round = inField(skirt(z, grave, speed, goal));
+      return graveStopping(z, round, dread) || (walls.length && wallStopping(z, round, walls)) ? here : round;
     };
 
     const threat = noticedThreat(z, state.defenders, tier.notice);
@@ -224,8 +244,8 @@ export function stepZombies(state: GameState): GameState {
     const x = z.x + z.dx * speed;
     const y = z.y + z.dy * speed;
     const c = inField({ x, y });
-    // At the edge of the field or at a wall the leg is over: it turns on its next tick.
-    if (walls.length && wallStopping(z, c, walls)) zombies.push({ ...z, legEnds: state.tick });
+    // At the edge of the field, at a wall, or (a stalker) at a death site the leg is over: it turns on its next tick.
+    if ((walls.length && wallStopping(z, c, walls)) || (dread.length && graveStopping(z, c, dread))) zombies.push({ ...z, legEnds: state.tick });
     else zombies.push({ ...z, x: c.x, y: c.y, legEnds: c.x !== x || c.y !== y ? state.tick : z.legEnds });
   }
 
@@ -261,5 +281,5 @@ export function stepZombies(state: GameState): GameState {
       })
     : state.generals;
 
-  return { ...state, phase, hqs, generals, zombies, emerged, nextEmergence, wave, waveLeft, rng: { ...state.rng, wander } };
+  return { ...state, phase, hqs, generals, zombies, graves, emerged, nextEmergence, wave, waveLeft, rng: { ...state.rng, wander } };
 }

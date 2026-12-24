@@ -32,7 +32,7 @@ See [commit-contract.md](commit-contract.md).
 | `defender/recruited` | `seat`, `kind` (`swordsman`, from 12 `archer`, from 18 `netter`, from 19 `flamer`), `tick` | 6 |
 | `work/started` | `seat`, `kind` (`ditch`, from 16 `wall`), `x`, `y`, `tick` | 15 |
 
-Derived by replay, never stored: every zombie (position, heading, mood, health), every HQ's health, every general's and defender's position, purses, the tally of zombies defeated, the phase (`lobby`, `playing`, `lost`).
+Derived by replay, never stored: every zombie (position, heading, mood, health), every death site, every HQ's health, every general's and defender's position, purses, the tally of zombies defeated, the phase (`lobby`, `playing`, `lost`).
 
 ## Scenario map
 
@@ -56,8 +56,8 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 017-sealed-works-crumble
 018-net-throwers
 019-flamethrowers
-— planned —
 020-stalkers-avoid-death-sites
+— planned —
 021-brutes-attack-defenders
 022-diggers-fill-ditches
 023-breakers-break-walls
@@ -208,7 +208,10 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 
 ### 20. Stalkers avoid death sites
 
-- Tier 3: remember where zombies died and route around those places.
+- Every zombie struck down leaves a death site (a cross in a ring of 50 units) for 600 ticks. Tier 3, the stalker (1.6 units a tick, notices at 160, bounty 4, violet), will not step inside the ring: a wanderer turns, one with a target goes round. Stalkers are every third zombie of waves 3 and 4 and two in three of wave 5.
+- Introduces: `graves[]` in state (written by `woundZombies`), `kind: 'stalker'`, `dreads` on a tier, `graveStopping` and `skirt`, the death site's drawing.
+- Scenario 020: a battle from wave 3; the general cuts a zombie down and steps back so the death site lies in a stalker's way; the stalker comes to the ring, walks round it without once stepping inside, and is cut down. Every baseline in which a zombie has been defeated changes: its death site is drawn. A zombie other than a shambler no longer turns pale green while attacking.
+- Unit tests: the death site's numbers, where and when one is left, forgetting, what stops a step, the step round, the stalker's numbers and place in the waves, a wanderer turned back, going round to a headquarters, a general out of reach on a death site.
 
 ### 21. Brutes attack defenders
 

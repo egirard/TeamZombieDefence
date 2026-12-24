@@ -9,6 +9,7 @@
   import Hole from '$features/map/Hole.svelte';
   import Hq from '$features/hq/Hq.svelte';
   import Zombie from '$features/zombies/Zombie.svelte';
+  import Grave from '$features/zombies/Grave.svelte';
   import General from '$features/generals/General.svelte';
   import Swordsman from '$features/defenders/Swordsman.svelte';
   import Archer from '$features/defenders/Archer.svelte';
@@ -190,6 +191,9 @@
         <!-- How far a work can reach from this seat's general: the next tap inside the field decides where it runs. -->
         <circle class="reach" data-testid="work-reach-{s.seat}" cx={general.x.toFixed(1)} cy={general.y.toFixed(1)} r={WORK[s.what].maxLength} />
       {/if}
+    {/each}
+    {#each view.graves as grave (grave.id)}
+      <Grave {grave} />
     {/each}
     {#each view.hqs as hq (hq.seat)}
       <Hq {hq} />

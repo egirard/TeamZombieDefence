@@ -40,7 +40,7 @@ An implementation-oriented summary of Team Zombie Defence. Sections marked **(pl
 - Between the last zombie of one wave and the first of the next there is a **lull of 200 ticks**, whether or not the earlier wave has been cleared.
 - Every seat shows the wave that is out and how many there are (`2/5`).
 - A game can be created as a shorter battle of the first *n* waves (`?waves=n` on the table's address), or as one that begins with wave *n* (`?from=n`), for practice against the later tiers.
-- Each wave is made of the kinds below in a fixed, repeating order from its first zombie: wave 1 is all shamblers; wave 2 is shambler, shambler, runner; wave 3 is shambler, runner; waves 4 and 5 are shambler, runner, runner.
+- Each wave is made of the kinds below in a fixed, repeating order from its first zombie: wave 1 is all shamblers; wave 2 is shambler, shambler, runner; waves 3 and 4 are shambler, runner, stalker; wave 5 is runner, stalker, stalker.
 
 ### Tier 1: shamblers
 
@@ -56,9 +56,23 @@ An implementation-oriented summary of Team Zombie Defence. Sections marked **(pl
 - A runner is a shambler that moves **1.5 units per tick** and has a **notice range of 140 units**, for threats and targets alike. It is drawn yellow with a pale rim.
 - Its bounty is **3 coins**.
 
+### Death sites
+
+- Every zombie that is struck down, of whatever tier and by whatever hand, leaves a **death site** where it fell: a pale cross in a dotted ring. It is remembered for **600 ticks** (a minute), then cleared away.
+- Death sites mean nothing to shamblers and runners. Only stalkers heed them.
+
+### Tier 3: stalkers
+
+- A stalker is a shambler that moves **1.6 units per tick** and has a **notice range of 160 units**. It is drawn violet with a dark rim. Its bounty is **4 coins**.
+- A stalker **avoids places where zombies have died**: its centre comes no nearer than **50 units** to a death site. A step that would bring it nearer is not taken:
+  - a wandering stalker stops and takes a new heading on its next tick;
+  - a stalker going for a target, or running from a threat, takes a step round the death site instead, at right angles to the line from it, on whichever side leads on. If that step is stopped too (by a second death site or a wall) it stands still.
+- A stalker that finds itself inside the ring (a zombie died beside it) can move round or away, never nearer.
+- So a target that is itself within reach of a death site is safe from stalkers while the site is remembered: a headquarters where zombies have just been cut down, or a general standing among the fallen (RQ-19).
+- Stalkers are every third zombie of waves 3 and 4 (shambler, runner, stalker) and two in three of wave 5 (runner, stalker, stalker).
+
 ### Higher tiers **(planned)**
 
-- **Stalkers** also avoid places where zombies have died.
 - **Brutes** attack defenders instead of avoiding them.
 - **Diggers** fill ditches, **breakers** break walls, and **ladder zombies** stand at a wall so others can climb over.
 
@@ -78,7 +92,7 @@ An implementation-oriented summary of Team Zombie Defence. Sections marked **(pl
 ## Budget
 
 - Each player has their own **purse**, starting at **10 coins**.
-- Every zombie defeated pays its **bounty (2 coins for a shambler, 3 for a runner) to every player's purse**.
+- Every zombie defeated pays its **bounty (2 coins for a shambler, 3 for a runner, 4 for a stalker) to every player's purse**.
 - Each seat shows the team's **tally** of zombies defeated.
 
 ## Defenders
@@ -164,4 +178,5 @@ Rules the original description left open. Each has the default this project took
 | RQ-16 | Do walls stop the players' own troops? | No: generals and defenders pass through and arrows fly over, so a wall never traps its builder and the rule needed is only about zombies. |
 | RQ-17 | "Walls and ditches ... on completion disappear if they would fully block the zombies' path": can a ditch block? And is the path checked again later? | A ditch never blocks, so only walls crumble. The check is made once, when a wall is finished; a headquarters raised later by a player joining behind standing walls is not checked. |
 | RQ-18 | "Flamethrowers burn everything in a short cone": the players' own troops and works too? | No: every zombie in the cone, and nothing else. Generals and defenders walk through the flame unharmed, so a flamethrower can be posted beside others without a rule about who stands where. |
+| RQ-19 | "Avoid places where zombies died": how near, for how long, and what if the place is in the way? | 50 units, for 600 ticks. A stalker goes round a death site that is in its way; it never crosses one, so a target inside the ring cannot be reached until the site is forgotten. Killing zombies at your own door therefore wards it against stalkers for a minute, which rewards defending close. Death sites are shown to the players from the first kill, whatever tier is on the field. |
 | RQ-14 | How is a general caught, and for how long are they out? | A shambler that holds a general for 12 ticks carries them off; the general is out for 100 ticks (10 seconds) beside their HQ. While out they cannot be ordered and the seat cannot recruit. |

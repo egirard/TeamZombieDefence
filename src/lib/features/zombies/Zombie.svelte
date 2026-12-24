@@ -48,6 +48,11 @@
     fill: #e0c95a;
     stroke: #fff3b0;
   }
+  /* A stalker is a cold violet with a dark rim: it watches from further off still and keeps clear of the dead. */
+  .zombie[data-kind='stalker'] .body {
+    fill: #a78bda;
+    stroke: #2a1d4a;
+  }
   .eye {
     fill: #101815;
   }
@@ -62,7 +67,7 @@
     stroke: #101815;
     stroke-width: 1.5;
   }
-  .zombie[data-mood='attack'] .body {
+  .zombie[data-kind='shambler'][data-mood='attack'] .body {
     fill: #a9c44f;
   }
   .net {

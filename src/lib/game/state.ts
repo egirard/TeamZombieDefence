@@ -72,8 +72,16 @@ export interface RubbleState {
   at: number;
 }
 
+/** Where a zombie died (it keeps the zombie's id) and the tick it did. */
+export interface GraveState {
+  id: string;
+  x: number;
+  y: number;
+  at: number;
+}
+
 /** The tiers of zombie, from the slow and aimless up. */
-export type ZombieKind = 'shambler' | 'runner';
+export type ZombieKind = 'shambler' | 'runner' | 'stalker';
 
 export interface ZombieState {
   id: string;
@@ -123,6 +131,8 @@ export interface GameState {
   /** Positions of the named PRNG streams (see random.ts). */
   rng: { wander: number };
   zombies: ZombieState[];
+  /** Where zombies have died lately. */
+  graves: GraveState[];
   /** How many zombies have come out of the hole, and the tick the next one is due (0: none is due). */
   emerged: number;
   nextEmergence: number;
@@ -154,6 +164,7 @@ export function initialState(): GameState {
     tick: 0,
     rng: { wander: 0 },
     zombies: [],
+    graves: [],
     emerged: 0,
     nextEmergence: 0,
     waves: 0,
