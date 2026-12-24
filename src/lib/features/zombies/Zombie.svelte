@@ -2,7 +2,8 @@
   import type { ZombieState } from '$lib/game/state';
   import { TIERS } from './sim';
 
-  let { zombie }: { zombie: ZombieState } = $props();
+  /** `held`: caught in a net at the tick being shown. */
+  let { zombie, held = false }: { zombie: ZombieState; held?: boolean } = $props();
 </script>
 
 <g
@@ -11,6 +12,7 @@
   data-testid="zombie-{zombie.id}"
   data-kind={zombie.kind}
   data-mood={zombie.mood}
+  data-held={held}
   role="img"
   aria-label={`${zombie.kind === 'shambler' ? 'Zombie' : `Zombie, a ${zombie.kind}`}, ${zombie.mood}`}
 >
@@ -18,6 +20,11 @@
   <circle class="eye" cx="-4.5" cy="-2" r="2.6" />
   <circle class="eye" cx="4.5" cy="-2" r="2.6" />
   <path class="mouth" d="M-4.5 5h9" />
+  {#if held}
+    <!-- The net over it. -->
+    <circle class="net" r="17" />
+    <path class="net" d="M-12 -12L12 12M12 -12L-12 12M0 -17V17M-17 0H17" />
+  {/if}
 </g>
 
 <style>
@@ -57,6 +64,11 @@
   }
   .zombie[data-mood='attack'] .body {
     fill: #a9c44f;
+  }
+  .net {
+    fill: none;
+    stroke: #f3e6b8;
+    stroke-width: 2;
   }
   .mouth {
     stroke: #101815;

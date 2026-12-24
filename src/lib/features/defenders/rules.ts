@@ -25,8 +25,19 @@ export const ARCHER = {
   shootEvery: 15
 } as const;
 
-export const DEFENDER_KINDS: readonly DefenderKind[] = ['swordsman', 'archer'];
-export const COST: Record<DefenderKind, number> = { swordsman: SWORDSMAN.cost, archer: ARCHER.cost };
+export const NETTER = {
+  cost: 6,
+  radius: 16,
+  /** He throws at zombies this far from his post, and never leaves it. */
+  range: 140,
+  /** One net every this many ticks, the first this long after picking his mark. */
+  throwEvery: 30,
+  /** A netted zombie neither moves nor attacks for this many ticks. */
+  holdFor: 60
+} as const;
+
+export const DEFENDER_KINDS: readonly DefenderKind[] = ['swordsman', 'archer', 'netter'];
+export const COST: Record<DefenderKind, number> = { swordsman: SWORDSMAN.cost, archer: ARCHER.cost, netter: NETTER.cost };
 export const isDefenderKind = (kind: unknown): kind is DefenderKind => DEFENDER_KINDS.includes(kind as DefenderKind);
 
 /** Nobody can be posted this close to the hole. */

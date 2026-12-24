@@ -29,7 +29,7 @@ See [commit-contract.md](commit-contract.md).
 | `game/started` | `tick` (0) | 3 |
 | `time/advanced` | `tick` | 3 |
 | `general/ordered` | `seat`, `x`, `y`, `tick` | 5 |
-| `defender/recruited` | `seat`, `kind` (`swordsman`, from 12 `archer`), `tick` | 6 |
+| `defender/recruited` | `seat`, `kind` (`swordsman`, from 12 `archer`, from 18 `netter`), `tick` | 6 |
 | `work/started` | `seat`, `kind` (`ditch`, from 16 `wall`), `x`, `y`, `tick` | 15 |
 
 Derived by replay, never stored: every zombie (position, heading, mood, health), every HQ's health, every general's and defender's position, purses, the tally of zombies defeated, the phase (`lobby`, `playing`, `lost`).
@@ -194,7 +194,10 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 
 ### 18. Net-throwers
 
-- Hold a zombie in place for a time.
+- A third defender for 6 coins: from his post he nets the nearest free zombie within 140 units, 30 ticks after picking it; a netted zombie neither moves nor attacks for 60 ticks and is drawn under a net.
+- Introduces: `kind: 'netter'`, `heldUntil` on zombies, `netTarget`, the net-thrower's control and drawing.
+- Scenario 018: a net-thrower posted, picking his mark, the zombie netted and still in the same place 59 ticks later, then free while the next is held. Every battle baseline changes: the rail has the net-thrower's control.
+- Unit tests: his numbers, target choice (nearest, free, kept), the throw and the hold, a second zombie netted meanwhile, a netted zombie's attack broken off, cost.
 
 ### 19. Flamethrowers
 

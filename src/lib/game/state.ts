@@ -26,7 +26,7 @@ export interface GeneralState {
   outUntil: number;
 }
 
-export type DefenderKind = 'swordsman' | 'archer';
+export type DefenderKind = 'swordsman' | 'archer' | 'netter';
 
 export interface DefenderState {
   id: string;
@@ -89,6 +89,8 @@ export interface ZombieState {
   health: number;
   /** While attacking: the tick of its next blow. */
   strikesAt: number;
+  /** Caught in a net until this tick: it neither moves nor attacks. Otherwise 0. */
+  heldUntil: number;
 }
 
 /** What a zombie is doing: wandering, running from a threat, walking to a target it has noticed, or attacking it. */

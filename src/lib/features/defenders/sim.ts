@@ -1,6 +1,6 @@
 import type { DefenderState, GameState, ZombieState } from '$lib/game/state';
 import { woundZombies } from '$features/zombies/sim';
-import { ARCHER, SWORDSMAN } from './rules';
+import { ARCHER, NETTER, SWORDSMAN } from './rules';
 
 /** The zombie nearest to a swordsman among those inside the circle he guards around his post. */
 export function guardTarget(d: DefenderState, zombies: readonly ZombieState[]): ZombieState | null {
@@ -40,6 +40,23 @@ export function archerTarget(d: DefenderState, zombies: readonly ZombieState[]):
   return best;
 }
 
+/** The zombie a net-thrower throws at: the nearest to his post within range that is not in a net already (nor about to be, `taken`); he keeps to the one he has picked while it is. */
+export function netTarget(d: DefenderState, zombies: readonly ZombieState[], tick: number, taken: ReadonlyMap<string, number> = new Map()): ZombieState | null {
+  let best: ZombieState | null = null;
+  let bestDistance = Infinity;
+  for (const z of zombies) {
+    if (tick < z.heldUntil || taken.has(z.id)) continue;
+    const distance = Math.hypot(z.x - d.px, z.y - d.py);
+    if (distance > NETTER.range) continue;
+    if (z.id === d.quarry) return z;
+    if (distance < bestDistance) {
+      best = z;
+      bestDistance = distance;
+    }
+  }
+  return best;
+}
+
 /** Moves from (x, y) towards (tx, ty) by at most `speed`, stopping `short` of it. */
 function approach(x: number, y: number, tx: number, ty: number, speed: number, short: number) {
   const d = Math.hypot(tx - x, ty - y);
@@ -55,8 +72,19 @@ function approach(x: number, y: number, tx: number, ty: number, speed: number, s
 export function stepDefenders(state: GameState): GameState {
   if (state.defenders.length === 0) return state;
   const wounds = new Map<string, number>();
+  /** Zombies netted this tick, and the tick each net gives. */
+  const nets = new Map<string, number>();
 
   const defenders = state.defenders.map((d): DefenderState => {
+    if (d.kind === 'netter') {
+      // A net-thrower never leaves his post: he picks a zombie in range that is free and throws a net over it every interval.
+      const mark = netTarget(d, state.zombies, state.tick, nets);
+      if (!mark) return d.quarry === null && d.strikesAt === 0 ? d : { ...d, strikesAt: 0, quarry: null };
+      if (d.strikesAt === 0) return { ...d, quarry: mark.id, strikesAt: state.tick + NETTER.throwEvery };
+      if (state.tick < d.strikesAt) return d.quarry === mark.id ? d : { ...d, quarry: mark.id };
+      nets.set(mark.id, state.tick + NETTER.holdFor);
+      return { ...d, quarry: null, strikesAt: 0 };
+    }
     if (d.kind === 'archer') {
       // An archer never leaves his post: he takes aim at a zombie in range and looses one arrow every interval.
       const mark = archerTarget(d, state.zombies);
@@ -77,5 +105,6 @@ export function stepDefenders(state: GameState): GameState {
     return { ...d, ...at, strikesAt: state.tick + SWORDSMAN.strikeEvery };
   });
 
-  return woundZombies({ ...state, defenders }, wounds);
+  const zombies = nets.size ? state.zombies.map((z) => (nets.has(z.id) ? { ...z, heldUntil: nets.get(z.id)! } : z)) : state.zombies;
+  return woundZombies({ ...state, defenders, zombies }, wounds);
 }

@@ -55,7 +55,7 @@ describe('a ditch', () => {
       generals: [],
       hqs: [],
       works: [ditch()],
-      zombies: [{ id: 'z1', kind: 'shambler', x: 574, y: 400, dx: 1, dy: 0, legEnds: 9999, mood: 'wander', health: 2, strikesAt: 0 }]
+      zombies: [{ id: 'z1', kind: 'shambler', x: 574, y: 400, dx: 1, dy: 0, legEnds: 9999, mood: 'wander', health: 2, strikesAt: 0, heldUntil: 0 }]
     };
     // Unfinished, it is walked across at full speed.
     expect(advanceTo(start, 10).zombies[0].x).toBeCloseTo(586, 9);
@@ -83,7 +83,7 @@ describe('a wall', () => {
     generals: [],
     hqs: [],
     works: [wall()],
-    zombies: [{ id: 'z1', kind: 'shambler', x, y, dx: 1, dy: 0, legEnds: 9999, mood: 'wander', health: 2, strikesAt: 0 }],
+    zombies: [{ id: 'z1', kind: 'shambler', x, y, dx: 1, dy: 0, legEnds: 9999, mood: 'wander', health: 2, strikesAt: 0, heldUntil: 0 }],
     ...extra
   });
 

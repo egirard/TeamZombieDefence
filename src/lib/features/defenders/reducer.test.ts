@@ -71,3 +71,11 @@ describe('recruiting an archer', () => {
     expect(s.diagnostics.map((d) => d.reason)).toEqual(['not enough coins']);
   });
 });
+
+describe('recruiting a net-thrower', () => {
+  it('costs 6 coins and posts a net-thrower where the general stands', () => {
+    const s = reduce([...started(), recruit(0, 'bottom-1', 'netter')]);
+    expect(s.defenders).toMatchObject([{ id: 'd1', kind: 'netter', px: 223, py: 660 }]);
+    expect(s.purses['bottom-1']).toBe(4);
+  });
+});

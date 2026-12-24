@@ -21,3 +21,4 @@ Each directory is one numbered scenario: a spec, committed baseline screenshots,
 | 015 | [Ditches](015-ditches/README.md) | A seat chooses the ditch and taps the field; the ditch is dug gradually from the general towards the tap for 5 coins and, once finished, slows the zombies in it |
 | 016 | [Walls](016-walls/README.md) | A wall is raised gradually for 8 coins; a zombie making for the headquarters cannot cross it, follows it to its end and comes round |
 | 017 | [Sealed works crumble](017-sealed-works-crumble/README.md) | Three players wall in the hole; the wall that would close the ring crumbles on the tick it is finished and its rubble is cleared 10 seconds later |
+| 018 | [Net-throwers](018-net-throwers/README.md) | A net-thrower posted for 6 coins nets a zombie in range; it stands where it was caught for 60 ticks, then walks again while the next is held |

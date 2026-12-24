@@ -2,12 +2,13 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { advanceTo } from '$lib/game/sim';
 import type { DefenderState, GameState, ZombieState } from '$lib/game/state';
 import { battle, resetSequence } from '$lib/game/test-fixtures';
-import { archerTarget, guardTarget, quarryOf } from './sim';
+import { archerTarget, guardTarget, netTarget, quarryOf } from './sim';
+import { NETTER } from './rules';
 
 beforeEach(resetSequence);
 
 const zombie = (id: string, x: number, y: number, extra: Partial<ZombieState> = {}): ZombieState => ({
-  id, kind: 'shambler', x, y, dx: 1, dy: 0, legEnds: 99999, mood: 'wander', health: 2, strikesAt: 0, ...extra
+  id, kind: 'shambler', x, y, dx: 1, dy: 0, legEnds: 99999, mood: 'wander', health: 2, strikesAt: 0, heldUntil: 0, ...extra
 });
 const swordsman = (x: number, y: number, extra: Partial<DefenderState> = {}): DefenderState => ({
   id: 'd1', seat: 'bottom-1', kind: 'swordsman', px: x, py: y, x, y, strikesAt: 0, quarry: null, ...extra
@@ -148,5 +149,53 @@ describe('an archer', () => {
     const s = advanceTo(field([still('z', 300, 100)], [archer(300, 300)]), 40);
     expect(s.zombies[0].health).toBe(2);
     expect(s.defenders[0]).toMatchObject({ quarry: null, strikesAt: 0 });
+  });
+});
+
+describe('a net-thrower', () => {
+  const netter = (x: number, y: number, extra: Partial<DefenderState> = {}): DefenderState => swordsman(x, y, { kind: 'netter', ...extra });
+  // Zombies that stand still, out of his sight (beyond 90 units) so that they do not run.
+  const still = (id: string, x: number, y: number, extra: Partial<ZombieState> = {}) => zombie(id, x, y, { dx: 0, dy: 0, ...extra });
+
+  it('costs 6, throws 140 units, one net every 30 ticks, and a net holds for 60', () => {
+    expect(NETTER).toMatchObject({ cost: 6, range: 140, throwEvery: 30, holdFor: 60 });
+  });
+  it('picks the nearest zombie within 140 units of his post that is not in a net, and keeps to it', () => {
+    expect(netTarget(netter(300, 300), [still('far', 441, 300), still('a', 300, 430), still('b', 400, 300)], 10)?.id).toBe('b');
+    expect(netTarget(netter(300, 300, { quarry: 'a' }), [still('a', 300, 430), still('b', 400, 300)], 10)?.id).toBe('a');
+    expect(netTarget(netter(300, 300), [still('b', 400, 300, { heldUntil: 50 }), still('a', 300, 430)], 10)?.id).toBe('a');
+    expect(netTarget(netter(300, 300), [still('b', 400, 300, { heldUntil: 50 })], 10)).toBeNull();
+    expect(netTarget(netter(300, 300), [still('b', 400, 300, { heldUntil: 50 })], 50)?.id).toBe('b');
+  });
+  it('throws 30 ticks after picking his mark; the zombie is held where it is for 60 ticks and is not hurt', () => {
+    const walker = zombie('z', 1000, 300, { dx: 0, dy: 1 });
+    let s = advanceTo(field([walker], [netter(900, 300)]), 1);
+    expect(s.defenders[0]).toMatchObject({ quarry: 'z', strikesAt: 31, x: 900, y: 300 });
+    s = advanceTo(s, 30);
+    expect(s.zombies[0].heldUntil).toBe(0);
+    expect(s.zombies[0].y).toBeCloseTo(336, 9);
+    s = advanceTo(s, 31);
+    // Netted on tick 31, before it took that tick's step.
+    expect(s.zombies[0]).toMatchObject({ heldUntil: 91, health: 2 });
+    expect(s.zombies[0].y).toBeCloseTo(336, 9);
+    expect(s.defenders[0]).toMatchObject({ quarry: null, strikesAt: 0 });
+    s = advanceTo(s, 90);
+    expect(s.zombies[0].y).toBeCloseTo(336, 9);
+    s = advanceTo(s, 91);
+    expect(s.zombies[0].heldUntil).toBe(0);
+    expect(s.zombies[0].y).toBeCloseTo(337.2, 9);
+  });
+  it('nets a second zombie while the first is held', () => {
+    let s = advanceTo(field([still('a', 1000, 300), still('b', 900, 420)], [netter(900, 300)]), 31);
+    expect(s.zombies.map((z) => z.heldUntil)).toEqual([91, 0]);
+    s = advanceTo(s, 62);
+    expect(s.zombies.map((z) => z.heldUntil)).toEqual([91, 122]);
+  });
+  it('stops a netted zombie attacking: a headquarters is not hit while the net holds', () => {
+    // Touching the bottom headquarters at (223, 750) and about to strike.
+    const at = zombie('z', 223, 693, { mood: 'attack', strikesAt: 5, heldUntil: 40 });
+    const s = advanceTo({ ...field([at], []), generals: [] }, 39);
+    expect(s.hqs[0].health).toBe(20);
+    expect(advanceTo(s, 70).hqs[0].health).toBe(19);
   });
 });

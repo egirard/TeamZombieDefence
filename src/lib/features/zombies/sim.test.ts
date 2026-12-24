@@ -53,7 +53,7 @@ describe('waves', () => {
 
 describe('winning', () => {
   const lastWaveOut = (zombies: ZombieState[]): GameState => ({ ...battle(), waves: 1, wave: 1, waveLeft: 0, nextEmergence: 0, zombies });
-  const far = { id: 'z1', kind: 'shambler' as const, x: 1200, y: 200, dx: 0, dy: 0, legEnds: 99999, mood: 'wander' as const, health: 2, strikesAt: 0 };
+  const far = { id: 'z1', kind: 'shambler' as const, x: 1200, y: 200, dx: 0, dy: 0, legEnds: 99999, mood: 'wander' as const, health: 2, strikesAt: 0, heldUntil: 0 };
 
   it('happens when the last wave is out and no zombie is left, and the simulation stops', () => {
     const s = advanceTo(lastWaveOut([]), 50);
@@ -142,7 +142,7 @@ describe('shamblers attacking a headquarters', () => {
   const withZombie = (x: number, y: number) => ({
     ...battle(),
     nextEmergence: Infinity,
-    zombies: [{ id: 'z1', kind: 'shambler' as const, x, y, dx: 1, dy: 0, legEnds: 9999, mood: 'wander' as const, health: 2, strikesAt: 0 }]
+    zombies: [{ id: 'z1', kind: 'shambler' as const, x, y, dx: 1, dy: 0, legEnds: 9999, mood: 'wander' as const, health: 2, strikesAt: 0, heldUntil: 0 }]
   });
 
   it('wander past a headquarters they have not noticed', () => {
@@ -184,7 +184,7 @@ describe('runners', () => {
   const withRunner = (x: number, y: number, extra: Partial<GameState> = {}): GameState => ({
     ...battle(),
     nextEmergence: Infinity,
-    zombies: [{ id: 'z1', kind: 'runner', x, y, dx: 1, dy: 0, legEnds: 9999, mood: 'wander', health: RUNNER.health, strikesAt: 0 }],
+    zombies: [{ id: 'z1', kind: 'runner', x, y, dx: 1, dy: 0, legEnds: 9999, mood: 'wander', health: RUNNER.health, strikesAt: 0, heldUntil: 0 }],
     ...extra
   });
 

@@ -162,6 +162,15 @@ export function stepZombies(state: GameState): GameState {
   const walls = standingWalls(state.works, state.tick);
 
   for (let z of state.zombies) {
+    // Caught in a net: it stands where it is until the net gives.
+    if (z.heldUntil > 0) {
+      if (state.tick < z.heldUntil) {
+        // Whatever it was at is broken off: freed, it must walk up and wind up its blow again.
+        zombies.push(z.strikesAt === 0 && z.mood === 'wander' ? z : { ...z, mood: 'wander', strikesAt: 0 });
+        continue;
+      }
+      z = { ...z, heldUntil: 0 };
+    }
     const tier = TIERS[z.kind];
     // A zombie in a finished ditch is slowed, whatever it is doing.
     const speed = tier.speed * paceAt(z, state.works, state.tick);
@@ -230,7 +239,7 @@ export function stepZombies(state: GameState): GameState {
     const kind = kindOf(wave, WAVES[wave - 1].count - waveLeft);
     emerged += 1;
     waveLeft -= 1;
-    const fresh: ZombieState = { id: `z${emerged}`, kind, x: HOLE.x, y: HOLE.y, dx: 0, dy: 0, legEnds: 0, mood: 'wander', health: TIERS[kind].health, strikesAt: 0 };
+    const fresh: ZombieState = { id: `z${emerged}`, kind, x: HOLE.x, y: HOLE.y, dx: 0, dy: 0, legEnds: 0, mood: 'wander', health: TIERS[kind].health, strikesAt: 0, heldUntil: 0 };
     const leg = newLeg(fresh, state.tick, wander);
     zombies.push(leg.zombie);
     wander = leg.next;

@@ -98,9 +98,16 @@ An implementation-oriented summary of Team Zombie Defence. Sections marked **(pl
 - An archer never leaves his post. He aims at the nearest zombie within **180 units** of it and keeps to that one while it stays in range. He looses **one arrow (1 damage) every 15 ticks**, the first 15 ticks after taking aim.
 - Shamblers run from an archer they notice (within 90 units) as from any defender.
 
-### Net-throwers, flamethrowers **(planned)**
+### Net-throwers
 
-- **Net-throwers** hold a zombie in place. **Flamethrowers** burn everything in a short cone.
+- Cost **6 coins**.
+- A net-thrower never leaves his post. He picks the nearest zombie within **140 units** of it that is not in a net and keeps to that one while it stays in range and free. **30 ticks** after picking it he throws, then looks for the next.
+- A netted zombie **neither moves nor attacks for 60 ticks**, and is not hurt. Whatever it was doing is broken off: freed, it must walk up to its target and wind up its blow again.
+- Zombies run from a net-thrower they notice as from any defender.
+
+### Flamethrowers **(planned)**
+
+- **Flamethrowers** burn everything in a short cone.
 
 ## Works
 
