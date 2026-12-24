@@ -58,7 +58,10 @@ export const BRUTE: Tier = { ...SHAMBLER, speed: 1.3, radius: 16, notice: 140, h
 /** Tier 5. It makes for a finished ditch it notices and fills it in. */
 export const DIGGER: Tier = { ...SHAMBLER, speed: 1.3, notice: 140, bounty: 4, razes: 'ditch' };
 
-export const TIERS: Record<ZombieKind, Tier> = { shambler: SHAMBLER, runner: RUNNER, stalker: STALKER, brute: BRUTE, digger: DIGGER };
+/** Tier 6. It makes for a standing wall it notices and breaks it down. */
+export const BREAKER: Tier = { ...SHAMBLER, speed: 1.3, notice: 140, bounty: 4, razes: 'wall' };
+
+export const TIERS: Record<ZombieKind, Tier> = { shambler: SHAMBLER, runner: RUNNER, stalker: STALKER, brute: BRUTE, digger: DIGGER, breaker: BREAKER };
 
 export const FIRST_EMERGENCE = 10;
 
@@ -72,8 +75,8 @@ export const WAVES: readonly { count: number; every: number; mix: readonly Zombi
   { count: 18, every: 26, mix: ['shambler', 'runner', 'stalker'] },
   { count: 22, every: 20, mix: ['shambler', 'runner', 'stalker', 'brute'] },
   { count: 26, every: 14, mix: ['digger', 'runner', 'stalker', 'brute'] },
-  { count: 30, every: 12, mix: ['runner', 'stalker', 'brute', 'digger'] },
-  { count: 34, every: 10, mix: ['stalker', 'brute', 'digger'] }
+  { count: 30, every: 12, mix: ['breaker', 'runner', 'stalker', 'brute', 'digger'] },
+  { count: 34, every: 10, mix: ['stalker', 'brute', 'digger', 'breaker'] }
 ];
 
 /** The kind of the `index`th zombie (from 0) of a wave (from 1). */
@@ -340,8 +343,11 @@ export function stepZombies(state: GameState): GameState {
 
   // A defender struck down is gone for good.
   const defenders = hurt.size ? state.defenders.map((d) => (hurt.has(d.id) ? { ...d, health: d.health - hurt.get(d.id)! } : d)).filter((d) => d.health > 0) : state.defenders;
-  // A work undone is gone: a ditch filled in leaves nothing behind.
-  const works = razed.size ? state.works.map((w) => (razed.has(w.id) ? { ...w, health: w.health - razed.get(w.id)! } : w)).filter((w) => w.health > 0) : state.works;
+  // A work undone is gone: a ditch filled in leaves nothing behind, a wall broken down leaves its rubble for a while.
+  const struck = razed.size ? state.works.map((w) => (razed.has(w.id) ? { ...w, health: w.health - razed.get(w.id)! } : w)) : state.works;
+  const works = razed.size ? struck.filter((w) => w.health > 0) : state.works;
+  const broken = struck.filter((w) => w.health <= 0 && w.kind === 'wall');
+  const rubble = broken.length ? [...state.rubble, ...broken.map((w) => ({ id: w.id, seat: w.seat, ax: w.ax, ay: w.ay, bx: w.bx, by: w.by, at: state.tick }))] : state.rubble;
 
-  return { ...state, phase, hqs, generals, defenders, works, zombies, graves, emerged, nextEmergence, wave, waveLeft, rng: { ...state.rng, wander } };
+  return { ...state, phase, hqs, generals, defenders, works, rubble, zombies, graves, emerged, nextEmergence, wave, waveLeft, rng: { ...state.rng, wander } };
 }

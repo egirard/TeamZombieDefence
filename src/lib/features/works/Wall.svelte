@@ -18,6 +18,7 @@
   data-kind="wall"
   data-seat={work.seat}
   data-done={built === 1}
+  data-health={work.health}
   role="img"
   aria-label={built === 1 ? 'Wall' : `Wall being built, ${Math.round(built * 100)}% done`}
 >
@@ -29,6 +30,10 @@
     <line class="edge" x1={work.ax} y1={work.ay} x2={mx} y2={my} stroke-width={WALL.width} />
     <line class="stone" x1={work.ax} y1={work.ay} x2={mx} y2={my} stroke-width={WALL.width - 5} />
     <line class="joints" x1={work.ax} y1={work.ay} x2={mx} y2={my} stroke-width={WALL.width - 5} />
+    {#if work.health < WALL.health}
+      <!-- Breakers have been at it: black breaches along it, closer together the less of it is left. -->
+      <line class="breach" x1={work.ax} y1={work.ay} x2={mx} y2={my} stroke-width={WALL.width} stroke-dasharray="5 {work.health * 9}" data-testid="work-breach-{work.id}" />
+    {/if}
   {/if}
 </g>
 
@@ -57,5 +62,8 @@
   /* Still going up: grey, so a finished wall reads as the one that stops them. */
   .wall[data-done='false'] .stone {
     stroke: #7d7a72;
+  }
+  .breach {
+    stroke: #101815;
   }
 </style>

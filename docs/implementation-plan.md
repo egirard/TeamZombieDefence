@@ -59,8 +59,8 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 020-stalkers-avoid-death-sites
 021-brutes-attack-defenders
 022-diggers-fill-ditches
-— planned —
 023-breakers-break-walls
+— planned —
 024-ladder-zombies
 025-drag-the-general
 026-pause-and-abandon
@@ -228,6 +228,11 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 - Unit tests: the nearest point of a segment, which work is noticed, the digger's numbers and place in the waves, the walk to the ditch, what it ignores, the three spadefuls and the ditch gone, ditch before headquarters and defender before ditch, two diggers.
 
 ### 23. Breakers break walls
+
+- Tier 6, the breaker (1.3 units a tick, notices at 140, bounty 4, stone-grey), walks to a standing wall it notices and breaks it down: a blow every 20 ticks, five to a wall, drawn as breaches along it; the fallen wall leaves rubble for 100 ticks. Breakers are the first zombie of wave 6 and every fifth after.
+- Introduces: `kind: 'breaker'`, rubble for a wall broken down, the breaches drawn on a wall. The walk and the blows are the digger's (`razes`).
+- Scenario 023: a battle from wave 6; a wall is raised; a breaker notices it, walks up, and with five blows it is rubble, cleared 100 ticks later. No other baseline changes.
+- Unit tests: the breaker's numbers and place in the waves, the walk to the wall and where it stops, what it ignores, the five blows, the rubble and its clearing, walking through afterwards, keeping the wall's clearance.
 
 ### 24. Ladder zombies
 

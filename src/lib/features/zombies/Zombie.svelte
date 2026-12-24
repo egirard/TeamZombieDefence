@@ -64,6 +64,11 @@
     fill: #9c6b3a;
     stroke: #e8d8b0;
   }
+  /* A breaker is the grey of stone with a white rim: it makes for walls and breaks them down. */
+  .zombie[data-kind='breaker'] .body {
+    fill: #9aa5ad;
+    stroke: #ffffff;
+  }
   .eye {
     fill: #101815;
   }

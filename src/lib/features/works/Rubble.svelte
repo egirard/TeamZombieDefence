@@ -4,8 +4,8 @@
   let { rubble }: { rubble: RubbleState } = $props();
 </script>
 
-<!-- A wall that would have sealed the zombies in fell down as it was finished: a line of scattered stones for a while. -->
-<g class="rubble" data-testid="rubble-{rubble.id}" data-seat={rubble.seat} role="img" aria-label="Rubble of a wall that crumbled: it would have left the zombies no way out">
+<!-- A wall that fell (it would have sealed the zombies in, or breakers brought it down): a line of scattered stones for a while. -->
+<g class="rubble" data-testid="rubble-{rubble.id}" data-seat={rubble.seat} role="img" aria-label="Rubble of a wall that fell">
   <line class="scatter" x1={rubble.ax} y1={rubble.ay} x2={rubble.bx.toFixed(1)} y2={rubble.by.toFixed(1)} />
   <line class="stones" x1={rubble.ax} y1={rubble.ay} x2={rubble.bx.toFixed(1)} y2={rubble.by.toFixed(1)} />
 </g>

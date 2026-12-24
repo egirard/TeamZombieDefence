@@ -65,7 +65,7 @@ export interface WorkState {
   health: number;
 }
 
-/** Where a wall crumbled as it was finished, and the tick it did. */
+/** Where a wall fell (crumbled as it was finished, or broken down by breakers), and the tick it did. */
 export interface RubbleState {
   id: string;
   seat: SeatId;
@@ -85,7 +85,7 @@ export interface GraveState {
 }
 
 /** The tiers of zombie, from the slow and aimless up. */
-export type ZombieKind = 'shambler' | 'runner' | 'stalker' | 'brute' | 'digger';
+export type ZombieKind = 'shambler' | 'runner' | 'stalker' | 'brute' | 'digger' | 'breaker';
 
 export interface ZombieState {
   id: string;

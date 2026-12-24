@@ -42,7 +42,7 @@ An implementation-oriented summary of Team Zombie Defence. Sections marked **(pl
 - Between the last zombie of one wave and the first of the next there is a **lull of 200 ticks**, whether or not the earlier wave has been cleared.
 - Every seat shows the wave that is out and how many there are (`2/7`).
 - A game can be created as a shorter battle of the first *n* waves (`?waves=n` on the table's address), or as one that begins with wave *n* (`?from=n`), for practice against the later tiers.
-- Each wave is made of the kinds below in a fixed, repeating order from its first zombie: wave 1 is all shamblers; wave 2 is shambler, shambler, runner; wave 3 is shambler, runner, stalker; wave 4 is shambler, runner, stalker, brute; wave 5 is digger, runner, stalker, brute; wave 6 is runner, stalker, brute, digger; wave 7 is stalker, brute, digger.
+- Each wave is made of the kinds below in a fixed, repeating order from its first zombie: wave 1 is all shamblers; wave 2 is shambler, shambler, runner; wave 3 is shambler, runner, stalker; wave 4 is shambler, runner, stalker, brute; wave 5 is digger, runner, stalker, brute; wave 6 is breaker, runner, stalker, brute, digger; wave 7 is stalker, brute, digger, breaker.
 
 ### Tier 1: shamblers
 
@@ -86,9 +86,16 @@ An implementation-oriented summary of Team Zombie Defence. Sections marked **(pl
 - A digger runs from a defender it notices like the lower tiers, ditch or no ditch.
 - Diggers come with wave 5, its first zombie and every fourth after, and with the waves after it.
 
+### Tier 6: breakers
+
+- A breaker is a shambler that moves **1.3 units per tick** and notices at **140 units**. It is drawn stone-grey with a white rim. Its bounty is **4 coins**.
+- A breaker **breaks walls**. A standing wall whose line is within its notice range comes before a headquarters or a general: it walks to the nearest point of the wall, stops 20 units from its line, and lands **one blow every 20 ticks**, the first 20 ticks after getting there. A wall takes **5 blows**; several breakers bring it down faster. Black breaches are drawn along it, closer together with every blow. It stops zombies until the last blow; then it is gone, its **rubble lies for 100 ticks** as when a wall crumbles, and zombies walk through. The coins are not given back.
+- A breaker runs from a defender it notices like the lower tiers, wall or no wall.
+- Breakers come with wave 6, its first zombie and every fifth after, and with wave 7.
+
 ### Higher tiers **(planned)**
 
-- **Breakers** break walls, and **ladder zombies** stand at a wall so others can climb over.
+- **Ladder zombies** stand at a wall so others can climb over.
 
 ## Losing and winning
 
@@ -106,7 +113,7 @@ An implementation-oriented summary of Team Zombie Defence. Sections marked **(pl
 ## Budget
 
 - Each player has their own **purse**, starting at **10 coins**.
-- Every zombie defeated pays its **bounty (2 coins for a shambler, 3 for a runner, 4 for a stalker or a digger, 6 for a brute) to every player's purse**.
+- Every zombie defeated pays its **bounty (2 coins for a shambler, 3 for a runner, 4 for a stalker, a digger or a breaker, 6 for a brute) to every player's purse**.
 - Each seat shows the team's **tally** of zombies defeated.
 
 ## Defenders
