@@ -3,7 +3,7 @@ import { advanceTo } from '$lib/game/sim';
 import type { DefenderState, GameState, ZombieState } from '$lib/game/state';
 import { battle, resetSequence } from '$lib/game/test-fixtures';
 import { archerTarget, guardTarget, inFlame, netTarget, quarryOf } from './sim';
-import { FLAMER, NETTER } from './rules';
+import { FLAMER, NETTER, SUPPLY } from './rules';
 
 beforeEach(resetSequence);
 
@@ -11,7 +11,7 @@ const zombie = (id: string, x: number, y: number, extra: Partial<ZombieState> = 
   id, kind: 'shambler', x, y, dx: 1, dy: 0, legEnds: 99999, mood: 'wander', health: 2, strikesAt: 0, heldUntil: 0, ...extra
 });
 const swordsman = (x: number, y: number, extra: Partial<DefenderState> = {}): DefenderState => ({
-  id: 'd1', seat: 'bottom-1', kind: 'swordsman', px: x, py: y, x, y, strikesAt: 0, quarry: null, health: 4, ...extra
+  id: 'd1', seat: 'bottom-1', kind: 'swordsman', px: x, py: y, x, y, strikesAt: 0, quarry: null, health: 4, supply: 99, ...extra
 });
 /** A battle with the hole silenced and the given units placed by hand, far from the bottom headquarters. */
 const field = (zombies: ZombieState[], defenders: DefenderState[], seats = ['bottom-1']): GameState => ({
@@ -250,5 +250,49 @@ describe('a flamethrower', () => {
     const s = advanceTo(field([walker], [flamer(900, 300)]), 40);
     expect(s.zombies).toEqual([]);
     expect(s.defeated).toBe(1);
+  });
+});
+
+describe('supply', () => {
+  const still = (id: string, x: number, y: number, extra: Partial<ZombieState> = {}) => zombie(id, x, y, { dx: 0, dy: 0, ...extra });
+
+  it('is 24 blows for a swordsman, 20 arrows for an archer, 8 nets for a net-thrower and 30 bursts for a flamethrower', () => {
+    expect(SUPPLY).toEqual({ swordsman: 24, archer: 20, netter: 8, flamer: 30 });
+  });
+  it('goes down by one with every blow of a swordsman, and not while he only runs', () => {
+    // The zombie is pinned against the top edge so it cannot run: the blows land at ticks 15 and 20.
+    let s = advanceTo(field([zombie('z', 300, 12)], [swordsman(300, 60, { supply: 24 })]), 14);
+    expect(s.defenders[0].supply).toBe(24);
+    s = advanceTo(s, 15);
+    expect(s.defenders[0].supply).toBe(23);
+    expect(advanceTo(s, 20).defenders[0].supply).toBe(22);
+  });
+  it('sends a swordsman from the field with his last blow, which still lands', () => {
+    let s = advanceTo(field([zombie('z', 300, 12)], [swordsman(300, 60, { supply: 1 })]), 14);
+    expect(s.defenders).toHaveLength(1);
+    s = advanceTo(s, 15);
+    expect(s.defenders).toEqual([]);
+    expect(s.zombies[0].health).toBe(1);
+  });
+  it('goes down by one with every arrow, and the archer leaves when the quiver is empty', () => {
+    let s = advanceTo(field([still('z', 300, 150, { health: 9 })], [swordsman(300, 300, { kind: 'archer', supply: 2 })]), 16);
+    expect(s.defenders[0].supply).toBe(1);
+    s = advanceTo(s, 31);
+    expect(s.defenders).toEqual([]);
+    expect(s.zombies[0].health).toBe(7);
+  });
+  it('goes down by one with every net thrown, and the last one still holds its zombie', () => {
+    const s = advanceTo(field([still('z', 300, 420)], [swordsman(300, 300, { kind: 'netter', supply: 1 })]), 31);
+    expect(s.defenders).toEqual([]);
+    expect(s.zombies[0].heldUntil).toBe(91);
+  });
+  it('goes down by one with every burst of a flamethrower, however many it burns', () => {
+    const zs = [still('a', 980, 300, { health: 9 }), still('b', 990, 320, { health: 9 })];
+    let s = advanceTo(field(zs, [swordsman(900, 300, { kind: 'flamer', supply: 2 })]), 9);
+    expect(s.defenders[0].supply).toBe(1);
+    expect(s.zombies.map((z) => z.health)).toEqual([8, 8]);
+    s = advanceTo(s, 17);
+    expect(s.defenders).toEqual([]);
+    expect(s.zombies.map((z) => z.health)).toEqual([7, 7]);
   });
 });

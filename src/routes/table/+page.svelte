@@ -22,7 +22,8 @@
   import Netter from '$features/defenders/Netter.svelte';
   import Flamer from '$features/defenders/Flamer.svelte';
   import Wounds from '$features/defenders/Wounds.svelte';
-  import { COST, DEFENDER_KINDS, HEALTH, NO_POST_RADIUS, recruitBlocked } from '$features/defenders/rules';
+  import Supply from '$features/defenders/Supply.svelte';
+  import { COST, DEFENDER_KINDS, HEALTH, SUPPLY, NO_POST_RADIUS, recruitBlocked } from '$features/defenders/rules';
   import { HOLE } from '$features/map/world';
   import Ditch from '$features/works/Ditch.svelte';
   import Wall from '$features/works/Wall.svelte';
@@ -318,6 +319,9 @@
         <Flamer {defender} mark={view.zombies.find((z) => z.id === defender.quarry) ?? null} />
       {:else}
         <Swordsman {defender} />
+      {/if}
+      {#if defender.supply < SUPPLY[defender.kind]}
+        <Supply {defender} />
       {/if}
       {#if defender.health < HEALTH[defender.kind]}
         <Wounds {defender} />

@@ -44,6 +44,8 @@ export interface DefenderState {
   quarry: string | null;
   /** What a brute's blows have left of it; at 0 it is gone. */
   health: number;
+  /** The blows, arrows, nets or bursts it has left; each use takes one, and at 0 it leaves the field. */
+  supply: number;
 }
 
 /** What a general can have built on the field. */

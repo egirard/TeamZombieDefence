@@ -116,10 +116,11 @@ test.describe('027 - Reload in the middle of a battle', () => {
           expect(paused).toMatchObject({ paused: true, tick: 465 });
           expect(await gameState(page)).toEqual(paused);
         } },
-        { spec: 'It is where a battle never reloaded would be: nine zombies defeated, two zombies in nets, the wall breached once (4 of 5)', check: async () => {
+        { spec: 'It is where a battle never reloaded would be: seven zombies defeated, two zombies in nets, the wall breached once (4 of 5), and the archer gone, his twenty arrows shot', check: async () => {
           const s = await gameState(page);
-          expect(s.defeated).toBe(9);
+          expect(s.defeated).toBe(7);
           expect(s.zombies.filter((z) => z.heldUntil > s.tick)).toHaveLength(2);
+          expect(s.defenders.map((d) => [d.kind, d.supply])).toEqual([['swordsman', 24], ['netter', 4], ['flamer', 20]]);
           await expect(page.getByTestId('work-w2')).toHaveAttribute('data-health', '4');
         } }
       ]
@@ -131,15 +132,15 @@ test.describe('027 - Reload in the middle of a battle', () => {
     await steps.step('carries-on', {
       description: 'The left player lets it run again. At tick 480 the battle is where the same battle is without any reload',
       verifications: [
-        { spec: 'The breakers have struck the wall again (3 of 5); the purses hold 29, 41, 39 and 43', check: async () => {
+        { spec: 'The breakers have struck the wall again (3 of 5); the purses hold 21, 33, 31 and 35', check: async () => {
           const s = await gameState(page);
           expect(s.tick).toBe(480);
           expect(s.works.find((w) => w.kind === 'wall')!.health).toBe(3);
-          expect(s.purses).toEqual({ 'bottom-1': 29, 'left-1': 41, 'right-1': 39, 'top-1': 43 });
+          expect(s.purses).toEqual({ 'bottom-1': 21, 'left-1': 33, 'right-1': 31, 'top-1': 35 });
         } },
-        { spec: 'All four defenders and all four headquarters still stand', check: async () => {
+        { spec: 'The three defenders left and all four headquarters still stand', check: async () => {
           const s = await gameState(page);
-          expect(s.defenders).toHaveLength(4);
+          expect(s.defenders).toHaveLength(3);
           expect(s.hqs.map((h) => h.health)).toEqual([20, 20, 20, 20]);
         } },
         { spec: 'No event was rejected', check: async () => {

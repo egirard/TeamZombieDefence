@@ -91,7 +91,7 @@ describe('diggers', () => {
     const works = [ditch({ ax: 150, ay: 620, bx: 300, by: 620 })];
     expect(advanceTo(field([digger(223, 660)], works, { hqs: s0.hqs }), 1).zombies[0]).toMatchObject({ mood: 'approach' });
     expect(advanceTo(field([digger(223, 660)], works, { hqs: s0.hqs }), 1).zombies[0].y).toBeCloseTo(658.7, 9);
-    const guard = { id: 'd1', seat: 'bottom-1' as const, kind: 'archer' as const, px: 223, py: 560, x: 223, y: 560, strikesAt: 0, quarry: null, health: 2 };
+    const guard = { id: 'd1', seat: 'bottom-1' as const, kind: 'archer' as const, px: 223, py: 560, x: 223, y: 560, strikesAt: 0, quarry: null, health: 2, supply: 20 };
     expect(advanceTo(field([digger(223, 660)], works, { defenders: [guard] }), 1).zombies[0].mood).toBe('flee');
   });
   it('two fill it twice as fast', () => {

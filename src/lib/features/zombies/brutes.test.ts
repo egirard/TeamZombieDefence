@@ -13,7 +13,7 @@ const brute = (x: number, y: number, extra: Partial<ZombieState> = {}): ZombieSt
   id: 'z1', kind: 'brute', x, y, dx: 1, dy: 0, legEnds: 9999, mood: 'wander', health: BRUTE.health, strikesAt: 0, heldUntil: 0, ...extra
 });
 const defender = (kind: DefenderState['kind'], x: number, y: number, extra: Partial<DefenderState> = {}): DefenderState => ({
-  id: 'd1', seat: 'bottom-1', kind, px: x, py: y, x, y, strikesAt: 0, quarry: null, health: HEALTH[kind], ...extra
+  id: 'd1', seat: 'bottom-1', kind, px: x, py: y, x, y, strikesAt: 0, quarry: null, health: HEALTH[kind], supply: 99, ...extra
 });
 /** A battle with the hole silenced and only the given units on the field. */
 const field = (zombies: ZombieState[], defenders: DefenderState[], extra: Partial<GameState> = {}): GameState => ({

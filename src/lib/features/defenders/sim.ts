@@ -87,7 +87,8 @@ function approach(x: number, y: number, tx: number, ty: number, speed: number, s
  * One tick of every defender. An archer stands at his post and shoots; a net-thrower throws
  * nets from his; a flamethrower burns every zombie in his cone. A swordsman runs at the nearest zombie in his circle, follows it
  * to the end of his leash, and strikes it when in reach; with nothing to chase he walks back to
- * his post.
+ * his post. Every blow, arrow, net and burst takes one from the defender's supply, and one
+ * whose supply is spent is gone.
  */
 export function stepDefenders(state: GameState): GameState {
   if (state.defenders.length === 0) return state;
@@ -103,7 +104,7 @@ export function stepDefenders(state: GameState): GameState {
       if (d.strikesAt === 0) return { ...d, quarry: mark.id, strikesAt: state.tick + NETTER.throwEvery };
       if (state.tick < d.strikesAt) return d.quarry === mark.id ? d : { ...d, quarry: mark.id };
       nets.set(mark.id, state.tick + NETTER.holdFor);
-      return { ...d, quarry: null, strikesAt: 0 };
+      return { ...d, quarry: null, strikesAt: 0, supply: d.supply - 1 };
     }
     if (d.kind === 'flamer') {
       // A flamethrower never leaves his post: he turns to a zombie in range and burns everything in the cone that way every interval.
@@ -112,7 +113,7 @@ export function stepDefenders(state: GameState): GameState {
       if (d.strikesAt === 0) return { ...d, quarry: mark.id, strikesAt: state.tick + FLAMER.burnEvery };
       if (state.tick < d.strikesAt) return d.quarry === mark.id ? d : { ...d, quarry: mark.id };
       for (const z of inFlame(d, mark, state.zombies)) wounds.set(z.id, (wounds.get(z.id) ?? 0) + 1);
-      return { ...d, quarry: mark.id, strikesAt: state.tick + FLAMER.burnEvery };
+      return { ...d, quarry: mark.id, strikesAt: state.tick + FLAMER.burnEvery, supply: d.supply - 1 };
     }
     if (d.kind === 'archer') {
       // An archer never leaves his post: he takes aim at a zombie in range and looses one arrow every interval.
@@ -121,7 +122,7 @@ export function stepDefenders(state: GameState): GameState {
       if (d.strikesAt === 0) return { ...d, quarry: mark.id, strikesAt: state.tick + ARCHER.shootEvery };
       if (state.tick < d.strikesAt) return d.quarry === mark.id ? d : { ...d, quarry: mark.id };
       wounds.set(mark.id, (wounds.get(mark.id) ?? 0) + 1);
-      return { ...d, quarry: mark.id, strikesAt: state.tick + ARCHER.shootEvery };
+      return { ...d, quarry: mark.id, strikesAt: state.tick + ARCHER.shootEvery, supply: d.supply - 1 };
     }
     const target = quarryOf(d, state.zombies);
     if (!target) return { ...d, ...approach(d.x, d.y, d.px, d.py, SWORDSMAN.speed, 0), strikesAt: 0, quarry: null };
@@ -131,9 +132,10 @@ export function stepDefenders(state: GameState): GameState {
     if (d.strikesAt === 0) return { ...d, ...at, strikesAt: state.tick + SWORDSMAN.strikeEvery };
     if (state.tick < d.strikesAt) return { ...d, ...at };
     wounds.set(target.id, (wounds.get(target.id) ?? 0) + 1);
-    return { ...d, ...at, strikesAt: state.tick + SWORDSMAN.strikeEvery };
+    return { ...d, ...at, strikesAt: state.tick + SWORDSMAN.strikeEvery, supply: d.supply - 1 };
   });
 
   const zombies = nets.size ? state.zombies.map((z) => (nets.has(z.id) ? { ...z, heldUntil: nets.get(z.id)! } : z)) : state.zombies;
-  return woundZombies({ ...state, defenders, zombies }, wounds);
+  // A defender who has used the last of his supply leaves the field: the blow, arrow, net or burst that emptied it still counts.
+  return woundZombies({ ...state, defenders: defenders.some((d) => d.supply <= 0) ? defenders.filter((d) => d.supply > 0) : defenders, zombies }, wounds);
 }

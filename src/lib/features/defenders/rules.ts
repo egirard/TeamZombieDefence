@@ -7,6 +7,8 @@ export const SWORDSMAN = {
   radius: 16,
   /** A brute's blows he can take. */
   health: 4,
+  /** The blows he has in him before he is spent and leaves. */
+  supply: 24,
   /** He guards this far around his post. */
   guard: 150,
   /** Once he is after a zombie he follows it this far from his post before giving up. */
@@ -22,6 +24,8 @@ export const ARCHER = {
   cost: 8,
   radius: 16,
   health: 2,
+  /** The arrows in his quiver. */
+  supply: 20,
   /** He shoots at zombies this far from his post, and never leaves it. */
   range: 180,
   /** One point of damage every this many ticks: slow. */
@@ -32,6 +36,8 @@ export const NETTER = {
   cost: 6,
   radius: 16,
   health: 2,
+  /** The nets he carries. */
+  supply: 8,
   /** He throws at zombies this far from his post, and never leaves it. */
   range: 140,
   /** One net every this many ticks, the first this long after picking his mark. */
@@ -44,6 +50,8 @@ export const FLAMER = {
   cost: 12,
   radius: 16,
   health: 3,
+  /** The bursts in his tank. */
+  supply: 30,
   /** His flame reaches this far from his post, and he never leaves it. */
   range: 110,
   /** One point of damage to every zombie in the flame every this many ticks. */
@@ -56,6 +64,8 @@ export const DEFENDER_KINDS: readonly DefenderKind[] = ['swordsman', 'archer', '
 export const COST: Record<DefenderKind, number> = { swordsman: SWORDSMAN.cost, archer: ARCHER.cost, netter: NETTER.cost, flamer: FLAMER.cost };
 /** How many of a brute's blows each kind can take. */
 export const HEALTH: Record<DefenderKind, number> = { swordsman: SWORDSMAN.health, archer: ARCHER.health, netter: NETTER.health, flamer: FLAMER.health };
+/** What each kind can do before it is spent: a swordsman's blows, an archer's arrows, a net-thrower's nets, a flamethrower's bursts. */
+export const SUPPLY: Record<DefenderKind, number> = { swordsman: SWORDSMAN.supply, archer: ARCHER.supply, netter: NETTER.supply, flamer: FLAMER.supply };
 /** Every defender is this big: a brute strikes one from its own radius plus this. */
 export const DEFENDER_RADIUS = 16;
 export const isDefenderKind = (kind: unknown): kind is DefenderKind => DEFENDER_KINDS.includes(kind as DefenderKind);

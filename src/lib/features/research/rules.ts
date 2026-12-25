@@ -54,12 +54,12 @@ export const INFO: Record<Kind, KindInfo> = {
   swordsman: {
     name: 'Swordsman',
     price: COST.swordsman,
-    properties: [['Health', `${SWORDSMAN.health}`], ['Damage', `1 every ${seconds(SWORDSMAN.strikeEvery)}`], ['Guards', `${SWORDSMAN.guard}`], ['Chases to', `${SWORDSMAN.leash}`]]
+    properties: [['Health', `${SWORDSMAN.health}`], ['Blows', `${SWORDSMAN.supply}`], ['Damage', `1 every ${seconds(SWORDSMAN.strikeEvery)}`], ['Guards', `${SWORDSMAN.guard}`], ['Chases to', `${SWORDSMAN.leash}`]]
   },
   archer: {
     name: 'Archer',
     price: COST.archer,
-    properties: [['Health', `${ARCHER.health}`], ['Damage', `1 every ${seconds(ARCHER.shootEvery)}`], ['Range', `${ARCHER.range}`]]
+    properties: [['Health', `${ARCHER.health}`], ['Arrows', `${ARCHER.supply}`], ['Damage', `1 every ${seconds(ARCHER.shootEvery)}`], ['Range', `${ARCHER.range}`]]
   },
   ditch: {
     name: 'Ditch',
@@ -74,11 +74,11 @@ export const INFO: Record<Kind, KindInfo> = {
   netter: {
     name: 'Net-thrower',
     price: COST.netter,
-    properties: [['Health', `${NETTER.health}`], ['Net holds', seconds(NETTER.holdFor)], ['Throws every', seconds(NETTER.throwEvery)], ['Range', `${NETTER.range}`]]
+    properties: [['Health', `${NETTER.health}`], ['Nets', `${NETTER.supply}`], ['Net holds', seconds(NETTER.holdFor)], ['Throws every', seconds(NETTER.throwEvery)], ['Range', `${NETTER.range}`]]
   },
   flamer: {
     name: 'Flamethrower',
     price: COST.flamer,
-    properties: [['Health', `${FLAMER.health}`], ['Damage', `1 to all in cone, every ${seconds(FLAMER.burnEvery)}`], ['Range', `${FLAMER.range}`]]
+    properties: [['Health', `${FLAMER.health}`], ['Bursts', `${FLAMER.supply}`], ['Damage', `1 to all in cone, every ${seconds(FLAMER.burnEvery)}`], ['Range', `${FLAMER.range}`]]
   }
 };

@@ -69,7 +69,7 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 028-six-seats
 029-responsive-table
 030-research
-031-supplies-run-out      (planned)
+031-supplies-run-out
 032-improve-defenders     (planned)
 033-improve-works         (planned)
 034-balance               (planned)
@@ -293,9 +293,13 @@ Slices 30 to 34 answer prompt 10: make the battle more balanced, challenging and
 - Scenarios 001 to 029 are about the rules they were written for, so they are battles without research (`openTable` asks for `research=off` unless told otherwise) and their baselines do not change.
 - Unit tests: what a seat knows with and without research, the order kinds come on offer, every reason research is blocked or refused, that a kind cannot be recruited or built before it is learned, one seat's research being its own.
 
-### 31. Supplies run out (planned)
+### 31. Supplies run out
 
-- Defenders do not last for ever: besides health, each has a supply that every blow, arrow, net or burst uses up, and leaves the field when it is spent. The supply left is drawn on the defender and listed in the research panel.
+- Defenders do not last for ever: besides health, each has a supply that every blow, arrow, net or burst takes one from (24, 20, 8 and 30), and leaves the field when it is spent. What is left is drawn as a pale ring about a defender who has used some, and the research panel lists each kind's supply.
+- Introduces: `supply` on a defender, `SUPPLY`, `Supply.svelte`. No new event.
+- Scenario 031: a net-thrower fresh (no ring), after his first net (ring, 7 left), with one net left, and gone after the eighth while its zombie is still held.
+- Baselines changed where a defender who has struck, shot, thrown or burned is on screen (007, 012, 018, 019, 021, 027) and where the panel lists a supply (030). The story of 027 changed after tick 300: its archer shoots his twentieth arrow and leaves, so fewer zombies fall and three defenders stand at the end.
+- Unit tests: each kind's supply going down with each use and not otherwise, the last use still counting, the defender gone after it.
 
 ### 32. Improve the defenders (planned)
 
