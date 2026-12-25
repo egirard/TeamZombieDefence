@@ -9,7 +9,7 @@ export function reduceSeats(state: GameState, event: GameEvent): GameState | str
   switch (event.type) {
     case 'game/created': {
       if (state.gameId) return 'game already created';
-      const { gameId, seats, seed, waves, firstWave, research } = event.payload as { gameId?: string; seats?: SeatLayout; seed?: number; waves?: number; firstWave?: number; research?: string };
+      const { gameId, seats, seed, waves, firstWave, research, hunger } = event.payload as { gameId?: string; seats?: SeatLayout; seed?: number; waves?: number; firstWave?: number; research?: string; hunger?: string };
       if (!gameId || !seats) return 'game/created needs gameId and seats';
       if (!Number.isInteger(seed) || seed! <= 0) return 'game/created needs a positive integer seed';
       // A battle is the full set of waves unless the game was created as a shorter one.
@@ -18,8 +18,10 @@ export function reduceSeats(state: GameState, event: GameEvent): GameState | str
       if (firstWave !== undefined && (!Number.isInteger(firstWave) || firstWave < 1 || firstWave > (waves ?? WAVES.length))) return 'a battle begins with one of its own waves';
       // Research is part of a battle unless the game was created without it.
       if (research !== undefined && research !== 'off') return 'research is on unless it is off';
+      // And so is hunger.
+      if (hunger !== undefined && hunger !== 'off') return 'zombies get hungry unless hunger is off';
       const seatStates: SeatState[] = seatsFor(seats).map((s) => ({ id: s.id, uid: null, name: null }));
-      return { ...state, gameId, hostUid: event.actorUid, seed: seed!, seats: seatStates, waves: waves ?? WAVES.length, firstWave: firstWave ?? 1, researchOff: research === 'off' };
+      return { ...state, gameId, hostUid: event.actorUid, seed: seed!, seats: seatStates, waves: waves ?? WAVES.length, firstWave: firstWave ?? 1, researchOff: research === 'off', hungerOff: hunger === 'off' };
     }
     // The occupant is `payload.uid` when the host appends on behalf of a table tap or a phone
     // intent, and the actor otherwise (a client that appends its own events, e.g. Firebase).

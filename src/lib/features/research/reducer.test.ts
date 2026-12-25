@@ -204,7 +204,7 @@ describe('improvements to works', () => {
 
   it('deep ditches: a zombie in that seat\'s ditch moves at a quarter of its speed, in another seat\'s at 0.4', () => {
     const ditch = { id: 'w1', seat: 'bottom-1' as const, kind: 'ditch' as const, ax: 500, ay: 300, bx: 700, by: 300, startedAt: 0, doneAt: 1, health: 3 };
-    const walker = { id: 'z', kind: 'shambler' as const, x: 600, y: 300, dx: 1, dy: 0, legEnds: 99999, mood: 'wander' as const, health: 2, strikesAt: 0, heldUntil: 0 };
+    const walker = { id: 'z', kind: 'shambler' as const, x: 600, y: 300, dx: 1, dy: 0, legEnds: 99999, mood: 'wander' as const, health: 2, born: 99999, strikesAt: 0, heldUntil: 0 };
     const field = (research: Record<string, string[]>) => ({ ...battle(), nextEmergence: Infinity, zombies: [walker], works: [ditch], research });
     expect(advanceTo(field({}), 10).zombies[0].x).toBeCloseTo(600 + 10 * 1.2 * 0.4, 6);
     expect(advanceTo(field({ 'bottom-1': ['ditch-deep'] }), 10).zombies[0].x).toBeCloseTo(600 + 10 * 1.2 * 0.25, 6);

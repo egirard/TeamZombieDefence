@@ -8,7 +8,7 @@ import { BREAKER, kindOf, SHAMBLER, WAVES } from './sim';
 beforeEach(resetSequence);
 
 const breaker = (x: number, y: number, extra: Partial<ZombieState> = {}): ZombieState => ({
-  id: 'z1', kind: 'breaker', x, y, dx: 0, dy: 1, legEnds: 9999, mood: 'wander', health: 2, strikesAt: 0, heldUntil: 0, ...extra
+  id: 'z1', kind: 'breaker', x, y, dx: 0, dy: 1, legEnds: 9999, mood: 'wander', health: 2, born: 99999, strikesAt: 0, heldUntil: 0, ...extra
 });
 /** A wall from (600, 300) down to (600, 500), standing from tick 0 unless told otherwise. */
 const wall = (extra: Partial<WorkState> = {}): WorkState => ({ id: 'w1', seat: 'bottom-1', kind: 'wall', ax: 600, ay: 300, bx: 600, by: 500, startedAt: 0, doneAt: 0, health: 5, ...extra });

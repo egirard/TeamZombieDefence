@@ -9,7 +9,7 @@ import { kindOf, LADDER, SHAMBLER, WAVES } from './sim';
 beforeEach(resetSequence);
 
 const zombie = (id: string, x: number, y: number, extra: Partial<ZombieState> = {}): ZombieState => ({
-  id, kind: 'shambler', x, y, dx: 0, dy: 1, legEnds: 9999, mood: 'wander', health: 2, strikesAt: 0, heldUntil: 0, ...extra
+  id, kind: 'shambler', x, y, dx: 0, dy: 1, legEnds: 9999, mood: 'wander', health: 2, born: 99999, strikesAt: 0, heldUntil: 0, ...extra
 });
 const ladder = (x: number, y: number, extra: Partial<ZombieState> = {}) => zombie('z1', x, y, { kind: 'ladder', ...extra });
 /** A wall from (600, 300) down to (600, 500), standing from tick 0 unless told otherwise. */

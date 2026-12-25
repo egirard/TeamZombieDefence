@@ -62,6 +62,7 @@
     if (six) query.delete('seats');
     else query.set('seats', '6');
     if (gameState.researchOff) query.set('research', 'off');
+    if (gameState.hungerOff) query.set('hunger', 'off');
     query.set('new', '1');
     location.assign(`${base}/table/?${query}`);
   }
@@ -215,6 +216,7 @@
     // The new table is laid as this one was.
     if (six) query.set('seats', '6');
     if (gameState.researchOff) query.set('research', 'off');
+    if (gameState.hungerOff) query.set('hunger', 'off');
     location.assign(`${base}/table/?${query}`);
   }
 

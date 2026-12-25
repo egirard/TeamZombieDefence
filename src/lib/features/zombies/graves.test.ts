@@ -9,7 +9,7 @@ beforeEach(resetSequence);
 
 const grave = (x: number, y: number, at = 0, id = 'g'): GraveState => ({ id, x, y, at });
 const zombie = (kind: ZombieState['kind'], x: number, y: number, extra: Partial<ZombieState> = {}): ZombieState => ({
-  id: 'z1', kind, x, y, dx: 1, dy: 0, legEnds: 9999, mood: 'wander', health: 2, strikesAt: 0, heldUntil: 0, ...extra
+  id: 'z1', kind, x, y, dx: 1, dy: 0, legEnds: 9999, mood: 'wander', health: 2, born: 99999, strikesAt: 0, heldUntil: 0, ...extra
 });
 /** A battle with the hole silenced, nobody on the field but the given zombies, and the given death sites. */
 const field = (zombies: ZombieState[], graves: GraveState[], extra: Partial<GameState> = {}): GameState => ({

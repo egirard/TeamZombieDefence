@@ -83,7 +83,7 @@ describe('general/ordered is rejected', () => {
 });
 
 describe('a general fighting', () => {
-  const zombie = (id: string, x: number, y: number): ZombieState => ({ id, kind: 'shambler', x, y, dx: 0, dy: 0, legEnds: 99999, mood: 'wander', health: 2, strikesAt: 0, heldUntil: 0 });
+  const zombie = (id: string, x: number, y: number): ZombieState => ({ id, kind: 'shambler', x, y, dx: 0, dy: 0, legEnds: 99999, mood: 'wander', health: 2, born: 99999, strikesAt: 0, heldUntil: 0 });
   /** A battle with the hole silenced, the bottom general placed by hand in the open field, and the given zombies standing still. */
   const field = (zombies: ZombieState[], to = { x: 600, y: 300 }, seats = ['bottom-1']): GameState => {
     const s = battle(1234, seats);
@@ -124,7 +124,7 @@ describe('a general fighting', () => {
 });
 
 describe('a shambler that notices a general', () => {
-  const zombie = (id: string, x: number, y: number): ZombieState => ({ id, kind: 'shambler', x, y, dx: 0, dy: 0, legEnds: 99999, mood: 'wander', health: 2, strikesAt: 0, heldUntil: 0 });
+  const zombie = (id: string, x: number, y: number): ZombieState => ({ id, kind: 'shambler', x, y, dx: 0, dy: 0, legEnds: 99999, mood: 'wander', health: 2, born: 99999, strikesAt: 0, heldUntil: 0 });
   const field = (zombies: ZombieState[]): GameState => {
     const s = battle();
     return { ...s, nextEmergence: Infinity, zombies, generals: s.generals.map((g) => ({ ...g, x: 600, y: 300, tx: 600, ty: 300 })) };

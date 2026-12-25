@@ -92,6 +92,8 @@ export type ZombieKind = 'shambler' | 'runner' | 'stalker' | 'brute' | 'digger' 
 export interface ZombieState {
   id: string;
   kind: ZombieKind;
+  /** The tick it came out of the hole. */
+  born: number;
   x: number;
   y: number;
   /** Unit heading of the current wandering leg. */
@@ -107,8 +109,8 @@ export interface ZombieState {
   heldUntil: number;
 }
 
-/** What a zombie is doing: wandering, running from a threat, walking to a target it has noticed (a brute: a defender too), or attacking it. */
-export type ZombieMood = 'wander' | 'flee' | 'approach' | 'attack';
+/** What a zombie is doing: wandering, marching on a headquarters it cannot see yet, running from a threat, walking to a target it has noticed (a brute: a defender too), or attacking it. */
+export type ZombieMood = 'wander' | 'hunt' | 'flee' | 'approach' | 'attack';
 
 /** `abandoned`: the players gave the battle up. */
 export type Phase = 'lobby' | 'playing' | 'lost' | 'won' | 'abandoned';
@@ -129,6 +131,8 @@ export interface GameState {
   research: Record<string, string[]>;
   /** A battle without research: every seat knows every kind from the start. */
   researchOff: boolean;
+  /** A battle without hunger: zombies wander for as long as nothing takes their attention, and never march. */
+  hungerOff: boolean;
   /** Coins per seat. */
   purses: Record<string, number>;
   defenders: DefenderState[];
@@ -172,6 +176,7 @@ export function initialState(): GameState {
     generals: [],
     research: {},
     researchOff: false,
+    hungerOff: false,
     purses: {},
     defenders: [],
     recruited: 0,

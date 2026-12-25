@@ -4,7 +4,7 @@ import { reduce } from '$lib/game/reduce';
 import { advanceTo } from '$lib/game/sim';
 import { battle, created, event, resetSequence } from '$lib/game/test-fixtures';
 import type { GameState, ZombieState } from '$lib/game/state';
-import { kindOf, LULL, noticedHq, randomHeading, RUNNER, SHAMBLER, WAVES } from './sim';
+import { HUNGER, kindOf, LULL, nearestHq, noticedHq, randomHeading, RUNNER, SHAMBLER, WAVES } from './sim';
 
 beforeEach(resetSequence);
 
@@ -53,7 +53,7 @@ describe('waves', () => {
 
 describe('winning', () => {
   const lastWaveOut = (zombies: ZombieState[]): GameState => ({ ...battle(), waves: 1, wave: 1, waveLeft: 0, nextEmergence: 0, zombies });
-  const far = { id: 'z1', kind: 'shambler' as const, x: 1200, y: 200, dx: 0, dy: 0, legEnds: 99999, mood: 'wander' as const, health: 2, strikesAt: 0, heldUntil: 0 };
+  const far = { id: 'z1', kind: 'shambler' as const, x: 1200, y: 200, dx: 0, dy: 0, legEnds: 99999, mood: 'wander' as const, health: 2, born: 99999, strikesAt: 0, heldUntil: 0 };
 
   it('happens when the last wave is out and no zombie is left, and the simulation stops', () => {
     const s = advanceTo(lastWaveOut([]), 50);
@@ -142,7 +142,7 @@ describe('shamblers attacking a headquarters', () => {
   const withZombie = (x: number, y: number) => ({
     ...battle(),
     nextEmergence: Infinity,
-    zombies: [{ id: 'z1', kind: 'shambler' as const, x, y, dx: 1, dy: 0, legEnds: 9999, mood: 'wander' as const, health: 2, strikesAt: 0, heldUntil: 0 }]
+    zombies: [{ id: 'z1', kind: 'shambler' as const, x, y, dx: 1, dy: 0, legEnds: 9999, mood: 'wander' as const, health: 2, born: 99999, strikesAt: 0, heldUntil: 0 }]
   });
 
   it('wander past a headquarters they have not noticed', () => {
@@ -174,9 +174,80 @@ describe('shamblers attacking a headquarters', () => {
     expect(s.hqs[0].health).toBe(0);
     expect(advanceTo(s, 900)).toBe(s);
   });
-  it('lose the seeded one-wave battle at tick 2239 when nobody defends', () => {
+  it('lose the seeded one-wave battle at tick 961 when nobody defends', () => {
     const s = advanceTo(battle(1234, ['bottom-1'], { waves: 1 }), 5000);
-    expect(s).toMatchObject({ phase: 'lost', tick: 2239 });
+    expect(s).toMatchObject({ phase: 'lost', tick: 961 });
+  });
+});
+
+describe('hungry zombies', () => {
+  const hq = (seat: string, x: number, y: number, health = 20) => ({ seat: seat as 'bottom-1', x, y, health });
+  // One zombie that came out at tick 0, placed by hand with the hole silenced; the bottom headquarters is at (223, 750).
+  const born = (x: number, y: number, extra: Partial<GameState> = {}): GameState => ({
+    ...battle(),
+    nextEmergence: Infinity,
+    zombies: [{ id: 'z1', kind: 'shambler', born: 0, x, y, dx: 1, dy: 0, legEnds: 9999, mood: 'wander', health: 2, strikesAt: 0, heldUntil: 0 }],
+    ...extra
+  });
+
+  it('carry the tick they came out of the hole on', () => {
+    expect(advanceTo(battle(), 50).zombies.map((z) => z.born)).toEqual([10, 50]);
+  });
+  it('have the nearest standing headquarters as their mark, however far it is', () => {
+    const hqs = [hq('bottom-1', 223, 750), hq('right-1', 1450, 450)];
+    expect(nearestHq({ x: 700, y: 450 }, hqs)?.seat).toBe('bottom-1');
+    expect(nearestHq({ x: 900, y: 450 }, hqs)?.seat).toBe('right-1');
+    expect(nearestHq({ x: 300, y: 700 }, [hq('bottom-1', 223, 750, 0), hqs[1]])?.seat).toBe('right-1');
+    expect(nearestHq({ x: 300, y: 700 }, [])).toBeNull();
+  });
+  it('wander for 300 ticks after coming out, and no longer', () => {
+    expect(HUNGER).toBe(300);
+    const s = advanceTo(born(800, 450), 299);
+    expect(s.zombies[0].mood).toBe('wander');
+    expect(s.zombies[0].y).toBe(450);
+  });
+  it('then march straight on the nearest headquarters at their own speed, without wandering', () => {
+    const before = advanceTo(born(800, 450), 299);
+    const s = advanceTo(before, 300);
+    const z = s.zombies[0];
+    expect(z.mood).toBe('hunt');
+    const d = Math.hypot(223 - before.zombies[0].x, 750 - before.zombies[0].y);
+    expect(Math.hypot(z.x - before.zombies[0].x, z.y - before.zombies[0].y)).toBeCloseTo(SHAMBLER.speed, 9);
+    expect(Math.hypot(223 - z.x, 750 - z.y)).toBeCloseTo(d - SHAMBLER.speed, 9);
+    // A march takes nothing from the stream that wandering draws on.
+    expect(advanceTo(s, 400).rng).toEqual(s.rng);
+    expect(advanceTo(s, 400).zombies[0].mood).toBe('hunt');
+  });
+  it('go for the headquarters as any zombie does once they notice it', () => {
+    // 136 units from the centre: one step brings its walls within 90.
+    const s = advanceTo({ ...born(223, 614), tick: 400 }, 401);
+    expect(s.zombies[0].mood).toBe('approach');
+  });
+  it('still run from a defender they notice', () => {
+    const guard = { id: 'd1', seat: 'bottom-1' as const, kind: 'archer' as const, px: 800, py: 500, x: 800, y: 500, strikesAt: 0, quarry: null, health: 2, supply: 0 };
+    const s = advanceTo({ ...born(800, 450), tick: 400, defenders: [{ ...guard, supply: 99 }] }, 401);
+    expect(s.zombies[0].mood).toBe('flee');
+  });
+  it('go round a wall that stands in their way', () => {
+    // The wall lies across the straight line from (600, 550) to the headquarters.
+    const wall = { id: 'w1', seat: 'bottom-1' as const, kind: 'wall' as const, ax: 400, ay: 560, bx: 560, by: 700, startedAt: 0, doneAt: 0, health: 5 };
+    let s: GameState = { ...born(600, 550), tick: 400, works: [wall], generals: [] };
+    const start = Math.hypot(223 - 600, 750 - 550);
+    s = advanceTo(s, 700);
+    expect(Math.hypot(223 - s.zombies[0].x, 750 - s.zombies[0].y)).toBeLessThan(start - 150);
+    s = advanceTo(s, 1000);
+    expect(s.hqs[0].health).toBeLessThan(20);
+  });
+  it('never come to it in a battle created without hunger', () => {
+    expect(reduce([created()]).hungerOff).toBe(false);
+    expect(reduce([created('ABCDE', undefined, { hunger: 'off' })]).hungerOff).toBe(true);
+    expect(reduce([created('ABCDE', undefined, { hunger: 'on' })]).diagnostics.map((d) => d.reason)).toEqual(['zombies get hungry unless hunger is off']);
+    const s = advanceTo(born(800, 450, { hungerOff: true }), 400);
+    expect(s.zombies[0]).toMatchObject({ mood: 'wander', y: 450 });
+  });
+  it('wander on when no headquarters stands', () => {
+    const s = advanceTo(born(800, 450, { hqs: [] }), 400);
+    expect(s.zombies[0].mood).toBe('wander');
   });
 });
 
@@ -184,7 +255,7 @@ describe('runners', () => {
   const withRunner = (x: number, y: number, extra: Partial<GameState> = {}): GameState => ({
     ...battle(),
     nextEmergence: Infinity,
-    zombies: [{ id: 'z1', kind: 'runner', x, y, dx: 1, dy: 0, legEnds: 9999, mood: 'wander', health: RUNNER.health, strikesAt: 0, heldUntil: 0 }],
+    zombies: [{ id: 'z1', kind: 'runner', x, y, dx: 1, dy: 0, legEnds: 9999, mood: 'wander', health: RUNNER.health, born: 99999, strikesAt: 0, heldUntil: 0 }],
     ...extra
   });
 

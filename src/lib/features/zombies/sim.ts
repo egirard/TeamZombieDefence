@@ -93,6 +93,24 @@ export function kindOf(wave: number, index: number): ZombieKind {
   return mix[index % mix.length];
 }
 
+/** A zombie that has been out of the hole this long stops wandering and marches on the nearest headquarters. */
+export const HUNGER = 300;
+
+/** The nearest standing headquarters, however far: where a hungry zombie marches. */
+export function nearestHq(z: { x: number; y: number }, hqs: readonly HqState[]): HqState | null {
+  let best: HqState | null = null;
+  let bestDistance = Infinity;
+  for (const hq of hqs) {
+    if (hq.health <= 0) continue;
+    const d = Math.hypot(hq.x - z.x, hq.y - z.y);
+    if (d < bestDistance) {
+      best = hq;
+      bestDistance = d;
+    }
+  }
+  return best;
+}
+
 /** Ticks between the last zombie of one wave and the first of the next. */
 export const LULL = 200;
 
@@ -308,6 +326,15 @@ export function stepZombies(state: GameState): GameState {
       continue;
     }
 
+    const scent = !state.hungerOff && state.tick - z.born >= HUNGER ? nearestHq(z, state.hqs) : null;
+    if (scent) {
+      // Hungry, with nothing in sight: it marches on the nearest headquarters until it notices something.
+      const d = Math.hypot(scent.x - z.x, scent.y - z.y);
+      const step = Math.min(speed, d);
+      zombies.push({ ...z, ...walk({ x: z.x + ((scent.x - z.x) / d) * step, y: z.y + ((scent.y - z.y) / d) * step }, scent), mood: 'hunt', strikesAt: 0 });
+      continue;
+    }
+
     if (z.mood !== 'wander' || state.tick >= z.legEnds) {
       const leg = newLeg({ ...z, mood: 'wander', strikesAt: 0 }, state.tick, wander);
       z = leg.zombie;
@@ -333,7 +360,7 @@ export function stepZombies(state: GameState): GameState {
     const kind = kindOf(wave, WAVES[wave - 1].count - waveLeft);
     emerged += 1;
     waveLeft -= 1;
-    const fresh: ZombieState = { id: `z${emerged}`, kind, x: HOLE.x, y: HOLE.y, dx: 0, dy: 0, legEnds: 0, mood: 'wander', health: TIERS[kind].health, strikesAt: 0, heldUntil: 0 };
+    const fresh: ZombieState = { id: `z${emerged}`, kind, born: state.tick, x: HOLE.x, y: HOLE.y, dx: 0, dy: 0, legEnds: 0, mood: 'wander', health: TIERS[kind].health, strikesAt: 0, heldUntil: 0 };
     const leg = newLeg(fresh, state.tick, wander);
     zombies.push(leg.zombie);
     wander = leg.next;

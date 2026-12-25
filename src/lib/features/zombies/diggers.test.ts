@@ -8,7 +8,7 @@ import { DIGGER, kindOf, SHAMBLER, WAVES } from './sim';
 beforeEach(resetSequence);
 
 const digger = (x: number, y: number, extra: Partial<ZombieState> = {}): ZombieState => ({
-  id: 'z1', kind: 'digger', x, y, dx: 0, dy: 1, legEnds: 9999, mood: 'wander', health: 2, strikesAt: 0, heldUntil: 0, ...extra
+  id: 'z1', kind: 'digger', x, y, dx: 0, dy: 1, legEnds: 9999, mood: 'wander', health: 2, born: 99999, strikesAt: 0, heldUntil: 0, ...extra
 });
 /** A ditch from (600, 300) down to (600, 500), finished at tick 0 unless told otherwise. */
 const ditch = (extra: Partial<WorkState> = {}): WorkState => ({ id: 'w1', seat: 'bottom-1', kind: 'ditch', ax: 600, ay: 300, bx: 600, by: 500, startedAt: 0, doneAt: 0, health: 3, ...extra });

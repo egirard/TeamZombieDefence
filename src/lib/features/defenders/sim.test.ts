@@ -8,7 +8,7 @@ import { FLAMER, NETTER, SUPPLY } from './rules';
 beforeEach(resetSequence);
 
 const zombie = (id: string, x: number, y: number, extra: Partial<ZombieState> = {}): ZombieState => ({
-  id, kind: 'shambler', x, y, dx: 1, dy: 0, legEnds: 99999, mood: 'wander', health: 2, strikesAt: 0, heldUntil: 0, ...extra
+  id, kind: 'shambler', x, y, dx: 1, dy: 0, legEnds: 99999, mood: 'wander', health: 2, born: 99999, strikesAt: 0, heldUntil: 0, ...extra
 });
 const swordsman = (x: number, y: number, extra: Partial<DefenderState> = {}): DefenderState => ({
   id: 'd1', seat: 'bottom-1', kind: 'swordsman', px: x, py: y, x, y, strikesAt: 0, quarry: null, health: 4, supply: 99, ...extra
@@ -109,12 +109,13 @@ describe('a shambler that notices a swordsman', () => {
 });
 
 describe('the seeded battle with one swordsman in front of the headquarters', () => {
-  it('still stands at tick 2250 of a one-wave battle, where the undefended one had fallen at 2239', () => {
+  it('wins a one-wave battle at tick 1474, where the undefended one had fallen at 961', () => {
     let s = battle(1234, ['bottom-1'], { waves: 1 });
     s = { ...s, defenders: [swordsman(223, 660)], purses: { 'bottom-1': 5 } };
     s = advanceTo(s, 2250);
-    expect(s).toMatchObject({ phase: 'playing', defeated: 3, purses: { 'bottom-1': 11 } });
-    expect(s.hqs[0].health).toBe(20);
+    expect(s).toMatchObject({ phase: 'won', defeated: 10, purses: { 'bottom-1': 25 } });
+    expect(s.tick).toBe(1474);
+    expect(s.hqs[0].health).toBe(19);
   });
 });
 

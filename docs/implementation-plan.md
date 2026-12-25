@@ -73,7 +73,9 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 031-supplies-run-out
 032-improve-defenders
 033-improve-works
-034-balance               (planned)
+034-hungry-zombies
+035-the-table-sets-the-horde (planned)
+036-bounties              (planned)
 ```
 
 ## Slice sequence
@@ -317,9 +319,23 @@ Slices 30 to 34 answer prompt 10: make the battle more balanced, challenging and
 - Scenario 033 (seed 42, begun at wave 5, where a lone general earns enough): the wall on offer for 15; learned, with two improvements listed; long walls bought; the reach circle 300 units wide; a wall begun that runs 300 units.
 - Unit tests: each work improvement in the reducer or the simulation, the top-up of standing works, another seat's works untouched.
 
-### 34. Balance (planned)
+### 34. Hungry zombies
 
-- The prices, supplies and waves are set from battles played by scripted players over many seeds, so that a careless team loses and a careful one can win.
+Slices 34 to 36 are the balance prompt 10 asked for. They were set from battles played by scripted players (`src/lib/game/balance.ts`, landed with slice 36): a careless seat that leaves its general at home and posts swordsmen only, and a careful one that keeps a line in front of its headquarters, learns each kind as it comes, and sends its general at raiders. Before these slices no battle ended: zombies wandered, most never met a defender, and nobody earned anything.
+
+- A zombie wanders for 300 ticks after it comes out, then marches on the nearest standing headquarters until something in its notice range takes its attention; its eyes are amber while it marches.
+- Introduces: `born` on a zombie, the mood `hunt`, `HUNGER`, `nearestHq`, the `hunger` option read when a game is created (`hungerOff` in state).
+- Scenario 034 (one wave, nobody posted): all wandering at tick 309; the first hungry at 310; marching straight at 350; the whole wave marching at 670; the headquarters noticed, struck, and lost at tick 961.
+- Scenarios 001 to 033 were written around seeded wanderers (22 of them follow one past its 300th tick), so they are battles without hunger (`openTable` asks for `hunger=off` unless told otherwise, G-19) and their baselines do not change.
+- Unit tests: the tick a zombie is born on, the nearest standing headquarters, wandering until 300 ticks and marching after, a march drawing nothing from the wander stream, noticing a headquarters or a defender on the march, going round a wall, wandering on when no headquarters stands, and in a battle created without hunger.
+
+### 35. The table sets the horde (planned)
+
+- Each wave is half as large again, and as much faster, for every seat taken after the first; a bounty is shared between the purses in whole coins. So a full table fights as hard for each headquarters as a lone player does.
+
+### 36. Bounties (planned)
+
+- Bounties are set from the scripted battles so that a careless team loses and a careful one can win at every size of table, with the scripted players landed beside them.
 
 ## Definition of complete
 

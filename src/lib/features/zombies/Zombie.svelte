@@ -82,6 +82,10 @@
   .zombie[data-mood='attack'] .eye {
     fill: #e23b3b;
   }
+  /* A hungry one, marching on a headquarters it cannot see yet, has eyes of amber. */
+  .zombie[data-mood='hunt'] .eye {
+    fill: #ffb020;
+  }
   /* One that is running from a defender has wide white eyes. */
   .zombie[data-mood='flee'] .eye {
     fill: #fff;

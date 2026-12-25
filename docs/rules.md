@@ -46,14 +46,21 @@ An implementation-oriented summary of Team Zombie Defence. Sections marked **(pl
 - A game can be created as a shorter battle of the first *n* waves (`?waves=n` on the table's address), or as one that begins with wave *n* (`?from=n`), for practice against the later tiers.
 - Each wave is made of the kinds below in a fixed, repeating order from its first zombie: wave 1 is all shamblers; wave 2 is shambler, shambler, runner; wave 3 is shambler, runner, stalker; wave 4 is shambler, runner, stalker, brute; wave 5 is digger, runner, stalker, brute; wave 6 is breaker, runner, stalker, brute, digger; wave 7 is ladder zombie, stalker, brute, digger, breaker.
 
+### Hunger
+
+- A zombie wanders for **300 ticks** (half a minute) after it comes out of the hole. Then it is **hungry**: whenever it has nothing in its notice range to run from or go for, it **marches straight on the nearest standing headquarters** instead of wandering, at its own speed, however far off that is. Its eyes turn amber.
+- A hungry zombie is otherwise what it was. It still runs from a defender it notices and comes back when he is out of sight; it goes for a general, a ditch or a wall as its tier does; and once the headquarters is inside its notice range it goes for it like any other. On the march it goes round walls (or over a ladder) and, a stalker, round death sites, as a zombie going for a target does.
+- A game can be created **without hunger** (`?hunger=off` on the table's address): its zombies wander for as long as nothing takes their attention, for a quiet field to practise on. A new game after such a battle is without hunger too.
+- This holds for every tier. So the horde spreads out from the hole for half a minute and then closes on the table's edges, each zombie on the headquarters nearest to where it has got to: nobody's edge is quiet for long, and the last zombies of a battle come to the players (RQ-26).
+
 ### Tier 1: shamblers
 
 - Speed 1.2 units per tick. Health 2.
-- **Wander:** a shambler picks a random direction and walks it for 40 to 120 ticks, then picks another. One that reaches the edge of the field turns to a new direction.
+- **Wander:** a shambler picks a random direction and walks it for 40 to 120 ticks, then picks another. One that reaches the edge of the field turns to a new direction. After 300 ticks it is hungry and wanders no more (see Hunger).
 - **Notice range 90 units**, measured to a headquarters' walls (its centre is 45 further). A shambler acts only on what is inside that range:
   - a **threat** (a defender within 90 units): it walks directly away from the nearest one, and goes back to wandering once none is in range;
   - otherwise a **target**: a headquarters, or a general in action within 90 units. It goes for whichever is nearer (a headquarters measured to its walls). At a headquarters it attacks for **1 damage every 20 ticks**; a general it has had within 25 units for **12 ticks** it carries off (see Generals);
-  - otherwise it wanders.
+  - otherwise it wanders, or, once it is hungry, marches on the nearest headquarters.
 
 ### Tier 2: runners
 
@@ -241,7 +248,7 @@ Rules the original description left open. Each has the default this project took
 |---|---|---|
 | RQ-1 | How many players? | 1 to 4, one seat per edge, or up to 6 with two seats on each long edge. The players choose before anyone sits down. |
 | RQ-2 | How does the team lose? | When any one HQ falls. Nobody is eliminated while the others play on, and everyone has a reason to defend every HQ. |
-| RQ-3 | How does the team win? | By clearing the last of seven waves: all of it out of the hole and no zombie left standing. Shamblers that wander off must be hunted down; generals draw them in. |
+| RQ-3 | How does the team win? | By clearing the last of seven waves: all of it out of the hole and no zombie left standing. Hungry zombies come to the headquarters by themselves (RQ-26); one that keeps running from a defender must be hunted down, and generals draw them in. |
 | RQ-4 | One shared budget or one per player? | A purse per player. A bounty is paid in full to every purse, so nobody is starved by sitting on a quiet edge and there is nothing to split. |
 | RQ-5 | Grid or free movement? | Free movement in continuous coordinates. |
 | RQ-6 | How does a touch steer the general? | Tap the general (it is marked as chosen), then tap the field. Two taps rather than a drag so several players can do it at once. Dragging from the general to the point is a shortcut for the same order; the two taps always work. |
@@ -263,4 +270,5 @@ Rules the original description left open. Each has the default this project took
 | RQ-23 | "Upgrades become available during play, and the players can choose them": when, at what price, and for whom? | One kind comes on offer with each wave, in the order asked for (swordsmen, archers, ditches, walls) and then net-throwers and flamethrowers, so a new zombie tier and a new answer arrive together. Swordsmen are known from the start: a seat that could post nothing would have no first move. Learning costs coins, so it competes with posting defenders. Each seat learns for itself from its own purse, as it recruits for itself: more players do not make research cheaper, and a player who joins late starts with swordsmen. |
 | RQ-24 | "Most units should have a reasonably limited life (hit points, ammunition, etc)": what ends a defender whom no brute reaches? | A supply that every use takes one from, the same rule for all four kinds: arrows, nets and fuel for those who stand off, and for the swordsman the blows he has in him. Health stays what brutes take. So a line of defenders wears thin as it is used and must be paid for again, and a quiet post lasts. Works are not given a supply: diggers and breakers already undo them. |
 | RQ-25 | Does an improvement reach the defenders already posted? | Yes, at once. A player who buys longbows sees every range circle grow, which is the reward for buying; and since defenders are used up (RQ-24), holding an improvement back for the next recruit would mostly be a rule to explain. More health or supply is added to what a defender has left, not refilled to the new maximum, so buying it is not a way to heal. Accuracy is not improved because nobody misses: every arrow, net and burst hits what it is aimed at. |
+| RQ-26 | Played by scripted players, the battle put no pressure on anybody: zombies wandered at random, most never came near a headquarters, and no battle ended. What brings them on? | Hunger. A zombie wanders for 300 ticks and then marches on the nearest standing headquarters until something in its notice range takes its attention. The first half-minute still spreads each wave over the field, so they arrive from several sides and not in a file; after it every zombie is somebody's problem. Nearest, not weakest or richest, so a player can see whose it will be. An undefended headquarters now falls to the first wave (tick 961 on seed 1234, not 2239), and one swordsman holds it. A battle can still be created without hunger, as it can without research. |
 | RQ-14 | How is a general caught, and for how long are they out? | A shambler that holds a general for 12 ticks carries them off; the general is out for 100 ticks (10 seconds) beside their HQ. While out they cannot be ordered and the seat cannot recruit. |
