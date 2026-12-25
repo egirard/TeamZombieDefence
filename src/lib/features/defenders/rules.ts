@@ -16,7 +16,9 @@ export const SWORDSMAN = {
   speed: 2.5,
   /** He can hit a zombie this close. */
   reach: 25,
-  /** One point of damage every this many ticks. */
+  /** What each blow takes from a zombie. */
+  damage: 1,
+  /** One blow every this many ticks. */
   strikeEvery: 5
 } as const;
 

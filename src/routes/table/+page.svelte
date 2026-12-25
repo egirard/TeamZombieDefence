@@ -23,13 +23,13 @@
   import Flamer from '$features/defenders/Flamer.svelte';
   import Wounds from '$features/defenders/Wounds.svelte';
   import Supply from '$features/defenders/Supply.svelte';
-  import { COST, DEFENDER_KINDS, HEALTH, SUPPLY, NO_POST_RADIUS, recruitBlocked } from '$features/defenders/rules';
+  import { COST, DEFENDER_KINDS, NO_POST_RADIUS, recruitBlocked } from '$features/defenders/rules';
   import { HOLE } from '$features/map/world';
   import Ditch from '$features/works/Ditch.svelte';
   import Wall from '$features/works/Wall.svelte';
   import Rubble from '$features/works/Rubble.svelte';
   import { standingWalls, WORK, WORK_KINDS, workBlocked, workEnd } from '$features/works/rules';
-  import { KINDS, knows, LEARN, researchBlocked, researchReady, type Kind } from '$features/research/rules';
+  import { describe, effect as effectOf, IMPROVEMENTS, improvementBlocked, KINDS, knows, LEARN, researchBlocked, researchReady, stat, type Kind } from '$features/research/rules';
   import { BattleClock, HEARTBEAT_TICKS } from '$features/clock/battle-clock';
   import { advanceTo } from '$lib/game/sim';
   import { manualClock } from '$lib/game/debug';
@@ -186,16 +186,24 @@
   // Research: the panel a seat has open, and the kind it is reading about there, is staging.
   let panels = $state<Record<string, Kind>>({});
   const researching = (seat: Seat) => ({
-    kinds: KINDS.map((kind) => ({ kind, blocked: researchBlocked(view, seat.id, kind), cost: LEARN[kind].cost, wave: LEARN[kind].wave })),
+    kinds: KINDS.map((kind) => ({
+      kind,
+      blocked: researchBlocked(view, seat.id, kind),
+      cost: LEARN[kind].cost,
+      wave: LEARN[kind].wave,
+      info: describe(kind, view.research[seat.id]),
+      improvements: IMPROVEMENTS.filter((i) => i.kind === kind).map((i) => ({ id: i.id, name: i.name, cost: i.cost, effect: effectOf(i), blocked: improvementBlocked(view, seat.id, i) }))
+    })),
     ready: researchReady(view, seat.id),
     chosen: panels[seat.id] ?? null,
     toggle: () => {
       const { [seat.id]: open, ...others } = panels;
       // It opens on what can be learned now, or else on what comes next.
-      panels = open ? others : { ...others, [seat.id]: KINDS.find((k) => researchBlocked(view, seat.id, k) === null) ?? KINDS.find((k) => !knows(view, seat.id, k)) ?? KINDS[0] };
+      panels = open ? others : { ...others, [seat.id]: KINDS.find((k) => researchBlocked(view, seat.id, k) === null) ?? KINDS.find((k) => IMPROVEMENTS.some((i) => i.kind === k && improvementBlocked(view, seat.id, i) === null)) ?? KINDS.find((k) => !knows(view, seat.id, k)) ?? KINDS[0] };
     },
     choose: (kind: Kind) => (panels = { ...panels, [seat.id]: kind }),
-    learn: (kind: Kind) => command('kind/learned', { seat: seat.id, kind })
+    learn: (kind: Kind) => command('kind/learned', { seat: seat.id, kind }),
+    improve: (id: string) => command('improvement/bought', { seat: seat.id, improvement: id })
   });
 
   const recruit = (seat: Seat, kind: DefenderKind) => command('defender/recruited', { seat: seat.id, kind });
@@ -259,7 +267,7 @@
   data-e2e-no-scroll
   data-phase={view.phase}
   data-tick={view.tick}
-  style="--target:{target}px; --rail-length:{Math.min(viewport.w, viewport.h) * 0.45}px; --rail-depth:{target * 2.6}px; --gap:{target * 0.3}px"
+  style="--target:{target}px; --text:{pxFor(5, k, 15)}px; --rail-length:{Math.min(viewport.w, viewport.h) * 0.45}px; --rail-depth:{target * 2.6}px; --gap:{target * 0.3}px"
 >
   <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
   <svg
@@ -311,20 +319,21 @@
       <Zombie {zombie} held={view.tick < zombie.heldUntil} />
     {/each}
     {#each view.defenders as defender (defender.id)}
+      {@const mine = view.research[defender.seat]}
       {#if defender.kind === 'archer'}
-        <Archer {defender} mark={view.zombies.find((z) => z.id === defender.quarry) ?? null} />
+        <Archer {defender} mark={view.zombies.find((z) => z.id === defender.quarry) ?? null} range={stat(mine, 'archer', 'range')} />
       {:else if defender.kind === 'netter'}
         <Netter {defender} mark={view.zombies.find((z) => z.id === defender.quarry) ?? null} />
       {:else if defender.kind === 'flamer'}
-        <Flamer {defender} mark={view.zombies.find((z) => z.id === defender.quarry) ?? null} />
+        <Flamer {defender} mark={view.zombies.find((z) => z.id === defender.quarry) ?? null} range={stat(mine, 'flamer', 'range')} />
       {:else}
         <Swordsman {defender} />
       {/if}
-      {#if defender.supply < SUPPLY[defender.kind]}
-        <Supply {defender} />
+      {#if defender.supply < stat(mine, defender.kind, 'supply')}
+        <Supply {defender} full={stat(mine, defender.kind, 'supply')} />
       {/if}
-      {#if defender.health < HEALTH[defender.kind]}
-        <Wounds {defender} />
+      {#if defender.health < stat(mine, defender.kind, 'health')}
+        <Wounds {defender} full={stat(mine, defender.kind, 'health')} />
       {/if}
     {/each}
     {#each view.generals as general (general.seat)}

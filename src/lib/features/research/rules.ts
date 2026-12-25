@@ -1,7 +1,6 @@
 import type { DefenderKind, GameState, WorkKind } from '$lib/game/state';
 import { ARCHER, COST, FLAMER, NETTER, SWORDSMAN } from '$features/defenders/rules';
 import { DITCH, WALL } from '$features/works/rules';
-import { TICK_MS } from '$lib/game/sim';
 
 /** Everything a seat can come to know how to post or build. */
 export type Kind = DefenderKind | WorkKind;
@@ -28,8 +27,45 @@ export function knows(state: GameState, seat: string, kind: Kind): boolean {
   return state.researchOff || LEARN[kind].cost === 0 || (state.research[seat] ?? []).includes(kind);
 }
 
-/** Why a seat cannot learn a kind right now: it knows it already, its wave is not out yet, or the purse is short. Null when it can. */
-export type ResearchBlocked = 'known' | 'wave' | 'coins' | null;
+/** The numbers each kind starts with. */
+const BASE: Record<Kind, Record<string, number>> = { swordsman: SWORDSMAN, archer: ARCHER, netter: NETTER, flamer: FLAMER, ditch: DITCH, wall: WALL };
+
+/** Something a seat can buy to make a kind it knows better: one of the kind's numbers, raised (or an interval shortened) to `to`. */
+export interface Improvement {
+  id: string;
+  kind: Kind;
+  name: string;
+  stat: string;
+  to: number;
+  cost: number;
+}
+
+export const IMPROVEMENTS: readonly Improvement[] = [
+  { id: 'swordsman-armour', kind: 'swordsman', name: 'Armour', stat: 'health', to: 7, cost: 8 },
+  { id: 'swordsman-stamina', kind: 'swordsman', name: 'Stamina', stat: 'supply', to: 40, cost: 8 },
+  { id: 'swordsman-blades', kind: 'swordsman', name: 'Sharp blades', stat: 'damage', to: 2, cost: 12 },
+  { id: 'archer-quivers', kind: 'archer', name: 'Full quivers', stat: 'supply', to: 35, cost: 8 },
+  { id: 'archer-longbows', kind: 'archer', name: 'Longbows', stat: 'range', to: 240, cost: 10 },
+  { id: 'archer-quickdraw', kind: 'archer', name: 'Quick draw', stat: 'shootEvery', to: 10, cost: 12 },
+  { id: 'netter-bundles', kind: 'netter', name: 'More nets', stat: 'supply', to: 14, cost: 8 },
+  { id: 'netter-heavy', kind: 'netter', name: 'Heavy nets', stat: 'holdFor', to: 100, cost: 10 },
+  { id: 'flamer-tank', kind: 'flamer', name: 'Bigger tank', stat: 'supply', to: 50, cost: 12 },
+  { id: 'flamer-reach', kind: 'flamer', name: 'Longer flame', stat: 'range', to: 150, cost: 12 }
+];
+
+export const improvement = (id: unknown) => IMPROVEMENTS.find((i) => i.id === id) ?? null;
+export const improvementsOf = (kind: Kind) => IMPROVEMENTS.filter((i) => i.kind === kind);
+
+/** One of a kind's numbers as it stands for a seat that has researched `research`: the improved value if it has bought the improvement, otherwise the kind's own. */
+export function stat(research: readonly string[] | undefined, kind: Kind, name: string): number {
+  if (research && research.length) {
+    for (const i of IMPROVEMENTS) if (i.kind === kind && i.stat === name && research.includes(i.id)) return i.to;
+  }
+  return BASE[kind][name];
+}
+
+/** What stops a seat learning a kind or buying an improvement: it has it already, its wave is not out yet, it does not know the kind to be improved, or the purse is short. Null when nothing does. */
+export type ResearchBlocked = 'known' | 'wave' | 'kind' | 'coins' | null;
 
 export function researchBlocked(state: GameState, seat: string, kind: Kind): ResearchBlocked {
   if (knows(state, seat, kind)) return 'known';
@@ -38,47 +74,49 @@ export function researchBlocked(state: GameState, seat: string, kind: Kind): Res
   return null;
 }
 
-/** How many kinds a seat could learn this moment: what its research control counts. */
-export const researchReady = (state: GameState, seat: string) => KINDS.filter((kind) => researchBlocked(state, seat, kind) === null).length;
+export function improvementBlocked(state: GameState, seat: string, i: Improvement): ResearchBlocked {
+  if ((state.research[seat] ?? []).includes(i.id)) return 'known';
+  // A battle without research has no improvements either: every kind is as it was.
+  if (state.researchOff || !knows(state, seat, i.kind)) return 'kind';
+  if ((state.purses[seat] ?? 0) < i.cost) return 'coins';
+  return null;
+}
 
-const seconds = (ticks: number) => `${(ticks * TICK_MS) / 1000} s`;
+/** How many things a seat could learn or buy this moment: what its research control counts. */
+export const researchReady = (state: GameState, seat: string) =>
+  KINDS.filter((kind) => researchBlocked(state, seat, kind) === null).length + IMPROVEMENTS.filter((i) => improvementBlocked(state, seat, i) === null).length;
 
-/** What a player is told about a kind: its name, what one costs, and its properties as label and value. */
+/** Ticks are tenths of a second. */
+const seconds = (ticks: number) => `${ticks / 10} s`;
+
+/** How each number is told to a player: its label and whether it is a count, a time or a share. */
+const PROPERTIES: Record<Kind, [label: string, stat: string, as: 'n' | 's' | '%'][]> = {
+  swordsman: [['Health', 'health', 'n'], ['Blows', 'supply', 'n'], ['Damage', 'damage', 'n'], ['Strikes every', 'strikeEvery', 's'], ['Guards', 'guard', 'n'], ['Chases to', 'leash', 'n']],
+  archer: [['Health', 'health', 'n'], ['Arrows', 'supply', 'n'], ['Shoots every', 'shootEvery', 's'], ['Range', 'range', 'n']],
+  ditch: [['Slows to', 'slow', '%'], ['Longest', 'maxLength', 'n'], ['Spadefuls to fill', 'health', 'n']],
+  wall: [['Longest', 'maxLength', 'n'], ['Blows to break', 'health', 'n']],
+  netter: [['Health', 'health', 'n'], ['Nets', 'supply', 'n'], ['Throws every', 'throwEvery', 's'], ['Net holds', 'holdFor', 's'], ['Range', 'range', 'n']],
+  flamer: [['Health', 'health', 'n'], ['Bursts', 'supply', 'n'], ['Burns every', 'burnEvery', 's'], ['Range', 'range', 'n']]
+};
+
+const NAMES: Record<Kind, string> = { swordsman: 'Swordsman', archer: 'Archer', ditch: 'Ditch', wall: 'Wall', netter: 'Net-thrower', flamer: 'Flamethrower' };
+const PRICE: Record<Kind, number> = { ...COST, ditch: DITCH.cost, wall: WALL.cost };
+
+const tell = (value: number, as: 'n' | 's' | '%') => (as === 's' ? seconds(value) : as === '%' ? `${Math.round(value * 100)}%` : `${value}`);
+
+/** What a player is told about a kind: its name, what one costs, and its properties as label and value, as they stand for a seat that has researched `research`. */
 export interface KindInfo {
   name: string;
   price: number;
   properties: [label: string, value: string][];
 }
 
-export const INFO: Record<Kind, KindInfo> = {
-  swordsman: {
-    name: 'Swordsman',
-    price: COST.swordsman,
-    properties: [['Health', `${SWORDSMAN.health}`], ['Blows', `${SWORDSMAN.supply}`], ['Damage', `1 every ${seconds(SWORDSMAN.strikeEvery)}`], ['Guards', `${SWORDSMAN.guard}`], ['Chases to', `${SWORDSMAN.leash}`]]
-  },
-  archer: {
-    name: 'Archer',
-    price: COST.archer,
-    properties: [['Health', `${ARCHER.health}`], ['Arrows', `${ARCHER.supply}`], ['Damage', `1 every ${seconds(ARCHER.shootEvery)}`], ['Range', `${ARCHER.range}`]]
-  },
-  ditch: {
-    name: 'Ditch',
-    price: DITCH.cost,
-    properties: [['Slows to', `${DITCH.slow * 100}%`], ['Length', `${DITCH.minLength} to ${DITCH.maxLength}`], ['Spadefuls to fill', `${DITCH.health}`]]
-  },
-  wall: {
-    name: 'Wall',
-    price: WALL.cost,
-    properties: [['Stops', 'every zombie'], ['Length', `${WALL.minLength} to ${WALL.maxLength}`], ['Blows to break', `${WALL.health}`]]
-  },
-  netter: {
-    name: 'Net-thrower',
-    price: COST.netter,
-    properties: [['Health', `${NETTER.health}`], ['Nets', `${NETTER.supply}`], ['Net holds', seconds(NETTER.holdFor)], ['Throws every', seconds(NETTER.throwEvery)], ['Range', `${NETTER.range}`]]
-  },
-  flamer: {
-    name: 'Flamethrower',
-    price: COST.flamer,
-    properties: [['Health', `${FLAMER.health}`], ['Bursts', `${FLAMER.supply}`], ['Damage', `1 to all in cone, every ${seconds(FLAMER.burnEvery)}`], ['Range', `${FLAMER.range}`]]
-  }
-};
+export function describe(kind: Kind, research: readonly string[] = []): KindInfo {
+  return { name: NAMES[kind], price: PRICE[kind], properties: PROPERTIES[kind].map(([label, name, as]) => [label, tell(stat(research, kind, name), as)]) };
+}
+
+/** What an improvement does, in the words of the panel: the property it changes, from what it is to what it will be. */
+export function effect(i: Improvement): { label: string; from: string; to: string } {
+  const [label, , as] = PROPERTIES[i.kind].find(([, name]) => name === i.stat)!;
+  return { label, from: tell(BASE[i.kind][i.stat], as), to: tell(i.to, as) };
+}

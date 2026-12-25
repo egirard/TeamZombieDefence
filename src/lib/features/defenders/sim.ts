@@ -1,6 +1,7 @@
 import type { DefenderState, GameState, ZombieState } from '$lib/game/state';
 import { woundZombies } from '$features/zombies/sim';
 import { ARCHER, FLAMER, NETTER, SWORDSMAN } from './rules';
+import { stat } from '$features/research/rules';
 
 /** The zombie nearest to a swordsman among those inside the circle he guards around his post. */
 export function guardTarget(d: DefenderState, zombies: readonly ZombieState[]): ZombieState | null {
@@ -62,7 +63,7 @@ export function netTarget(d: DefenderState, zombies: readonly ZombieState[], tic
  * and inside the cone, 30 degrees either side of the line from his post to his mark. Measured
  * with a dot product, so no trigonometry.
  */
-export function inFlame(d: DefenderState, mark: { x: number; y: number }, zombies: readonly ZombieState[]): ZombieState[] {
+export function inFlame(d: DefenderState, mark: { x: number; y: number }, zombies: readonly ZombieState[], range: number = FLAMER.range): ZombieState[] {
   const ux = mark.x - d.px;
   const uy = mark.y - d.py;
   const ul = Math.hypot(ux, uy);
@@ -70,7 +71,7 @@ export function inFlame(d: DefenderState, mark: { x: number; y: number }, zombie
     const vx = z.x - d.px;
     const vy = z.y - d.py;
     const vl = Math.hypot(vx, vy);
-    if (vl > FLAMER.range) return false;
+    if (vl > range) return false;
     // One standing on the post, or a mark standing on it, is in the flame whichever way it points.
     return ul === 0 || vl === 0 || ux * vx + uy * vy >= FLAMER.spread * ul * vl - 1e-9;
   });
@@ -97,32 +98,35 @@ export function stepDefenders(state: GameState): GameState {
   const nets = new Map<string, number>();
 
   const defenders = state.defenders.map((d): DefenderState => {
+    // His numbers are his kind's, as improved by what his seat has researched.
+    const of = (name: string) => stat(state.research[d.seat], d.kind, name);
     if (d.kind === 'netter') {
       // A net-thrower never leaves his post: he picks a zombie in range that is free and throws a net over it every interval.
       const mark = netTarget(d, state.zombies, state.tick, nets);
       if (!mark) return d.quarry === null && d.strikesAt === 0 ? d : { ...d, strikesAt: 0, quarry: null };
       if (d.strikesAt === 0) return { ...d, quarry: mark.id, strikesAt: state.tick + NETTER.throwEvery };
       if (state.tick < d.strikesAt) return d.quarry === mark.id ? d : { ...d, quarry: mark.id };
-      nets.set(mark.id, state.tick + NETTER.holdFor);
+      nets.set(mark.id, state.tick + of('holdFor'));
       return { ...d, quarry: null, strikesAt: 0, supply: d.supply - 1 };
     }
     if (d.kind === 'flamer') {
       // A flamethrower never leaves his post: he turns to a zombie in range and burns everything in the cone that way every interval.
-      const mark = archerTarget(d, state.zombies, FLAMER.range);
+      const range = of('range');
+      const mark = archerTarget(d, state.zombies, range);
       if (!mark) return d.quarry === null && d.strikesAt === 0 ? d : { ...d, strikesAt: 0, quarry: null };
       if (d.strikesAt === 0) return { ...d, quarry: mark.id, strikesAt: state.tick + FLAMER.burnEvery };
       if (state.tick < d.strikesAt) return d.quarry === mark.id ? d : { ...d, quarry: mark.id };
-      for (const z of inFlame(d, mark, state.zombies)) wounds.set(z.id, (wounds.get(z.id) ?? 0) + 1);
+      for (const z of inFlame(d, mark, state.zombies, range)) wounds.set(z.id, (wounds.get(z.id) ?? 0) + 1);
       return { ...d, quarry: mark.id, strikesAt: state.tick + FLAMER.burnEvery, supply: d.supply - 1 };
     }
     if (d.kind === 'archer') {
       // An archer never leaves his post: he takes aim at a zombie in range and looses one arrow every interval.
-      const mark = archerTarget(d, state.zombies);
+      const mark = archerTarget(d, state.zombies, of('range'));
       if (!mark) return d.quarry === null && d.strikesAt === 0 ? d : { ...d, strikesAt: 0, quarry: null };
-      if (d.strikesAt === 0) return { ...d, quarry: mark.id, strikesAt: state.tick + ARCHER.shootEvery };
+      if (d.strikesAt === 0) return { ...d, quarry: mark.id, strikesAt: state.tick + of('shootEvery') };
       if (state.tick < d.strikesAt) return d.quarry === mark.id ? d : { ...d, quarry: mark.id };
       wounds.set(mark.id, (wounds.get(mark.id) ?? 0) + 1);
-      return { ...d, quarry: mark.id, strikesAt: state.tick + ARCHER.shootEvery, supply: d.supply - 1 };
+      return { ...d, quarry: mark.id, strikesAt: state.tick + of('shootEvery'), supply: d.supply - 1 };
     }
     const target = quarryOf(d, state.zombies);
     if (!target) return { ...d, ...approach(d.x, d.y, d.px, d.py, SWORDSMAN.speed, 0), strikesAt: 0, quarry: null };
@@ -131,7 +135,7 @@ export function stepDefenders(state: GameState): GameState {
     // In reach: the first blow lands after one interval, then one every interval.
     if (d.strikesAt === 0) return { ...d, ...at, strikesAt: state.tick + SWORDSMAN.strikeEvery };
     if (state.tick < d.strikesAt) return { ...d, ...at };
-    wounds.set(target.id, (wounds.get(target.id) ?? 0) + 1);
+    wounds.set(target.id, (wounds.get(target.id) ?? 0) + of('damage'));
     return { ...d, ...at, strikesAt: state.tick + SWORDSMAN.strikeEvery, supply: d.supply - 1 };
   });
 

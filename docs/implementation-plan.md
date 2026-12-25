@@ -33,6 +33,7 @@ See [commit-contract.md](commit-contract.md).
 | `work/started` | `seat`, `kind` (`ditch`, from 16 `wall`), `x`, `y`, `tick` | 15 |
 | `game/paused`, `game/resumed`, `game/abandoned` | `seat`, `tick` | 26 |
 | `kind/learned` | `seat`, `kind` (`archer`, `ditch`, `wall`, `netter`, `flamer`), `tick` | 30 |
+| `improvement/bought` | `seat`, `improvement` (an id from `IMPROVEMENTS`), `tick` | 32 |
 
 Derived by replay, never stored: every zombie (position, heading, mood, health), every death site, every HQ's health, every general's and defender's position and every defender's health, purses, what each seat has learned, the tally of zombies defeated, the phase (`lobby`, `playing`, `lost`, `won`, `abandoned`), whether the battle is paused.
 
@@ -70,7 +71,7 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 029-responsive-table
 030-research
 031-supplies-run-out
-032-improve-defenders     (planned)
+032-improve-defenders
 033-improve-works         (planned)
 034-balance               (planned)
 ```
@@ -301,9 +302,13 @@ Slices 30 to 34 answer prompt 10: make the battle more balanced, challenging and
 - Baselines changed where a defender who has struck, shot, thrown or burned is on screen (007, 012, 018, 019, 021, 027) and where the panel lists a supply (030). The story of 027 changed after tick 300: its archer shoots his twentieth arrow and leaves, so fewer zombies fall and three defenders stand at the end.
 - Unit tests: each kind's supply going down with each use and not otherwise, the last use still counting, the defender gone after it.
 
-### 32. Improve the defenders (planned)
+### 32. Improve the defenders
 
-- Once a seat knows a kind of defender, its panel offers improvements to it for coins: more health, a larger supply, harder or faster blows, longer range.
+- Once a seat knows a kind of defender, its panel offers improvements to it for coins: more health, a larger supply, harder or faster blows, longer range or a longer hold (ten in all, two or three a kind). Each changes one property and says from what to what; it holds at once for the seat's defenders on the field.
+- Introduces: `IMPROVEMENTS`, `stat` (a kind's number as it stands for a seat), `improvementBlocked`, `describe`, `effect`, event `improvement/bought`, the `up` icon, `--text` (text sized for the screen). The panel is laid out in two columns so that it stays clear of the neighbouring seat. The defender simulation, the recruit reducer and the range, supply and wound drawings take their numbers from `stat`.
+- Scenario 032: an archer posted; the archer tab lists three improvements; longbows bought, the range circle grows and he aims at a zombie more than 180 units off; full quivers bought, and the archer on the field goes from 4 arrows to 19 of 35.
+- Scenario 030 changes: its control counts the improvements a fresh purse can buy, and the panel opens on the swordsman.
+- Unit tests: every improvement changes a number its kind has; each one's effect in the simulation; one seat's improvements not reaching another's defenders; the top-up of defenders on the field; every reason a purchase is blocked or refused.
 
 ### 33. Improve the works (planned)
 

@@ -3,8 +3,8 @@
   import { seatColour } from '$features/seats/colours';
   import { ARCHER } from './rules';
 
-  /** `mark` is the zombie he is aiming at, if any. */
-  let { defender, mark }: { defender: DefenderState; mark: ZombieState | null } = $props();
+  /** `mark` is the zombie he is aiming at, if any; `range` how far his seat's archers shoot. */
+  let { defender, mark, range = ARCHER.range }: { defender: DefenderState; mark: ZombieState | null; range?: number } = $props();
 </script>
 
 <!-- How far he can shoot from his post. -->
@@ -12,7 +12,7 @@
   class="range"
   cx={defender.px}
   cy={defender.py}
-  r={ARCHER.range}
+  r={range}
   style="--seat:{seatColour(defender.seat)}"
   data-testid="range-{defender.id}"
 />

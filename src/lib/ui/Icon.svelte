@@ -1,6 +1,6 @@
 <script lang="ts">
   // Inline SVG icons. Every icon is direction-agnostic and carries no text.
-  interface Props { name: 'sit' | 'player' | 'table' | 'play' | 'again' | 'coin' | 'sword' | 'skull' | 'hole' | 'bow' | 'wave' | 'ditch' | 'wall' | 'net' | 'flame' | 'pause' | 'flag' | 'yes' | 'no' | 'seats4' | 'seats6' | 'screen-small' | 'screen-large' | 'research' | 'lock'; size?: string }
+  interface Props { name: 'sit' | 'player' | 'table' | 'play' | 'again' | 'coin' | 'sword' | 'skull' | 'hole' | 'bow' | 'wave' | 'ditch' | 'wall' | 'net' | 'flame' | 'pause' | 'flag' | 'yes' | 'no' | 'seats4' | 'seats6' | 'screen-small' | 'screen-large' | 'research' | 'lock' | 'up'; size?: string }
   let { name, size = '1.6em' }: Props = $props();
 </script>
 
@@ -61,6 +61,9 @@
   {:else if name === 'research'}
     <!-- An open book: something to learn. -->
     <path d="M12 6c-2-1.5-5-2-9-2v14c4 0 7 .5 9 2c2-1.5 5-2 9-2V4c-4 0-7 .5-9 2z" /><path d="M12 6v14" />
+  {:else if name === 'up'}
+    <!-- Two chevrons pointing up: better. -->
+    <path d="M6 12l6-6 6 6" /><path d="M6 19l6-6 6 6" />
   {:else if name === 'lock'}
     <rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" />
   {:else if name === 'hole'}

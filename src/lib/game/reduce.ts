@@ -16,7 +16,7 @@ export type Step = (state: GameState, event: GameEvent) => GameState | string | 
 const steps: Step[] = [reduceSeats, reduceClock, reduceGenerals, reduceDefenders, reduceWorks, reduceResearch];
 
 /** What players tell their troops to do. */
-const ORDERS: ReadonlySet<string> = new Set(['general/ordered', 'defender/recruited', 'work/started', 'kind/learned']);
+const ORDERS: ReadonlySet<string> = new Set(['general/ordered', 'defender/recruited', 'work/started', 'kind/learned', 'improvement/bought']);
 
 export function reduceOne(state: GameState, event: GameEvent): GameState {
   if (event.schemaVersion !== SCHEMA_VERSION || event.reducerVersion !== REDUCER_VERSION) {

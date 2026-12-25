@@ -296,3 +296,40 @@ describe('supply', () => {
     expect(s.zombies.map((z) => z.health)).toEqual([7, 7]);
   });
 });
+
+describe('improvements a seat has bought', () => {
+  const still = (id: string, x: number, y: number, extra: Partial<ZombieState> = {}) => zombie(id, x, y, { dx: 0, dy: 0, ...extra });
+  const with_ = (research: string[], zombies: ZombieState[], defenders: DefenderState[]): GameState => ({ ...field(zombies, defenders), research: { 'bottom-1': research } });
+
+  it('sharp blades: a swordsman cuts a shambler down with one blow where it took two', () => {
+    // Pinned against the top edge so it cannot run; the first blow lands at tick 15.
+    expect(advanceTo(with_([], [zombie('z', 300, 12)], [swordsman(300, 60)]), 15).zombies[0].health).toBe(1);
+    const s = advanceTo(with_(['swordsman-blades'], [zombie('z', 300, 12)], [swordsman(300, 60)]), 15);
+    expect(s.zombies).toEqual([]);
+    expect(s.defenders[0].supply).toBe(98);
+  });
+  it('longbows: an archer aims at a zombie 240 units off, which he could not at 180', () => {
+    const far = [still('z', 300, 70)];
+    expect(advanceTo(with_([], far, [swordsman(300, 300, { kind: 'archer' })]), 1).defenders[0].quarry).toBeNull();
+    expect(advanceTo(with_(['archer-longbows'], far, [swordsman(300, 300, { kind: 'archer' })]), 1).defenders[0]).toMatchObject({ quarry: 'z', strikesAt: 16 });
+  });
+  it('quick draw: an archer looses every 10 ticks where it was 15', () => {
+    let s = advanceTo(with_(['archer-quickdraw'], [still('z', 300, 150, { health: 9 })], [swordsman(300, 300, { kind: 'archer' })]), 1);
+    expect(s.defenders[0].strikesAt).toBe(11);
+    s = advanceTo(s, 21);
+    expect(s.zombies[0].health).toBe(7);
+  });
+  it('heavy nets: a net holds for 100 ticks where it held for 60', () => {
+    const s = advanceTo(with_(['netter-heavy'], [still('z', 300, 420)], [swordsman(300, 300, { kind: 'netter' })]), 31);
+    expect(s.zombies[0].heldUntil).toBe(131);
+  });
+  it('longer flame: a flamethrower burns a zombie 150 units off, which he could not at 110', () => {
+    const far = [still('z', 1040, 300, { health: 3 })];
+    expect(advanceTo(with_([], far, [swordsman(900, 300, { kind: 'flamer' })]), 9).zombies[0].health).toBe(3);
+    expect(advanceTo(with_(['flamer-reach'], far, [swordsman(900, 300, { kind: 'flamer' })]), 9).zombies[0].health).toBe(2);
+  });
+  it('are one seat\'s own: another seat\'s archer shoots no further', () => {
+    const s = advanceTo({ ...field([still('z', 300, 70)], [swordsman(300, 300, { kind: 'archer', seat: 'bottom-1' })]), research: { 'top-1': ['archer-longbows'] } }, 1);
+    expect(s.defenders[0].quarry).toBeNull();
+  });
+});

@@ -1,22 +1,32 @@
 <script lang="ts">
   import Icon from '$lib/ui/Icon.svelte';
-  import { INFO, type Kind, type ResearchBlocked } from './rules';
+  import type { Kind, KindInfo, ResearchBlocked } from './rules';
 
   const KIND_ICON = { swordsman: 'sword', archer: 'bow', netter: 'net', flamer: 'flame', ditch: 'ditch', wall: 'wall' } as const;
 
   interface Props {
     seat: string;
-    /** Every kind there is, in the order they come on offer, and where this seat stands with each. */
-    kinds: { kind: Kind; blocked: ResearchBlocked; cost: number; wave: number }[];
+    /** Every kind there is, in the order they come on offer: where this seat stands with it, what it is told about it, and the improvements to it with what each changes. */
+    kinds: {
+      kind: Kind;
+      blocked: ResearchBlocked;
+      cost: number;
+      wave: number;
+      info: KindInfo;
+      improvements: { id: string; name: string; cost: number; effect: { label: string; from: string; to: string }; blocked: ResearchBlocked }[];
+    }[];
     /** The kind the seat is reading about. */
     chosen: Kind;
     onchoose: (kind: Kind) => void;
     onlearn: (kind: Kind) => void;
+    onimprove: (id: string) => void;
   }
-  let { seat, kinds, chosen, onchoose, onlearn }: Props = $props();
+  let { seat, kinds, chosen, onchoose, onlearn, onimprove }: Props = $props();
 
   const shown = $derived(kinds.find((k) => k.kind === chosen) ?? kinds[0]);
-  const info = $derived(INFO[shown.kind]);
+  const info = $derived(shown.info);
+  /** Something about this kind can be had this moment: the kind itself, or an improvement to it. */
+  const ready = (k: Props['kinds'][number]) => k.blocked === null || k.improvements.some((i) => i.blocked === null);
 </script>
 
 <!-- What this seat knows and can learn. It lies on the field in front of the seat, facing its player, while the battle goes on beneath it. -->
@@ -27,43 +37,71 @@
         class="tab"
         data-testid="research-tab-{k.kind}-{seat}"
         data-state={k.blocked ?? 'ready'}
-        aria-label={`${INFO[k.kind].name}: ${{ known: 'known', wave: `on offer from wave ${k.wave}`, coins: `can be learned for ${k.cost} coins`, ready: `can be learned for ${k.cost} coins` }[k.blocked ?? 'ready']}`}
+        data-ready={ready(k)}
+        aria-label={`${k.info.name}: ${{ known: 'known', wave: `on offer from wave ${k.wave}`, coins: `can be learned for ${k.cost} coins`, ready: `can be learned for ${k.cost} coins`, kind: '' }[k.blocked ?? 'ready']}`}
         aria-pressed={k.kind === shown.kind}
         onclick={() => onchoose(k.kind)}
       >
         <Icon name={KIND_ICON[k.kind]} />
-        {#if k.blocked === null}<span class="dot"></span>{/if}
+        {#if ready(k)}<span class="dot"></span>{/if}
       </button>
     {/each}
   </div>
   <div class="detail" data-testid="research-detail-{seat}" data-kind={shown.kind} data-state={shown.blocked ?? 'ready'}>
-    <div class="text">
+    <div class="head">
       <span class="name">{info.name}</span>
+      {#if shown.blocked === 'known'}
+        <span class="known" data-testid="research-known-{seat}" role="img" aria-label="Known"><Icon name="yes" /></span>
+      {:else if shown.blocked === 'wave'}
+        <!-- Not on offer yet: the wave that brings it. -->
+        <span class="locked" data-testid="research-wave-{seat}" role="img" aria-label={`On offer from wave ${shown.wave}`}><Icon name="lock" /><Icon name="wave" /><span>{shown.wave}</span></span>
+      {:else}
+        <button
+          class="learn"
+          data-testid="research-learn-{seat}"
+          data-blocked={shown.blocked ?? ''}
+          aria-label={`Learn the ${info.name.toLowerCase()} for ${shown.cost} coins`}
+          aria-disabled={shown.blocked !== null}
+          onclick={() => shown.blocked === null && onlearn(shown.kind)}
+        >
+          <Icon name="research" />
+          <span class="cost">{shown.cost}</span>
+        </button>
+      {/if}
+    </div>
+    <div class="body">
       <dl>
         {#each [['Each costs', `${info.price} coins`], ...info.properties] as [label, value] (label)}
           <dt>{label}</dt>
           <dd>{value}</dd>
         {/each}
       </dl>
+      {#if shown.blocked === 'known' && shown.improvements.length > 0}
+        <!-- What can be bought to make a kind the seat knows better, each with the property it changes. -->
+        <ul class="improvements">
+          {#each shown.improvements as i (i.id)}
+            <li data-testid="improvement-{i.id}-{seat}" data-state={i.blocked ?? 'ready'}>
+              <span class="what"><span class="iname">{i.name}</span> <span class="effect">{i.effect.label} <span class="change">{i.effect.from} → <b>{i.effect.to}</b></span></span></span>
+              {#if i.blocked === 'known'}
+                <span class="known" role="img" aria-label="Bought"><Icon name="yes" /></span>
+              {:else}
+                <button
+                  class="learn"
+                  data-testid="improvement-buy-{i.id}-{seat}"
+                  data-blocked={i.blocked ?? ''}
+                  aria-label={`Buy ${i.name.toLowerCase()} for ${i.cost} coins: ${i.effect.label.toLowerCase()} ${i.effect.from} to ${i.effect.to}`}
+                  aria-disabled={i.blocked !== null}
+                  onclick={() => i.blocked === null && onimprove(i.id)}
+                >
+                  <Icon name="up" />
+                  <span class="cost">{i.cost}</span>
+                </button>
+              {/if}
+            </li>
+          {/each}
+        </ul>
+      {/if}
     </div>
-    {#if shown.blocked === 'known'}
-      <span class="known" data-testid="research-known-{seat}" role="img" aria-label="Known"><Icon name="yes" /></span>
-    {:else if shown.blocked === 'wave'}
-      <!-- Not on offer yet: the wave that brings it. -->
-      <span class="locked" data-testid="research-wave-{seat}" role="img" aria-label={`On offer from wave ${shown.wave}`}><Icon name="lock" /><Icon name="wave" /><span>{shown.wave}</span></span>
-    {:else}
-      <button
-        class="learn"
-        data-testid="research-learn-{seat}"
-        data-blocked={shown.blocked ?? ''}
-        aria-label={`Learn the ${info.name.toLowerCase()} for ${shown.cost} coins`}
-        aria-disabled={shown.blocked !== null}
-        onclick={() => shown.blocked === null && onlearn(shown.kind)}
-      >
-        <Icon name="research" />
-        <span class="cost">{shown.cost}</span>
-      </button>
-    {/if}
   </div>
 </div>
 
@@ -74,17 +112,17 @@
     bottom: calc(100% + var(--gap));
     translate: -50% 0;
     box-sizing: border-box;
-    width: calc(var(--target) * 15);
-    max-width: var(--rail-length);
+    /* As wide as the rail it belongs to: never over a neighbour's. Text is sized for the screen, like the controls. */
+    width: var(--rail-length);
     padding: var(--gap);
     display: flex;
     flex-direction: column;
-    gap: var(--gap);
+    gap: calc(var(--gap) * 0.7);
     border: 3px solid var(--seat);
     border-radius: calc(var(--target) * 0.4);
     background: rgb(20 29 26 / 0.92);
     color: var(--paper);
-    font-size: calc(var(--target) * 0.5);
+    font-size: var(--text);
     line-height: 1.25;
   }
   button {
@@ -121,7 +159,7 @@
   .tab[aria-pressed='true'] {
     box-shadow: 0 0 0 3px var(--paper);
   }
-  /* It can be learned this moment. */
+  /* Something here can be had this moment. */
   .dot {
     position: absolute;
     right: -0.25em;
@@ -132,25 +170,29 @@
     background: #f5d76e;
     border: 2px solid var(--ink);
   }
-  .detail {
+  .head {
     display: flex;
     align-items: center;
-    gap: var(--gap);
-  }
-  .text {
-    flex: 1;
-    min-width: 0;
+    justify-content: space-between;
+    min-height: var(--target);
   }
   .name {
     font-weight: 700;
-    font-size: 1.2em;
+    font-size: 1.3em;
     color: var(--seat);
   }
+  /* What the kind is, and beside it what would make it better. */
+  .body {
+    display: flex;
+    align-items: flex-start;
+    gap: calc(var(--gap) * 1.5);
+  }
   dl {
-    margin: 0.2em 0 0;
+    flex: 1;
+    margin: 0;
     display: grid;
     grid-template-columns: max-content 1fr;
-    column-gap: 0.8em;
+    column-gap: 0.7em;
   }
   dt {
     opacity: 0.65;
@@ -158,6 +200,37 @@
   dd {
     margin: 0;
     font-weight: 700;
+  }
+  .improvements {
+    flex: 1.4;
+    list-style: none;
+    margin: 0;
+    padding: 0 0 0 calc(var(--gap) * 1.5);
+    border-left: 2px solid rgb(232 216 176 / 0.25);
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--gap) * 0.6);
+  }
+  .improvements li {
+    display: flex;
+    align-items: center;
+    gap: var(--gap);
+    min-height: var(--target);
+  }
+  .what {
+    flex: 1;
+    min-width: 0;
+  }
+  .iname {
+    font-weight: 700;
+    color: var(--seat);
+  }
+  .effect {
+    display: block;
+    opacity: 0.9;
+  }
+  .change {
+    white-space: nowrap;
   }
   .learn[aria-disabled='true'] {
     opacity: 0.35;
@@ -187,7 +260,9 @@
   .locked {
     display: flex;
     align-items: center;
+    justify-content: center;
     gap: 0.2em;
+    min-width: var(--target);
     font-size: calc(var(--target) * 0.55);
     font-weight: 700;
     flex: none;

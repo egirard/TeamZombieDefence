@@ -148,7 +148,24 @@ An implementation-oriented summary of Team Zombie Defence. Sections marked **(pl
 
 - A seat **learns** a kind that is on offer by paying for it from its own purse, at any moment of the battle. What one seat has learned the others have not (RQ-23). Only then does that kind's control appear at the seat; the cost of each defender or work is still paid every time.
 - Each seat has a **research control**, which counts the kinds that seat could learn this moment. It opens a **panel** on the field in front of the seat, facing its player: a tab for every kind (known, ready to learn, or waiting for its wave), and for the tab chosen its name, what one costs, its properties, and either a tick, the control to learn it with its price, or the wave that will bring it. The battle does not stop while a panel is open. Pausing closes the panels, and nothing is learned while the battle is paused.
-- A game can be created **without research** (`?research=off` on the table's address): every seat knows every kind from the start and there is no research control. A new game after such a battle is without research too.
+- Once a seat knows a kind of defender, the panel lists **improvements** to it, each bought once for coins:
+
+| Kind | Improvement | Changes | Costs |
+|---|---|---|---|
+| Swordsman | Armour | health 4 to 7 | 8 |
+| Swordsman | Stamina | blows 24 to 40 | 8 |
+| Swordsman | Sharp blades | damage 1 to 2 a blow | 12 |
+| Archer | Full quivers | arrows 20 to 35 | 8 |
+| Archer | Longbows | range 180 to 240 | 10 |
+| Archer | Quick draw | an arrow every 15 ticks to every 10 | 12 |
+| Net-thrower | More nets | nets 8 to 14 | 8 |
+| Net-thrower | Heavy nets | a net holds 60 ticks to 100 | 10 |
+| Flamethrower | Bigger tank | bursts 30 to 50 | 12 |
+| Flamethrower | Longer flame | range 110 to 150 | 12 |
+
+- An improvement is the seat's own, like the kinds it has learned, and **holds at once** for that seat's defenders already on the field as well as those posted later: a longer range is drawn and used from that tick, and more health or a larger supply is added to what each defender has left (RQ-25). The panel gives each kind's properties as they stand for that seat.
+- The research control counts improvements the seat could buy this moment along with kinds it could learn.
+- A game can be created **without research** (`?research=off` on the table's address): every seat knows every kind from the start, nothing can be improved, and there is no research control. A new game after such a battle is without research too.
 
 ## Defenders
 
@@ -241,4 +258,5 @@ Rules the original description left open. Each has the default this project took
 | RQ-22 | Who may pause, carry on or abandon, and must the others agree? | Any seated player, alone. It is a co-operative game played at one table: whoever needs the battle stopped can say so out loud as well. Abandoning is behind two steps (pause, then the flag) and a confirmation at the same seat, so a stray touch cannot end a battle. An abandoned battle counts as neither a win nor a loss. |
 | RQ-23 | "Upgrades become available during play, and the players can choose them": when, at what price, and for whom? | One kind comes on offer with each wave, in the order asked for (swordsmen, archers, ditches, walls) and then net-throwers and flamethrowers, so a new zombie tier and a new answer arrive together. Swordsmen are known from the start: a seat that could post nothing would have no first move. Learning costs coins, so it competes with posting defenders. Each seat learns for itself from its own purse, as it recruits for itself: more players do not make research cheaper, and a player who joins late starts with swordsmen. |
 | RQ-24 | "Most units should have a reasonably limited life (hit points, ammunition, etc)": what ends a defender whom no brute reaches? | A supply that every use takes one from, the same rule for all four kinds: arrows, nets and fuel for those who stand off, and for the swordsman the blows he has in him. Health stays what brutes take. So a line of defenders wears thin as it is used and must be paid for again, and a quiet post lasts. Works are not given a supply: diggers and breakers already undo them. |
+| RQ-25 | Does an improvement reach the defenders already posted? | Yes, at once. A player who buys longbows sees every range circle grow, which is the reward for buying; and since defenders are used up (RQ-24), holding an improvement back for the next recruit would mostly be a rule to explain. More health or supply is added to what a defender has left, not refilled to the new maximum, so buying it is not a way to heal. Accuracy is not improved because nobody misses: every arrow, net and burst hits what it is aimed at. |
 | RQ-14 | How is a general caught, and for how long are they out? | A shambler that holds a general for 12 ticks carries them off; the general is out for 100 ticks (10 seconds) beside their HQ. While out they cannot be ordered and the seat cannot recruit. |
