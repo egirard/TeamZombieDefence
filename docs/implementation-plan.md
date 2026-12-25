@@ -72,7 +72,7 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 030-research
 031-supplies-run-out
 032-improve-defenders
-033-improve-works         (planned)
+033-improve-works
 034-balance               (planned)
 ```
 
@@ -310,9 +310,12 @@ Slices 30 to 34 answer prompt 10: make the battle more balanced, challenging and
 - Scenario 030 changes: its control counts the improvements a fresh purse can buy, and the panel opens on the swordsman.
 - Unit tests: every improvement changes a number its kind has; each one's effect in the simulation; one seat's improvements not reaching another's defenders; the top-up of defenders on the field; every reason a purchase is blocked or refused.
 
-### 33. Improve the works (planned)
+### 33. Improve the works
 
-- The same for ditches and walls: deeper ditches, stronger and longer walls.
+- The same for ditches and walls: deep ditches (slow to a quarter), lined banks (6 spadefuls), thick walls (10 blows), long walls (300 units). Health is added to the seat's works already on the field.
+- Introduces: four more entries in `IMPROVEMENTS`; `workEnd` and `paceAt` take the seat's own length and slowing; the ditch and wall drawings take the health a new one has.
+- Scenario 033 (seed 42, begun at wave 5, where a lone general earns enough): the wall on offer for 15; learned, with two improvements listed; long walls bought; the reach circle 300 units wide; a wall begun that runs 300 units.
+- Unit tests: each work improvement in the reducer or the simulation, the top-up of standing works, another seat's works untouched.
 
 ### 34. Balance (planned)
 

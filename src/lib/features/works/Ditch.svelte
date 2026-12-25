@@ -4,13 +4,14 @@
   import { builtFraction, DITCH } from './rules';
 
   /** `tick` is the tick being shown: a ditch is dug from its near end to its far end. */
-  let { work, tick }: { work: WorkState; tick: number } = $props();
+  /** `full` is the health a new work of this kind and seat has. */
+  let { work, tick, full = DITCH.health }: { work: WorkState; tick: number; full?: number } = $props();
 
   const built = $derived(builtFraction(work, tick));
   const mx = $derived((work.ax + (work.bx - work.ax) * built).toFixed(1));
   const my = $derived((work.ay + (work.by - work.ay) * built).toFixed(1));
   // A digger fills it in a third at a time: the earth is shown thrown back in from the near end.
-  const filled = $derived(1 - work.health / DITCH.health);
+  const filled = $derived(1 - work.health / full);
   const fx = $derived((work.ax + (work.bx - work.ax) * filled).toFixed(1));
   const fy = $derived((work.ay + (work.by - work.ay) * filled).toFixed(1));
 </script>

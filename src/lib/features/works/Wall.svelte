@@ -4,7 +4,8 @@
   import { builtFraction, WALL } from './rules';
 
   /** `tick` is the tick being shown: a wall is raised from its near end to its far end. */
-  let { work, tick }: { work: WorkState; tick: number } = $props();
+  /** `full` is the health a new work of this kind and seat has. */
+  let { work, tick, full = WALL.health }: { work: WorkState; tick: number; full?: number } = $props();
 
   const built = $derived(builtFraction(work, tick));
   const mx = $derived((work.ax + (work.bx - work.ax) * built).toFixed(1));
@@ -30,7 +31,7 @@
     <line class="edge" x1={work.ax} y1={work.ay} x2={mx} y2={my} stroke-width={WALL.width} />
     <line class="stone" x1={work.ax} y1={work.ay} x2={mx} y2={my} stroke-width={WALL.width - 5} />
     <line class="joints" x1={work.ax} y1={work.ay} x2={mx} y2={my} stroke-width={WALL.width - 5} />
-    {#if work.health < WALL.health}
+    {#if work.health < full}
       <!-- Breakers have been at it: black breaches along it, closer together the less of it is left. -->
       <line class="breach" x1={work.ax} y1={work.ay} x2={mx} y2={my} stroke-width={WALL.width} stroke-dasharray="5 {work.health * 9}" data-testid="work-breach-{work.id}" />
     {/if}

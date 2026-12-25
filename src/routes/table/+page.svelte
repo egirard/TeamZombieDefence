@@ -152,7 +152,7 @@
       staged = staged.slice(0, -1);
       return;
     }
-    if (!workEnd(last.what, general, to)) return;
+    if (!workEnd(last.what, general, to, stat(view.research[last.seat], last.what, 'maxLength'))) return;
     staged = staged.slice(0, -1);
     command('work/started', { seat: last.seat, kind: last.what, ...to });
   }
@@ -294,16 +294,16 @@
     {/each}
     {#each view.works as work (work.id)}
       {#if work.kind === 'wall'}
-        <Wall {work} tick={view.tick} />
+        <Wall {work} tick={view.tick} full={stat(view.research[work.seat], 'wall', 'health')} />
       {:else}
-        <Ditch {work} tick={view.tick} />
+        <Ditch {work} tick={view.tick} full={stat(view.research[work.seat], 'ditch', 'health')} />
       {/if}
     {/each}
     {#each staged.filter((s) => s.what !== 'order') as s (s.seat)}
       {@const general = view.generals.find((g) => g.seat === s.seat)}
       {#if general && s.what !== 'order'}
         <!-- How far a work can reach from this seat's general: the next tap inside the field decides where it runs. -->
-        <circle class="reach" data-testid="work-reach-{s.seat}" cx={general.x.toFixed(1)} cy={general.y.toFixed(1)} r={WORK[s.what].maxLength} />
+        <circle class="reach" data-testid="work-reach-{s.seat}" cx={general.x.toFixed(1)} cy={general.y.toFixed(1)} r={stat(view.research[s.seat], s.what, 'maxLength')} />
       {/if}
     {/each}
     {#each view.graves as grave (grave.id)}

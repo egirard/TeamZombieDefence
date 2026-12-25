@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { reduce, reduceOne } from '$lib/game/reduce';
 import { battle, created, event, resetSequence } from '$lib/game/test-fixtures';
+import { advanceTo } from '$lib/game/sim';
 import { describe as tell, effect, IMPROVEMENTS, improvementBlocked, KINDS, knows, LEARN, researchBlocked, researchReady, stat } from './rules';
 
 beforeEach(resetSequence);
@@ -162,5 +163,51 @@ describe('improvements', () => {
     expect(reasons([...started(), buy('swordsman-blades', 5)])).toEqual(['not enough coins']);
     expect(reasons([...started(), buy('swordsman-wings', 5)])).toEqual(['no improvement called swordsman-wings']);
     expect(reasons([created(), event('seat/taken', { seat: 'bottom-1', uid: 'a' }), event('game/started', { seat: 'bottom-1', tick: 0 }), buy('swordsman-armour', 5)])).toEqual(['seat bottom-1 has not learned the swordsman']);
+  });
+});
+
+describe('improvements to works', () => {
+  const buy = (id: string, tick: number) => event('improvement/bought', { seat: 'bottom-1', improvement: id, tick });
+  const start = (kind: string, x: number, y: number, tick: number) => event('work/started', { seat: 'bottom-1', kind, x, y, tick });
+  /** A battle begun at wave 4 in which bottom-1 knows both works and has coins to spare. */
+  const builder = (research: string[] = []) => ({ ...reduce(started(4)), purses: { 'bottom-1': 60 }, research: { 'bottom-1': ['ditch', 'wall', ...research] } });
+  const length = (w: { ax: number; ay: number; bx: number; by: number }) => Math.hypot(w.bx - w.ax, w.by - w.ay);
+
+  it('are two to each work', () => {
+    expect(IMPROVEMENTS.filter((i) => i.kind === 'ditch').map((i) => i.stat)).toEqual(['slow', 'health']);
+    expect(IMPROVEMENTS.filter((i) => i.kind === 'wall').map((i) => i.stat)).toEqual(['health', 'maxLength']);
+  });
+
+  it('long walls: a wall runs up to 300 units where it stopped at 200', () => {
+    // The general stands at (223, 660); the tap is 500 units to his right.
+    expect(length(reduceOne(builder(), start('wall', 723, 660, 1)).works[0])).toBeCloseTo(200, 6);
+    const long = reduceOne(builder(['wall-long']), start('wall', 723, 660, 1));
+    expect(length(long.works[0])).toBeCloseTo(300, 6);
+    expect(long.works[0].doneAt).toBe(301);
+    expect(length(reduceOne(builder(['wall-long']), start('ditch', 723, 660, 1)).works[0])).toBeCloseTo(260, 6);
+  });
+
+  it('thick walls and lined banks: a new work takes twice the blows or spadefuls', () => {
+    expect(reduceOne(builder(), start('wall', 423, 660, 1)).works[0].health).toBe(5);
+    expect(reduceOne(builder(['wall-thick']), start('wall', 423, 660, 1)).works[0].health).toBe(10);
+    expect(reduceOne(builder(['ditch-lined']), start('ditch', 423, 660, 1)).works[0].health).toBe(6);
+  });
+
+  it('are added to the seat\'s works already standing, and to no one else\'s and no other kind', () => {
+    let s = reduceOne(reduceOne(builder(), start('wall', 423, 660, 1)), start('ditch', 223, 460, 2));
+    s = { ...s, works: [{ ...s.works[0], health: 2 }, s.works[1], { ...s.works[0], id: 'w9', seat: 'top-1' }] };
+    s = reduceOne(s, buy('wall-thick', 3));
+    expect(s.diagnostics).toEqual([]);
+    expect(s.works.map((w) => w.health)).toEqual([7, 3, 5]);
+    expect(s.defenders).toEqual([]);
+  });
+
+  it('deep ditches: a zombie in that seat\'s ditch moves at a quarter of its speed, in another seat\'s at 0.4', () => {
+    const ditch = { id: 'w1', seat: 'bottom-1' as const, kind: 'ditch' as const, ax: 500, ay: 300, bx: 700, by: 300, startedAt: 0, doneAt: 1, health: 3 };
+    const walker = { id: 'z', kind: 'shambler' as const, x: 600, y: 300, dx: 1, dy: 0, legEnds: 99999, mood: 'wander' as const, health: 2, strikesAt: 0, heldUntil: 0 };
+    const field = (research: Record<string, string[]>) => ({ ...battle(), nextEmergence: Infinity, zombies: [walker], works: [ditch], research });
+    expect(advanceTo(field({}), 10).zombies[0].x).toBeCloseTo(600 + 10 * 1.2 * 0.4, 6);
+    expect(advanceTo(field({ 'bottom-1': ['ditch-deep'] }), 10).zombies[0].x).toBeCloseTo(600 + 10 * 1.2 * 0.25, 6);
+    expect(advanceTo(field({ 'top-1': ['ditch-deep'] }), 10).zombies[0].x).toBeCloseTo(600 + 10 * 1.2 * 0.4, 6);
   });
 });

@@ -1,6 +1,6 @@
 import type { GameEvent } from '$lib/game/events';
 import type { GameState } from '$lib/game/state';
-import { knows } from '$features/research/rules';
+import { knows, stat } from '$features/research/rules';
 import { insideWorld, isWorkKind, WORK, workBlocked, workEnd, workLength } from './rules';
 
 export function reduceWorks(state: GameState, event: GameEvent): GameState | string | null {
@@ -17,9 +17,10 @@ export function reduceWorks(state: GameState, event: GameEvent): GameState | str
       if (blocked === 'coins') return 'not enough coins';
       if (blocked === 'out') return 'the general is out of action';
       // The work runs from where the general stands at this tick towards the point given.
-      const end = workEnd(kind, general, { x, y });
+      const mine = state.research[general.seat];
+      const end = workEnd(kind, general, { x, y }, stat(mine, kind, 'maxLength'));
       if (!end) return `a ${kind} is at least ${WORK[kind].minLength} units long`;
-      const work = { id: `w${state.worksStarted + 1}`, seat: general.seat, kind, ax: general.x, ay: general.y, bx: end.x, by: end.y, startedAt: state.tick, doneAt: 0, health: WORK[kind].health };
+      const work = { id: `w${state.worksStarted + 1}`, seat: general.seat, kind, ax: general.x, ay: general.y, bx: end.x, by: end.y, startedAt: state.tick, doneAt: 0, health: stat(mine, kind, 'health') };
       work.doneAt = state.tick + Math.ceil(workLength(work) / WORK[kind].rate);
       return { ...state, purses: { ...state.purses, [general.seat]: state.purses[general.seat] - WORK[kind].cost }, works: [...state.works, work], worksStarted: state.worksStarted + 1 };
     }

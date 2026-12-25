@@ -6,6 +6,7 @@ import { parseSeatId } from '$lib/tabletop/seats';
 import { HQ_RADIUS } from '$features/hq/placement';
 import { DEFENDER_RADIUS } from '$features/defenders/rules';
 import { nearestOnSegment, noticedWork, paceAt, RAZE_REACH, slideAlong, standingWalls, wallStopping } from '$features/works/rules';
+import { stat } from '$features/research/rules';
 import { graveStopping, remembered, skirt } from './graves';
 import { atLadder, climb, ladderOver, laddersUp } from './ladders';
 
@@ -212,7 +213,7 @@ export function stepZombies(state: GameState): GameState {
     }
     const tier = TIERS[z.kind];
     // A zombie in a finished ditch is slowed, whatever it is doing.
-    const speed = tier.speed * paceAt(z, state.works, state.tick);
+    const speed = tier.speed * paceAt(z, state.works, state.tick, (ditch) => stat(state.research[ditch.seat], 'ditch', 'slow'));
     const inField = (p: { x: number; y: number }) => ({ x: clamp(p.x, tier.radius, WORLD.width - tier.radius), y: clamp(p.y, tier.radius, WORLD.height - tier.radius) });
     /** The death sites this zombie will not go near: all of them for a stalker, none for the others. */
     const dread = tier.dreads ? graves : [];

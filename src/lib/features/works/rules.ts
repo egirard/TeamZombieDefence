@@ -39,12 +39,12 @@ export const workLength = (w: { ax: number; ay: number; bx: number; by: number }
 
 /**
  * Where a work started at `from` towards `to` ends: at `to`, or at the work's greatest length
- * on the way there. Null when `to` is nearer than its least length.
+ * (`longest`, when the seat has lengthened it) on the way there. Null when `to` is nearer than its least length.
  */
-export function workEnd(kind: WorkKind, from: Point, to: Point): Point | null {
+export function workEnd(kind: WorkKind, from: Point, to: Point, longest: number = WORK[kind].maxLength): Point | null {
   const d = Math.hypot(to.x - from.x, to.y - from.y);
   if (d < WORK[kind].minLength) return null;
-  const length = Math.min(d, WORK[kind].maxLength);
+  const length = Math.min(d, longest);
   return { x: from.x + ((to.x - from.x) / d) * length, y: from.y + ((to.y - from.y) / d) * length };
 }
 
@@ -100,10 +100,10 @@ export function workBlocked(state: GameState, seat: string, kind: WorkKind): Wor
   return null;
 }
 
-/** The fraction of its speed a zombie standing at `p` moves at: slowed in a finished ditch, otherwise 1. */
-export function paceAt(p: Point, works: readonly WorkState[], tick: number): number {
+/** The fraction of its speed a zombie standing at `p` moves at: slowed in a finished ditch (by `slowOf` it, when its seat has deepened its ditches), otherwise 1. */
+export function paceAt(p: Point, works: readonly WorkState[], tick: number, slowOf: (ditch: WorkState) => number = () => DITCH.slow): number {
   for (const w of works) {
-    if (w.kind === 'ditch' && isDone(w, tick) && distanceToSegment(p, { x: w.ax, y: w.ay }, { x: w.bx, y: w.by }) <= DITCH.width / 2) return DITCH.slow;
+    if (w.kind === 'ditch' && isDone(w, tick) && distanceToSegment(p, { x: w.ax, y: w.ay }, { x: w.bx, y: w.by }) <= DITCH.width / 2) return slowOf(w);
   }
   return 1;
 }

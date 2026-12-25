@@ -148,7 +148,7 @@ An implementation-oriented summary of Team Zombie Defence. Sections marked **(pl
 
 - A seat **learns** a kind that is on offer by paying for it from its own purse, at any moment of the battle. What one seat has learned the others have not (RQ-23). Only then does that kind's control appear at the seat; the cost of each defender or work is still paid every time.
 - Each seat has a **research control**, which counts the kinds that seat could learn this moment. It opens a **panel** on the field in front of the seat, facing its player: a tab for every kind (known, ready to learn, or waiting for its wave), and for the tab chosen its name, what one costs, its properties, and either a tick, the control to learn it with its price, or the wave that will bring it. The battle does not stop while a panel is open. Pausing closes the panels, and nothing is learned while the battle is paused.
-- Once a seat knows a kind of defender, the panel lists **improvements** to it, each bought once for coins:
+- Once a seat knows a kind, the panel lists **improvements** to it, each bought once for coins:
 
 | Kind | Improvement | Changes | Costs |
 |---|---|---|---|
@@ -162,8 +162,12 @@ An implementation-oriented summary of Team Zombie Defence. Sections marked **(pl
 | Net-thrower | Heavy nets | a net holds 60 ticks to 100 | 10 |
 | Flamethrower | Bigger tank | bursts 30 to 50 | 12 |
 | Flamethrower | Longer flame | range 110 to 150 | 12 |
+| Ditch | Deep ditches | zombies in it move at 0.25 of their speed, not 0.4 | 8 |
+| Ditch | Lined banks | spadefuls to fill 3 to 6 | 8 |
+| Wall | Thick walls | blows to break 5 to 10 | 10 |
+| Wall | Long walls | greatest length 200 to 300 | 10 |
 
-- An improvement is the seat's own, like the kinds it has learned, and **holds at once** for that seat's defenders already on the field as well as those posted later: a longer range is drawn and used from that tick, and more health or a larger supply is added to what each defender has left (RQ-25). The panel gives each kind's properties as they stand for that seat.
+- An improvement is the seat's own, like the kinds it has learned, and **holds at once** for that seat's defenders already on the field as well as those posted later: a longer range is drawn and used from that tick, and more health or a larger supply is added to what each defender has left (RQ-25). It is the same for works: a deeper ditch slows more from that tick, lined banks and thick walls are added to what each of the seat's ditches and walls has left, and a longer wall is one started afterwards. The panel gives each kind's properties as they stand for that seat.
 - The research control counts improvements the seat could buy this moment along with kinds it could learn.
 - A game can be created **without research** (`?research=off` on the table's address): every seat knows every kind from the start, nothing can be improved, and there is no research control. A new game after such a battle is without research too.
 

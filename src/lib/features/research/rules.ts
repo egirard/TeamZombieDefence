@@ -50,7 +50,11 @@ export const IMPROVEMENTS: readonly Improvement[] = [
   { id: 'netter-bundles', kind: 'netter', name: 'More nets', stat: 'supply', to: 14, cost: 8 },
   { id: 'netter-heavy', kind: 'netter', name: 'Heavy nets', stat: 'holdFor', to: 100, cost: 10 },
   { id: 'flamer-tank', kind: 'flamer', name: 'Bigger tank', stat: 'supply', to: 50, cost: 12 },
-  { id: 'flamer-reach', kind: 'flamer', name: 'Longer flame', stat: 'range', to: 150, cost: 12 }
+  { id: 'flamer-reach', kind: 'flamer', name: 'Longer flame', stat: 'range', to: 150, cost: 12 },
+  { id: 'ditch-deep', kind: 'ditch', name: 'Deep ditches', stat: 'slow', to: 0.25, cost: 8 },
+  { id: 'ditch-lined', kind: 'ditch', name: 'Lined banks', stat: 'health', to: 6, cost: 8 },
+  { id: 'wall-thick', kind: 'wall', name: 'Thick walls', stat: 'health', to: 10, cost: 10 },
+  { id: 'wall-long', kind: 'wall', name: 'Long walls', stat: 'maxLength', to: 300, cost: 10 }
 ];
 
 export const improvement = (id: unknown) => IMPROVEMENTS.find((i) => i.id === id) ?? null;
