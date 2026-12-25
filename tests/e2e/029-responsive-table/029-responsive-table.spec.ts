@@ -69,7 +69,8 @@ test.describe('029 - Responsive table', () => {
         { spec: 'The battle is the same battle on every screen', check: async () => {
           const s = await gameState(page);
           expect(s.tick).toBe(100);
-          expect(s.zombies.map((z) => z.id)).toEqual(['z1', 'z2', 'z3']);
+          // Six seats: the first wave is 35 zombies, one every 11 ticks.
+          expect(s.zombies.map((z) => z.id)).toEqual(['z1', 'z2', 'z3', 'z4', 'z5', 'z6', 'z7', 'z8', 'z9']);
         } }
       ]
     });

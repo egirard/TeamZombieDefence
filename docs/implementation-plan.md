@@ -74,8 +74,7 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 032-improve-defenders
 033-improve-works
 034-hungry-zombies
-035-the-table-sets-the-horde (planned)
-036-bounties              (planned)
+035-the-table-sets-the-horde
 ```
 
 ## Slice sequence
@@ -321,7 +320,7 @@ Slices 30 to 34 answer prompt 10: make the battle more balanced, challenging and
 
 ### 34. Hungry zombies
 
-Slices 34 to 36 are the balance prompt 10 asked for. They were set from battles played by scripted players (`src/lib/game/balance.ts`, landed with slice 36): a careless seat that leaves its general at home and posts swordsmen only, and a careful one that keeps a line in front of its headquarters, learns each kind as it comes, and sends its general at raiders. Before these slices no battle ended: zombies wandered, most never met a defender, and nobody earned anything.
+Slices 34 and 35 are the balance prompt 10 asked for. They were set from battles played by scripted players (`src/lib/game/balance.ts`, landed with slice 35): a careless seat that leaves its general at home and posts swordsmen only, and a careful one that keeps a line in front of its headquarters, learns each kind as it comes, and sends its general at raiders. Before these slices no battle ended: zombies wandered, most never met a defender, and nobody earned anything.
 
 - A zombie wanders for 300 ticks after it comes out, then marches on the nearest standing headquarters until something in its notice range takes its attention; its eyes are amber while it marches.
 - Introduces: `born` on a zombie, the mood `hunt`, `HUNGER`, `nearestHq`, the `hunger` option read when a game is created (`hungerOff` in state).
@@ -329,13 +328,14 @@ Slices 34 to 36 are the balance prompt 10 asked for. They were set from battles 
 - Scenarios 001 to 033 were written around seeded wanderers (22 of them follow one past its 300th tick), so they are battles without hunger (`openTable` asks for `hunger=off` unless told otherwise, G-19) and their baselines do not change.
 - Unit tests: the tick a zombie is born on, the nearest standing headquarters, wandering until 300 ticks and marching after, a march drawing nothing from the wander stream, noticing a headquarters or a defender on the march, going round a wall, wandering on when no headquarters stands, and in a battle created without hunger.
 
-### 35. The table sets the horde (planned)
+### 35. The table sets the horde
 
-- Each wave is half as large again, and as much faster, for every seat taken after the first; a bounty is shared between the purses in whole coins. So a full table fights as hard for each headquarters as a lone player does.
-
-### 36. Bounties (planned)
-
-- Bounties are set from the scripted battles so that a careless team loses and a careful one can win at every size of table, with the scripted players landed beside them.
+- Each wave is half as large again for every seat taken after the first, and comes as much faster; a bounty is shared equally between the purses in whole coins, what does not go round being kept for the next. So each headquarters has as much to do at a full table as a lone player has, and no table is richer than another for the zombies it meets.
+- Introduces: `horde`, `waveSize`, `waveEvery`, `waveSize` and `spoils` in state; the scripted battles `src/lib/game/balance.ts` (`play`), with one seed pinned by `balance.test.ts`.
+- Scenario 035 (three seats, one wave, with hunger): twenty zombies, the third out at tick 50; the first bounty of 2 kept because it does not go round three purses; the second shared, 1 each and 1 kept; the third leaving nothing over; the whole wave out at tick 390 with every purse at 16.
+- Scenarios changed, each a battle with more than one seat: 010 (fifteen zombies for two seats; six fall by tick 320 and their 12 coins are shared, 6 each; the bottom general stands at (740, 600), where the larger wave does not catch them), 027 (rewritten: 75 zombies for four seats; a shared bounty does not buy every kind at once, so the battle has a swordsman, an archer and a net-thrower, then a flamethrower, with generals caught and defenders killed), 029 (nine zombies out at tick 100 for six seats, not three), and baselines only in 017, 025, 026 and 028 (more zombies on the field).
+- Unit tests: the horde for one to six seats, a wave's size and pace, the seats counted when the battle starts and when a wave begins, the order of kinds in a larger wave; a bounty paid whole to a lone seat, shared in whole coins with the rest kept, and never lost; scripted battles lost by careless seats and won by careful ones.
+- The prices, supplies and bounties were tried against the scripted battles and left as they were (docs/rules.md, Balance).
 
 ## Definition of complete
 

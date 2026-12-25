@@ -9,7 +9,7 @@ test.describe('010 - Bounty for every seat', () => {
     const steps = new TestStepHelper(page, testInfo);
     steps.setMetadata(
       'Bounty for every seat',
-      'Two players, at the bottom and the left. Each spends their whole purse on two swordsmen, then sends their general to fight by the hole. Every zombie defeated pays both purses the same, whoever struck it. While a general stands inside the dotted ring around the hole, that seat cannot recruit however full its purse is, and a red hole-and-ring sign beside the control says so. Once the generals step out, both players recruit a third swordsman.'
+      'Two players, at the bottom and the left. Each spends their whole purse on two swordsmen, then sends their general to fight by the hole. Every zombie defeated pays both purses the same, whoever struck it: its bounty is shared between them. With two seats taken the first wave is fifteen zombies, not ten, and they come out one every 27 ticks. While a general stands inside the dotted ring around the hole, that seat cannot recruit however full its purse is, and a red hole-and-ring sign beside the control says so. Once the generals step out, both players recruit a third swordsman.'
     );
 
     const recruit = (seat: string) => page.getByTestId(`seat-recruit-swordsman-${seat}`);
@@ -44,18 +44,18 @@ test.describe('010 - Bounty for every seat', () => {
       ]
     });
 
-    await order('bottom-1', 760, 560);
+    await order('bottom-1', 740, 600);
     await order('left-1', 690, 450);
     await advance(page, 320);
 
     await steps.step('bounty-in-both-purses', {
-      description: 'Both generals go to the hole, where the zombies come for them. By tick 320 three have been cut down and both purses have been paid',
+      description: 'Both generals go to the hole, where the zombies come for them. By tick 320 six have been cut down and both purses have been paid',
       verifications: [
-        { spec: 'Three zombies defeated, shown on both tallies', check: async () => {
-          expect((await gameState(page)).defeated).toBe(3);
-          for (const seat of SEATS) await expect(page.getByTestId(`seat-tally-${seat}`)).toHaveText('3');
+        { spec: 'Six zombies defeated, shown on both tallies', check: async () => {
+          expect((await gameState(page)).defeated).toBe(6);
+          for (const seat of SEATS) await expect(page.getByTestId(`seat-tally-${seat}`)).toHaveText('6');
         } },
-        { spec: 'Each purse holds 6 coins (3 bounties of 2), enough for a swordsman, and neither is red', check: async () => {
+        { spec: 'Each purse holds 6 coins (6 bounties of 2, shared between the two), enough for a swordsman, and neither is red', check: async () => {
           expect((await gameState(page)).purses).toEqual({ 'bottom-1': 6, 'left-1': 6 });
           for (const seat of SEATS) {
             await expect(purse(seat)).toHaveText('6');

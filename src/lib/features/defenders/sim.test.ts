@@ -75,9 +75,9 @@ describe('a swordsman', () => {
 });
 
 describe('bounty', () => {
-  it('pays 2 coins for a shambler into every purse', () => {
+  it('shares the 2 coins for a shambler between the purses', () => {
     const s = advanceTo(field([zombie('z', 300, 12)], [swordsman(300, 60)], ['bottom-1', 'right-1']), 20);
-    expect(s.purses).toEqual({ 'bottom-1': 12, 'right-1': 12 });
+    expect(s.purses).toEqual({ 'bottom-1': 11, 'right-1': 11 });
   });
 });
 

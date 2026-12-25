@@ -135,6 +135,8 @@ export interface GameState {
   hungerOff: boolean;
   /** Coins per seat. */
   purses: Record<string, number>;
+  /** Bounty not yet shared out: less than a coin for each purse. */
+  spoils: number;
   defenders: DefenderState[];
   /** How many defenders have been recruited, for their ids: some may have fallen since. */
   recruited: number;
@@ -159,6 +161,8 @@ export interface GameState {
   waves: number;
   wave: number;
   waveLeft: number;
+  /** How many zombies the wave that is out has in all: it is sized for the seats taken when it begins. */
+  waveSize: number;
   /** The wave the battle begins with: 1 unless the game was created to start later. */
   firstWave: number;
   /** Zombies the team has defeated. */
@@ -178,6 +182,7 @@ export function initialState(): GameState {
     researchOff: false,
     hungerOff: false,
     purses: {},
+    spoils: 0,
     defenders: [],
     recruited: 0,
     works: [],
@@ -194,6 +199,7 @@ export function initialState(): GameState {
     waves: 0,
     wave: 0,
     waveLeft: 0,
+    waveSize: 0,
     firstWave: 1,
     defeated: 0,
     diagnostics: []

@@ -4,7 +4,7 @@ import { reduce } from '$lib/game/reduce';
 import { advanceTo } from '$lib/game/sim';
 import { battle, created, event, resetSequence } from '$lib/game/test-fixtures';
 import type { GameState, ZombieState } from '$lib/game/state';
-import { HUNGER, kindOf, LULL, nearestHq, noticedHq, randomHeading, RUNNER, SHAMBLER, WAVES } from './sim';
+import { horde, HUNGER, kindOf, LULL, nearestHq, noticedHq, randomHeading, RUNNER, SHAMBLER, waveEvery, WAVES, waveSize, woundZombies } from './sim';
 
 beforeEach(resetSequence);
 
@@ -48,6 +48,66 @@ describe('waves', () => {
     const short = { ...battle(), waves: 1 };
     expect(advanceTo(short, 370)).toMatchObject({ emerged: 10, wave: 1, waveLeft: 0, nextEmergence: 0 });
     expect(advanceTo(short, 900).emerged).toBe(10);
+  });
+});
+
+describe('the horde', () => {
+  it('is half as large again for every seat taken after the first', () => {
+    expect([0, 1, 2, 3, 4, 6].map(horde)).toEqual([1, 1, 1.5, 2, 2.5, 3.5]);
+    expect([1, 2, 3, 4, 6].map((seats) => waveSize(1, seats))).toEqual([10, 15, 20, 25, 35]);
+    expect([1, 2, 3, 4, 6].map((seats) => waveSize(7, seats))).toEqual([34, 51, 68, 85, 119]);
+  });
+  it('comes as much faster as it is larger, so a wave lasts as long at any table', () => {
+    expect([10, 15, 20, 25, 35].map((size) => waveEvery(1, size))).toEqual([40, 27, 20, 16, 11]);
+    expect([34, 51, 68, 85, 119].map((size) => waveEvery(7, size))).toEqual([10, 7, 5, 4, 3]);
+  });
+  it('is sized for the seats taken when the battle starts', () => {
+    const two = battle(1234, ['bottom-1', 'left-1']);
+    expect(two).toMatchObject({ wave: 1, waveSize: 15, waveLeft: 15 });
+    expect(advanceTo(two, 36).emerged).toBe(1);
+    expect(advanceTo(two, 37).emerged).toBe(2);
+    // The fifteenth and last is out at tick 388, and the lull follows as ever.
+    expect(advanceTo(two, 388)).toMatchObject({ emerged: 15, waveLeft: 0, nextEmergence: 588 });
+    expect(battle(1234, ['bottom-1'])).toMatchObject({ waveSize: 10, waveLeft: 10 });
+  });
+  it('does not change in the middle of a wave when a seat is taken, but the next wave is larger', () => {
+    resetSequence();
+    const events = [created(), event('seat/taken', { seat: 'bottom-1', uid: 'a' }), event('game/started', { seat: 'bottom-1', tick: 0 }), event('time/advanced', { tick: 100 }), event('seat/taken', { seat: 'top-1', uid: 'b' })];
+    const joined = reduce(events);
+    expect(joined.hqs).toHaveLength(2);
+    expect(joined).toMatchObject({ waveSize: 10, waveLeft: 7 });
+    expect(advanceTo(joined, 370)).toMatchObject({ emerged: 10, waveLeft: 0, nextEmergence: 570 });
+    // Wave 2 is 14 for one seat: 21 for two, one every 21 ticks (448 / 21).
+    expect(advanceTo(joined, 570)).toMatchObject({ wave: 2, waveSize: 21, waveLeft: 20, nextEmergence: 591 });
+  });
+  it('keeps the order of its kinds however large it is', () => {
+    const s = advanceTo(battle(1234, ['bottom-1', 'left-1'], { firstWave: 2 }), 10 + 5 * 21);
+    expect(s.zombies.map((z) => z.kind)).toEqual(['shambler', 'shambler', 'runner', 'shambler', 'shambler', 'runner']);
+  });
+});
+
+describe('a bounty', () => {
+  const shambler = (id: string): ZombieState => ({ id, kind: 'shambler', born: 99999, x: 1200, y: 200, dx: 0, dy: 0, legEnds: 99999, mood: 'wander', health: 2, strikesAt: 0, heldUntil: 0 });
+  const held = (seats: string[]): GameState => ({ ...battle(1234, seats), nextEmergence: Infinity, zombies: ['z1', 'z2', 'z3'].map(shambler) });
+  const kill = (s: GameState, id: string) => woundZombies(s, new Map([[id, 2]]));
+
+  it('is paid whole to a lone seat', () => {
+    expect(kill(held(['bottom-1']), 'z1')).toMatchObject({ purses: { 'bottom-1': 12 }, spoils: 0 });
+  });
+  it('is shared between the purses in whole coins, and what does not go round is kept for the next', () => {
+    let s = kill(held(['bottom-1', 'left-1', 'right-1']), 'z1');
+    expect(s).toMatchObject({ purses: { 'bottom-1': 10, 'left-1': 10, 'right-1': 10 }, spoils: 2, defeated: 1 });
+    s = kill(s, 'z2');
+    expect(s).toMatchObject({ purses: { 'bottom-1': 11, 'left-1': 11, 'right-1': 11 }, spoils: 1, defeated: 2 });
+    s = kill(s, 'z3');
+    expect(s).toMatchObject({ purses: { 'bottom-1': 12, 'left-1': 12, 'right-1': 12 }, spoils: 0, defeated: 3 });
+  });
+  it('is neither lost nor made: the purses and what is kept always add up to what was earned', () => {
+    let s = held(['bottom-1', 'left-1', 'right-1', 'top-1']);
+    for (const id of ['z1', 'z2', 'z3']) s = kill(s, id);
+    expect(Object.values(s.purses).reduce((a, b) => a + b, 0) + s.spoils).toBe(40 + 6);
+    expect(s.purses).toEqual({ 'bottom-1': 11, 'left-1': 11, 'right-1': 11, 'top-1': 11 });
+    expect(s.spoils).toBe(2);
   });
 });
 

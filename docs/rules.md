@@ -1,6 +1,6 @@
 # Rules
 
-An implementation-oriented summary of Team Zombie Defence. Sections marked **(planned)** describe rules that no slice has implemented yet; everything else is in the code and pinned by tests. Numbers are first-cut values chosen for a playable loop, not balanced ones.
+An implementation-oriented summary of Team Zombie Defence. Sections marked **(planned)** describe rules that no slice has implemented yet; everything else is in the code and pinned by tests. The numbers were first chosen for a playable loop; what has been set since from scripted battles is under Balance.
 
 ## The model: a tick simulation
 
@@ -29,7 +29,7 @@ An implementation-oriented summary of Team Zombie Defence. Sections marked **(pl
 
 ### Emerging
 
-- Zombies come in **seven waves**, each bringing a new tier. The first zombie emerges at tick 10.
+- Zombies come in **seven waves**, each bringing a new tier. The first zombie emerges at tick 10. For one seat:
 
 | Wave | Zombies | One every |
 |---|---|---|
@@ -41,10 +41,11 @@ An implementation-oriented summary of Team Zombie Defence. Sections marked **(pl
 | 6 | 30 | 12 ticks |
 | 7 | 34 | 10 ticks |
 
+- **The table sets the horde.** A wave is **half as large again for every seat taken after the first** (the number above times 1.5 for two seats, 2 for three, 2.5 for four, 3.5 for six, to the nearest zombie) and comes out as much faster, so that it lasts as long as it does for one seat (the ticks between zombies are the wave's whole time divided by its size, to the nearest tick). The first wave is 10 every 40 ticks for one seat, 15 every 27 for two, 25 every 16 for four and 35 every 11 for six. A wave is sized for the seats taken when it begins: a player who sits down in the middle of one makes the next larger (RQ-27).
 - Between the last zombie of one wave and the first of the next there is a **lull of 200 ticks**, whether or not the earlier wave has been cleared.
 - Every seat shows the wave that is out and how many there are (`2/7`).
 - A game can be created as a shorter battle of the first *n* waves (`?waves=n` on the table's address), or as one that begins with wave *n* (`?from=n`), for practice against the later tiers.
-- Each wave is made of the kinds below in a fixed, repeating order from its first zombie: wave 1 is all shamblers; wave 2 is shambler, shambler, runner; wave 3 is shambler, runner, stalker; wave 4 is shambler, runner, stalker, brute; wave 5 is digger, runner, stalker, brute; wave 6 is breaker, runner, stalker, brute, digger; wave 7 is ladder zombie, stalker, brute, digger, breaker.
+- Each wave is made of the kinds below in a fixed, repeating order from its first zombie: wave 1 is all shamblers; wave 2 is shambler, shambler, runner; wave 3 is shambler, runner, stalker; wave 4 is shambler, runner, stalker, brute; wave 5 is digger, runner, stalker, brute; wave 6 is breaker, runner, stalker, brute, digger; wave 7 is ladder zombie, stalker, brute, digger, breaker. A larger wave repeats the same order for longer.
 
 ### Hunger
 
@@ -137,7 +138,7 @@ An implementation-oriented summary of Team Zombie Defence. Sections marked **(pl
 ## Budget
 
 - Each player has their own **purse**, starting at **10 coins**.
-- Every zombie defeated pays its **bounty (2 coins for a shambler, 3 for a runner, 4 for a stalker, a digger, a breaker or a ladder zombie, 6 for a brute) to every player's purse**.
+- Every zombie defeated pays its **bounty** (2 coins for a shambler, 3 for a runner, 4 for a stalker, a digger, a breaker or a ladder zombie, 6 for a brute), **shared equally between the purses** of the seats that are taken, whoever struck it. It is shared in whole coins: what does not go round is kept and shared with the next bounty, so nothing is lost. A lone player is paid it all; at a table of four a brute pays each purse 1 coin and leaves 2 for the next (RQ-4, RQ-27).
 - Each seat shows the team's **tally** of zombies defeated.
 
 ## Research
@@ -240,6 +241,16 @@ An implementation-oriented summary of Team Zombie Defence. Sections marked **(pl
 - A ditch only slows zombies, so a ditch never crumbles (RQ-17).
 - While a seat is placing a work, a tap on a general counts as a tap on the field beneath them, so a work can end where a general stands.
 
+## Balance
+
+- The numbers are checked by **scripted battles** (`src/lib/game/balance.ts`; run it with `nix develop --command bunx vite-node src/lib/game/balance.ts`): whole battles with research, played through the reducer by two kinds of seat over ten seeds, for one, two and four seats.
+  - A **careless** seat leaves its general at home and keeps four swordsmen posted beside its headquarters.
+  - A **careful** seat stands its general 230 units out towards the hole, keeps two swordsmen there, learns each kind as it comes on offer, fills a line of eight defenders (swordsmen, archers, a net-thrower and a flamethrower), buys improvements with what is left over, and sends its general at any zombie that gets within 150 units of its headquarters.
+- What they are held to: **a careless team loses, and a careful one can win**, at every size of table. As the numbers stand the careless seats lose every battle during the fourth wave; the careful ones win 10 of 10 alone, 9 of 10 as a pair and 10 of 10 as four, the weakest headquarters ending with 16 to 19 of its 20 health.
+- One battle on seed 1234 for each case is pinned by a unit test, so a change to a price, a supply or a wave that tips the balance fails there.
+- What made the difference, in order: hunger (before it no scripted battle ended), then the horde growing with the table and the bounty being shared (RQ-26, RQ-27). The prices of defenders, works, research and improvements, the supplies and the bounties were tried higher and lower and left as they were: with lower bounties a lone careful seat lost 8 battles in 10.
+- Known to be generous still: a lone careful seat ends a won battle with about 190 coins unspent, a seat at a table of four with about 30.
+
 ## Open decisions
 
 Rules the original description left open. Each has the default this project took; a different answer is a one-line prompt citing the number.
@@ -249,7 +260,7 @@ Rules the original description left open. Each has the default this project took
 | RQ-1 | How many players? | 1 to 4, one seat per edge, or up to 6 with two seats on each long edge. The players choose before anyone sits down. |
 | RQ-2 | How does the team lose? | When any one HQ falls. Nobody is eliminated while the others play on, and everyone has a reason to defend every HQ. |
 | RQ-3 | How does the team win? | By clearing the last of seven waves: all of it out of the hole and no zombie left standing. Hungry zombies come to the headquarters by themselves (RQ-26); one that keeps running from a defender must be hunted down, and generals draw them in. |
-| RQ-4 | One shared budget or one per player? | A purse per player. A bounty is paid in full to every purse, so nobody is starved by sitting on a quiet edge and there is nothing to split. |
+| RQ-4 | One shared budget or one per player? | A purse per player. A bounty is shared equally between all the purses, whoever made the kill, so nobody is starved by sitting on a quiet edge. (Until slice 35 it was paid in full to every purse, which made a full table four times as rich as a lone player for the same horde: RQ-27.) |
 | RQ-5 | Grid or free movement? | Free movement in continuous coordinates. |
 | RQ-6 | How does a touch steer the general? | Tap the general (it is marked as chosen), then tap the field. Two taps rather than a drag so several players can do it at once. Dragging from the general to the point is a shortcut for the same order; the two taps always work. |
 | RQ-7 | Where does a recruited defender appear? | Where the recruiting player's general is standing, since the general "initiates" and the controls are at the HQ. |
@@ -257,7 +268,7 @@ Rules the original description left open. Each has the default this project took
 | RQ-9 | Does the battle run while the table is closed? | No. It resumes from the last recorded tick. |
 | RQ-10 | Can zombies hurt tier-1-era defenders or the general? | Defenders: only brutes (tier 4) hurt them, and kill them; the lower tiers avoid them. Nothing heals a defender and nothing is refunded. Generals: caught and put out of action for a while (RQ-14), never killed. |
 | RQ-11 | Can defenders be posted on top of the hole? | No: nothing within 200 units of it, or two swordsmen would end the game. |
-| RQ-12 | What do the long edges mean for fairness? | Nothing any more: all four HQs are 650 units from the hole, the long-edge seats being part-way along their edges. This holds however many seats are taken, so nobody moves when another player sits down. The bottom HQ is nearer the left one (309 units) than the right, and the top nearer the right. With six seats the two new headquarters mirror the first two, so each corner of the table has two headquarters 309 units apart and all six are still 650 from the hole. The waves are the same for four and for six: six purses and six generals make it easier, which is left to balancing. |
+| RQ-12 | What do the long edges mean for fairness? | Nothing any more: all four HQs are 650 units from the hole, the long-edge seats being part-way along their edges. This holds however many seats are taken, so nobody moves when another player sits down. The bottom HQ is nearer the left one (309 units) than the right, and the top nearer the right. With six seats the two new headquarters mirror the first two, so each corner of the table has two headquarters 309 units apart and all six are still 650 from the hole. The waves grow with the seats taken (RQ-27). |
 | RQ-13 | "The general should be able to attack zombies, like a swordsman": does the general also run after them as a swordsman does? | No. The general has a swordsman's reach and blows but goes only where the player sends them, so an order is never overridden and the player always knows where a recruit will be posted. Shamblers do not run from a general; they come for them. |
 | RQ-15 | Where does a ditch or wall run, and must the general stay to build it? | From the general towards a tapped point, up to a greatest length, because the general "starts" it and the controls are at the seat. The general is free to leave at once; the work builds itself at a fixed rate and has no effect until finished. |
 | RQ-16 | Do walls stop the players' own troops? | No: generals and defenders pass through and arrows fly over, so a wall never traps its builder and the rule needed is only about zombies. |
@@ -271,4 +282,5 @@ Rules the original description left open. Each has the default this project took
 | RQ-24 | "Most units should have a reasonably limited life (hit points, ammunition, etc)": what ends a defender whom no brute reaches? | A supply that every use takes one from, the same rule for all four kinds: arrows, nets and fuel for those who stand off, and for the swordsman the blows he has in him. Health stays what brutes take. So a line of defenders wears thin as it is used and must be paid for again, and a quiet post lasts. Works are not given a supply: diggers and breakers already undo them. |
 | RQ-25 | Does an improvement reach the defenders already posted? | Yes, at once. A player who buys longbows sees every range circle grow, which is the reward for buying; and since defenders are used up (RQ-24), holding an improvement back for the next recruit would mostly be a rule to explain. More health or supply is added to what a defender has left, not refilled to the new maximum, so buying it is not a way to heal. Accuracy is not improved because nobody misses: every arrow, net and burst hits what it is aimed at. |
 | RQ-26 | Played by scripted players, the battle put no pressure on anybody: zombies wandered at random, most never came near a headquarters, and no battle ended. What brings them on? | Hunger. A zombie wanders for 300 ticks and then marches on the nearest standing headquarters until something in its notice range takes its attention. The first half-minute still spreads each wave over the field, so they arrive from several sides and not in a file; after it every zombie is somebody's problem. Nearest, not weakest or richest, so a player can see whose it will be. An undefended headquarters now falls to the first wave (tick 961 on seed 1234, not 2239), and one swordsman holds it. A battle can still be created without hunger, as it can without research. |
+| RQ-27 | Should a full table face the horde a lone player faces? | No. Played by scripted players, a table of four with one seat's waves and a full bounty in every purse won without a headquarters being touched, each player meeting a quarter of 154 zombies with four times the coins for each. Paying full bounties for a horde four times the size left every purse overflowing; sharing the bounty over a horde four times the size was lost every time, since a headquarters that draws more than its share falls and takes the team with it. Half as large again for each seat after the first, with the bounty shared, is the middle that the scripted players can win and can lose at one, two and four seats. Each seat still pays for its own research (RQ-23), so at a larger table not everybody can learn everything: the players have to choose who learns what. |
 | RQ-14 | How is a general caught, and for how long are they out? | A shambler that holds a general for 12 ticks carries them off; the general is out for 100 ticks (10 seconds) beside their HQ. While out they cannot be ordered and the seat cannot recruit. |

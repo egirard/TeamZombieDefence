@@ -73,3 +73,5 @@ let's do 1
 ## 12
 
 continue
+
+`OUTCOME: Slices 034-035 committed locally (not pushed), finishing the balance work: hungry zombies march on the nearest headquarters (earlier scenarios run with ?hunger=off, G-19), waves grow with the seats taken and bounties are shared between purses; scripted bots (src/lib/game/balance.ts) now lose when careless and win 9-10 of 10 when careful at 1, 2 and 4 seats. Prices and bounties were tested and left unchanged; 336 unit tests and 36 scenario runs pass.`
