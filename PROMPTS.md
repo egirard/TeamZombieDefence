@@ -61,3 +61,11 @@ clean up tmp-explore.ts
 ## 10
 
 we need to make the game more balanced, challenging, and fun.  To do so, let's introduce build upgrades one at a time.  First you can get swordsmen, then archers, then ditch diggers then wall builders, then each of the remaining types (I don't even know what those are.  Upgrades become available during play, and the players can choose them while the game is in play.  In some cases we unlock new unit types (as described above) and at other times we unlock upgrades to those units - more hp, better attacks, better range or accuracy, more ammunition.  In the upgrade screen we can include more information on what the unit does (name, properties, etc).  Most units should have a reasonably limited life (hit points, ammunition, etc).
+
+`OUTCOME: Slices 030-033 committed: research per seat (a kind on offer with each wave), supplies that run out, ten improvements to defenders and four to works, all from a panel at the seat. Slice 034 (balance) not landed: a bot harness (src/lib/game/balance.ts, untracked) shows early waves put no pressure on, zombies wander so nobody wins, and research is priced too high for small teams.`
+
+## 11
+
+let's do 1
+
+`OUTCOME: Pushed main to origin with slices 030-033. Slice 034 (balance) is left for a fresh session.`
