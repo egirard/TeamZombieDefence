@@ -51,3 +51,13 @@ continue
 please commit and push, and outline what you think our next steps should be
 
 `OUTCOME: Pushed main to origin (slices 007-029 plus this log entry) and outlined next steps: play-test on the real table, balance, non-16:9 screens, six-seat polish.`
+
+## 9
+
+clean up tmp-explore.ts
+
+`OUTCOME: Deleted the git-excluded scratch file tmp-explore.ts from the repo root; no tracked files changed besides this log.`
+
+## 10
+
+we need to make the game more balanced, challenging, and fun.  To do so, let's introduce build upgrades one at a time.  First you can get swordsmen, then archers, then ditch diggers then wall builders, then each of the remaining types (I don't even know what those are.  Upgrades become available during play, and the players can choose them while the game is in play.  In some cases we unlock new unit types (as described above) and at other times we unlock upgrades to those units - more hp, better attacks, better range or accuracy, more ammunition.  In the upgrade screen we can include more information on what the unit does (name, properties, etc).  Most units should have a reasonably limited life (hit points, ammunition, etc).

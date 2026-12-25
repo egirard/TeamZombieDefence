@@ -1,5 +1,6 @@
 import type { GameEvent } from '$lib/game/events';
 import type { GameState } from '$lib/game/state';
+import { knows } from '$features/research/rules';
 import { insideWorld, isWorkKind, WORK, workBlocked, workEnd, workLength } from './rules';
 
 export function reduceWorks(state: GameState, event: GameEvent): GameState | string | null {
@@ -11,6 +12,7 @@ export function reduceWorks(state: GameState, event: GameEvent): GameState | str
       if (!general) return `no general for seat ${seat}`;
       if (!isWorkKind(kind)) return `no such work ${kind}`;
       if (typeof x !== 'number' || typeof y !== 'number' || !Number.isFinite(x) || !Number.isFinite(y) || !insideWorld({ x, y })) return 'work/started needs a point on the field';
+      if (!knows(state, general.seat, kind)) return `seat ${general.seat} has not learned the ${kind}`;
       const blocked = workBlocked(state, general.seat, kind);
       if (blocked === 'coins') return 'not enough coins';
       if (blocked === 'out') return 'the general is out of action';

@@ -68,7 +68,7 @@ test.describe('028 - Six seats', () => {
     });
 
     // The same table of six, opened with a pinned seed so that the battle is the same every time.
-    await page.goto('/table/?new=1&gameId=ABCDE&seed=1234&clock=manual&seats=6');
+    await page.goto('/table/?new=1&gameId=ABCDE&seed=1234&clock=manual&research=off&seats=6');
     for (const seat of SIX) await page.getByTestId(`seat-join-${seat}`).click();
     await page.getByTestId('seat-start-bottom-2').click();
     await advance(page, 100);

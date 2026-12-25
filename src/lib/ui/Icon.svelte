@@ -1,6 +1,6 @@
 <script lang="ts">
   // Inline SVG icons. Every icon is direction-agnostic and carries no text.
-  interface Props { name: 'sit' | 'player' | 'table' | 'play' | 'again' | 'coin' | 'sword' | 'skull' | 'hole' | 'bow' | 'wave' | 'ditch' | 'wall' | 'net' | 'flame' | 'pause' | 'flag' | 'yes' | 'no' | 'seats4' | 'seats6' | 'screen-small' | 'screen-large'; size?: string }
+  interface Props { name: 'sit' | 'player' | 'table' | 'play' | 'again' | 'coin' | 'sword' | 'skull' | 'hole' | 'bow' | 'wave' | 'ditch' | 'wall' | 'net' | 'flame' | 'pause' | 'flag' | 'yes' | 'no' | 'seats4' | 'seats6' | 'screen-small' | 'screen-large' | 'research' | 'lock'; size?: string }
   let { name, size = '1.6em' }: Props = $props();
 </script>
 
@@ -58,6 +58,11 @@
   {:else if name === 'screen-small'}
     <!-- A small screen, inside the big one it is not. -->
     <rect x="2" y="5" width="20" height="14" rx="1.5" stroke-width="1" stroke-dasharray="1.5 1.5" /><rect x="8" y="9.5" width="8" height="5" rx="1" stroke-width="2.5" />
+  {:else if name === 'research'}
+    <!-- An open book: something to learn. -->
+    <path d="M12 6c-2-1.5-5-2-9-2v14c4 0 7 .5 9 2c2-1.5 5-2 9-2V4c-4 0-7 .5-9 2z" /><path d="M12 6v14" />
+  {:else if name === 'lock'}
+    <rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" />
   {:else if name === 'hole'}
     <!-- The zombie hole inside its dotted no-post ring. -->
     <circle cx="12" cy="12" r="9.5" stroke-dasharray="0.5 3.5" /><circle cx="12" cy="12" r="4" fill="currentColor" />

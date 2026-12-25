@@ -1,0 +1,162 @@
+import { test, expect } from '@playwright/test';
+import { TestStepHelper } from '../helpers/test-step-helper';
+import { advance, gameState, openTable, tapField } from '../helpers/battle';
+
+test.describe('030 - Research', () => {
+  test('a seat starts with swordsmen alone and learns the archer when wave 2 brings it on offer', async ({ page }, testInfo) => {
+    const steps = new TestStepHelper(page, testInfo);
+    steps.setMetadata(
+      'Research',
+      'A seat knows only swordsmen when the battle starts. Each wave after the first brings one more kind on offer: archers with wave 2, then ditches, walls, net-throwers and flamethrowers. A seat learns a kind for coins from its research panel, which also says what each kind does; only then does its control appear at the seat. The battle goes on while the panel is open.'
+    );
+
+    const research = page.getByTestId('seat-research-bottom-1');
+    const panel = page.getByTestId('research-panel-bottom-1');
+    const detail = page.getByTestId('research-detail-bottom-1');
+    const learn = page.getByTestId('research-learn-bottom-1');
+    const purse = page.getByTestId('seat-purse-bottom-1');
+    const archer = page.getByTestId('seat-recruit-archer-bottom-1');
+    const tab = (kind: string) => page.getByTestId(`research-tab-${kind}-bottom-1`);
+
+    await openTable(page, 1234, undefined, undefined, true);
+    await page.getByTestId('seat-join-bottom-1').click();
+    await page.getByTestId('seat-start-bottom-1').click();
+    await page.getByTestId('general-bottom-1').click();
+    await tapField(page, 620, 640);
+    await advance(page, 20);
+
+    await steps.step('swordsmen-alone', {
+      description: 'The battle has started. The seat offers a swordsman and nothing else to post or build; beside it is the research control',
+      verifications: [
+        { spec: 'The swordsman control is there; the archer, net-thrower, flamethrower, ditch and wall controls are not', check: async () => {
+          await expect(page.getByTestId('seat-recruit-swordsman-bottom-1')).toBeVisible();
+          for (const kind of ['archer', 'netter', 'flamer']) await expect(page.getByTestId(`seat-recruit-${kind}-bottom-1`)).toHaveCount(0);
+          for (const kind of ['ditch', 'wall']) await expect(page.getByTestId(`seat-work-${kind}-bottom-1`)).toHaveCount(0);
+        } },
+        { spec: 'The research control shows nothing to learn yet', check: async () => {
+          await expect(research).toHaveAttribute('data-ready', '0');
+          await expect(research).toHaveAttribute('aria-pressed', 'false');
+          expect((await gameState(page)).research).toEqual({});
+        } }
+      ]
+    });
+
+    await research.click();
+
+    await steps.step('panel-opens-on-what-comes-next', {
+      description: 'The player taps the research control. A panel opens in front of the seat with a tab for each kind, on the archer, which comes next',
+      verifications: [
+        { spec: 'There are six tabs: the swordsman is known, the other five wait for their waves', check: async () => {
+          await expect(panel).toBeVisible();
+          await expect(tab('swordsman')).toHaveAttribute('data-state', 'known');
+          for (const kind of ['archer', 'ditch', 'wall', 'netter', 'flamer']) await expect(tab(kind)).toHaveAttribute('data-state', 'wave');
+        } },
+        { spec: 'The panel names the archer, lists what he does, and shows he is on offer from wave 2', check: async () => {
+          await expect(detail).toHaveAttribute('data-kind', 'archer');
+          await expect(detail).toContainText('Archer');
+          await expect(detail).toContainText('Range');
+          await expect(detail).toContainText('180');
+          await expect(page.getByTestId('research-wave-bottom-1')).toHaveText('2');
+          await expect(learn).toHaveCount(0);
+        } }
+      ]
+    });
+
+    await tab('swordsman').click();
+
+    await steps.step('reading-about-the-swordsman', {
+      description: 'The player taps the swordsman tab to read about the kind they already have',
+      verifications: [
+        { spec: 'The panel names the swordsman, gives his cost, health, damage and reach, and marks him known', check: async () => {
+          await expect(detail).toHaveAttribute('data-kind', 'swordsman');
+          await expect(detail).toHaveAttribute('data-state', 'known');
+          await expect(detail).toContainText('Swordsman');
+          await expect(detail).toContainText('5 coins');
+          await expect(detail).toContainText('Health');
+          await expect(page.getByTestId('research-known-bottom-1')).toBeVisible();
+        } },
+        { spec: 'The battle has not stopped for the panel: it is still being played, at tick 20', check: async () => {
+          expect(await gameState(page)).toMatchObject({ phase: 'playing', paused: false, tick: 20 });
+        } }
+      ]
+    });
+
+    await advance(page, 550);
+
+    await steps.step('wave-two-brings-the-archer', {
+      description: 'Tick 570: the first zombie of wave 2 is out, and the general has cut one zombie down, so the purse holds 12. The research control counts one kind to learn',
+      verifications: [
+        { spec: 'Wave 2 is out and the purse holds 12 coins', check: async () => {
+          await expect(page.getByTestId('seat-wave-bottom-1')).toHaveText('2/7');
+          await expect(purse).toHaveText('12');
+        } },
+        { spec: 'The research control shows 1, and the archer tab is marked ready; the ditch still waits for wave 3', check: async () => {
+          await expect(research).toHaveAttribute('data-ready', '1');
+          await expect(research).toContainText('1');
+          await expect(tab('archer')).toHaveAttribute('data-state', 'ready');
+          await expect(tab('ditch')).toHaveAttribute('data-state', 'wave');
+        } }
+      ]
+    });
+
+    await tab('archer').click();
+
+    await steps.step('archer-on-offer', {
+      description: 'The player taps the archer tab. Where the wave stood there is now a control to learn him, for 10 coins',
+      verifications: [
+        { spec: 'The learn control shows its price and can be used', check: async () => {
+          await expect(learn).toContainText('10');
+          await expect(learn).toHaveAttribute('aria-disabled', 'false');
+        } },
+        { spec: 'The seat still has no archer control', check: async () => {
+          await expect(archer).toHaveCount(0);
+        } }
+      ]
+    });
+
+    await learn.click();
+
+    await steps.step('archer-learned', {
+      description: 'The player learns the archer. The coins are spent and the archer control appears at the seat',
+      verifications: [
+        { spec: 'The purse is down 10 coins, to 2, and the game records that this seat knows the archer', check: async () => {
+          await expect(purse).toHaveText('2');
+          expect((await gameState(page)).research).toEqual({ 'bottom-1': ['archer'] });
+        } },
+        { spec: 'The panel marks the archer known, and nothing more can be learned for now', check: async () => {
+          await expect(tab('archer')).toHaveAttribute('data-state', 'known');
+          await expect(detail).toHaveAttribute('data-state', 'known');
+          await expect(research).toHaveAttribute('data-ready', '0');
+        } },
+        { spec: 'The seat has an archer control, for 8 coins; the purse is short of that for now', check: async () => {
+          await expect(archer).toContainText('8');
+          await expect(archer).toHaveAttribute('data-blocked', 'coins');
+        } }
+      ]
+    });
+
+    await research.click();
+    await advance(page, 530);
+    await archer.click();
+
+    await steps.step('archer-posted', {
+      description: 'The player closes the panel. By tick 1100 the general has earned 9 coins, and the player posts an archer beside them',
+      verifications: [
+        { spec: 'The panel is closed', check: async () => {
+          await expect(panel).toHaveCount(0);
+          await expect(research).toHaveAttribute('aria-pressed', 'false');
+        } },
+        { spec: 'An archer stands where the general is, and the purse is down to 1', check: async () => {
+          expect((await gameState(page)).defenders).toMatchObject([{ id: 'd1', kind: 'archer', px: 620, py: 640 }]);
+          await expect(page.getByTestId('defender-d1')).toHaveAttribute('data-kind', 'archer');
+          await expect(purse).toHaveText('1');
+        } },
+        { spec: 'No event was rejected', check: async () => {
+          expect((await gameState(page)).diagnostics).toEqual([]);
+        } }
+      ]
+    });
+
+    steps.generateDocs();
+  });
+});

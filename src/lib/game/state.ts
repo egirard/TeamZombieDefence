@@ -123,6 +123,10 @@ export interface GameState {
   seats: SeatState[];
   hqs: HqState[];
   generals: GeneralState[];
+  /** What each seat has learned to post or build, beyond what every seat knows from the start. */
+  research: Record<string, string[]>;
+  /** A battle without research: every seat knows every kind from the start. */
+  researchOff: boolean;
   /** Coins per seat. */
   purses: Record<string, number>;
   defenders: DefenderState[];
@@ -164,6 +168,8 @@ export function initialState(): GameState {
     seats: [],
     hqs: [],
     generals: [],
+    research: {},
+    researchOff: false,
     purses: {},
     defenders: [],
     recruited: 0,

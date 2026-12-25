@@ -7,6 +7,8 @@
   import type { Blocked } from '$features/defenders/rules';
   import type { DefenderKind, WorkKind } from '$lib/game/state';
   import type { WorkBlocked } from '$features/works/rules';
+  import ResearchPanel from '$features/research/ResearchPanel.svelte';
+  import type { Kind, ResearchBlocked } from '$features/research/rules';
 
   interface Props {
     seat: Seat;
@@ -25,6 +27,8 @@
     /** Set during the battle: each kind of work on offer, what it costs, what is missing if it cannot be started, and whether the seat has chosen it and is about to tap the field. */
     works?: { kind: WorkKind; cost: number; blocked: WorkBlocked; armed: boolean }[] | null;
     onwork?: (seat: Seat, kind: WorkKind) => void;
+    /** Set during a battle with research: where this seat stands with every kind, how many it could learn now, and the kind it is reading about while its panel is open. */
+    research?: { kinds: { kind: Kind; blocked: ResearchBlocked; cost: number; wave: number }[]; ready: number; chosen: Kind | null; toggle: () => void; choose: (kind: Kind) => void; learn: (kind: Kind) => void } | null;
     /** Set while the battle runs: this seat may stop it for now. */
     onpause?: ((seat: Seat) => void) | null;
     /** Set while the battle is paused: this seat may let it run again, */
@@ -37,7 +41,7 @@
     canjoin?: boolean;
     onjoin: (seat: Seat) => void;
   }
-  let { seat, state, onstart = null, purse = null, tally = null, wave = null, recruits = null, onrecruit, works = null, onwork, onpause = null, onresume = null, onabandon = null, onagain = null, canjoin = true, onjoin }: Props = $props();
+  let { seat, state, onstart = null, purse = null, tally = null, wave = null, recruits = null, onrecruit, works = null, onwork, research = null, onpause = null, onresume = null, onabandon = null, onagain = null, canjoin = true, onjoin }: Props = $props();
 
   const taken = $derived(Boolean(state.uid));
   const rotation = $derived(rotationFor(seat.edge));
@@ -86,6 +90,9 @@
         </span>
       {/if}
       </div>
+      {#if research?.chosen}
+        <ResearchPanel seat={seat.id} kinds={research.kinds} chosen={research.chosen} onchoose={research.choose} onlearn={research.learn} />
+      {/if}
       {#if recruits || works || onstart || onagain || onpause || onresume || onabandon}
       <div class="row">
       {#if recruits}
@@ -125,6 +132,12 @@
             <span class="cost">{work.cost}</span>
           </button>
         {/each}
+      {/if}
+      {#if research}
+        <button class="action research" data-testid="seat-research-{seat.id}" data-ready={research.ready} aria-label={`Research: ${research.ready} to learn now`} aria-pressed={research.chosen !== null} onclick={research.toggle}>
+          <Icon name="research" />
+          {#if research.ready > 0}<span class="cost ready">{research.ready}</span>{/if}
+        </button>
       {/if}
       {#if onstart}
         <button class="action" data-testid="seat-start-{seat.id}" aria-label="Start the battle" onclick={() => onstart(seat)}>
@@ -242,6 +255,7 @@
     cursor: default;
   }
   .recruit,
+  .research,
   .work {
     position: relative;
   }
@@ -259,6 +273,15 @@
   .work[data-armed='true'] {
     background: var(--paper);
     box-shadow: 0 0 0 4px var(--seat);
+  }
+  /* Open: its panel lies on the field above. */
+  .research[aria-pressed='true'] {
+    background: var(--paper);
+  }
+  /* Something can be learned this moment. */
+  .cost.ready {
+    background: #f5d76e;
+    color: var(--ink);
   }
   .cost {
     position: absolute;

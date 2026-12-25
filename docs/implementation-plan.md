@@ -24,7 +24,7 @@ See [commit-contract.md](commit-contract.md).
 
 | Event | Payload | Slice |
 |---|---|---|
-| `game/created` | `gameId`, `seats`, `seed`, from 13 optional `waves`, from 14 optional `firstWave` | 1 |
+| `game/created` | `gameId`, `seats`, `seed`, from 13 optional `waves`, from 14 optional `firstWave`, from 30 optional `research` (`off`) | 1 |
 | `seat/taken` | `seat`, `uid` | 1 (raises the HQ from 2, the general from 5, the purse from 6) |
 | `game/started` | `tick` (0) | 3 |
 | `time/advanced` | `tick` | 3 |
@@ -32,8 +32,9 @@ See [commit-contract.md](commit-contract.md).
 | `defender/recruited` | `seat`, `kind` (`swordsman`, from 12 `archer`, from 18 `netter`, from 19 `flamer`), `tick` | 6 |
 | `work/started` | `seat`, `kind` (`ditch`, from 16 `wall`), `x`, `y`, `tick` | 15 |
 | `game/paused`, `game/resumed`, `game/abandoned` | `seat`, `tick` | 26 |
+| `kind/learned` | `seat`, `kind` (`archer`, `ditch`, `wall`, `netter`, `flamer`), `tick` | 30 |
 
-Derived by replay, never stored: every zombie (position, heading, mood, health), every death site, every HQ's health, every general's and defender's position and every defender's health, purses, the tally of zombies defeated, the phase (`lobby`, `playing`, `lost`, `won`, `abandoned`), whether the battle is paused.
+Derived by replay, never stored: every zombie (position, heading, mood, health), every death site, every HQ's health, every general's and defender's position and every defender's health, purses, what each seat has learned, the tally of zombies defeated, the phase (`lobby`, `playing`, `lost`, `won`, `abandoned`), whether the battle is paused.
 
 ## Scenario map
 
@@ -67,6 +68,11 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 027-reload-mid-battle
 028-six-seats
 029-responsive-table
+030-research
+031-supplies-run-out      (planned)
+032-improve-defenders     (planned)
+033-improve-works         (planned)
+034-balance               (planned)
 ```
 
 ## Slice sequence
@@ -276,6 +282,32 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 - Scenario 029, run at 1920 by 1080 and again at 3840 by 2160 (the `table-4k` project): the 55 inch table, the control tapped for 27 inches, a battle for six with all 42 rail controls measured, and a reload that remembers the size; the fit check passes at every step of both. The baselines of an empty table change again (001, 002, 008, the new games of 004, 013 and 026, and three steps of 028): it shows the control.
 - Unit tests: the two sizes and switching between them, the control size at both resolutions for both screens.
 - Not done: a screen that is not 16:9 still letterboxes the field while the rails keep to the screen's edges (open question G-6).
+
+### 30. Research
+
+Slices 30 to 34 answer prompt 10: make the battle more balanced, challenging and fun by letting the players earn what they field.
+
+- A seat starts with swordsmen alone. Archers come on offer with wave 2, ditches with wave 3, walls with wave 4, net-throwers with wave 5 and flamethrowers with wave 6; a seat learns one for coins from a research panel in front of it, which also names each kind and lists its properties. A kind's control is at the seat only once it is learned.
+- Introduces: the `research` feature (`KINDS`, `LEARN`, `INFO`, `knows`, `researchBlocked`, `researchReady`, `reduceResearch`, `ResearchPanel.svelte`), event `kind/learned`, state `research` and `researchOff`, the `research` option read when a game is created, the `research` and `lock` icons.
+- Scenario 030: swordsmen alone at the start; the panel opens on the archer, waiting for wave 2; the swordsman's tab; wave 2 brings the archer on offer and the control counts it; learned for 10 coins, the archer control appears; an archer is posted.
+- Scenarios 001 to 029 are about the rules they were written for, so they are battles without research (`openTable` asks for `research=off` unless told otherwise) and their baselines do not change.
+- Unit tests: what a seat knows with and without research, the order kinds come on offer, every reason research is blocked or refused, that a kind cannot be recruited or built before it is learned, one seat's research being its own.
+
+### 31. Supplies run out (planned)
+
+- Defenders do not last for ever: besides health, each has a supply that every blow, arrow, net or burst uses up, and leaves the field when it is spent. The supply left is drawn on the defender and listed in the research panel.
+
+### 32. Improve the defenders (planned)
+
+- Once a seat knows a kind of defender, its panel offers improvements to it for coins: more health, a larger supply, harder or faster blows, longer range.
+
+### 33. Improve the works (planned)
+
+- The same for ditches and walls: deeper ditches, stronger and longer walls.
+
+### 34. Balance (planned)
+
+- The prices, supplies and waves are set from battles played by scripted players over many seeds, so that a careless team loses and a careful one can win.
 
 ## Definition of complete
 

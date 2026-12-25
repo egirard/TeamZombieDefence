@@ -28,6 +28,7 @@
   import Wall from '$features/works/Wall.svelte';
   import Rubble from '$features/works/Rubble.svelte';
   import { standingWalls, WORK, WORK_KINDS, workBlocked, workEnd } from '$features/works/rules';
+  import { KINDS, knows, LEARN, researchBlocked, researchReady, type Kind } from '$features/research/rules';
   import { BattleClock, HEARTBEAT_TICKS } from '$features/clock/battle-clock';
   import { advanceTo } from '$lib/game/sim';
   import { manualClock } from '$lib/game/debug';
@@ -59,6 +60,7 @@
     const query = new URLSearchParams(location.search);
     if (six) query.delete('seats');
     else query.set('seats', '6');
+    if (gameState.researchOff) query.set('research', 'off');
     query.set('new', '1');
     location.assign(`${base}/table/?${query}`);
   }
@@ -92,6 +94,7 @@
     // What a seat had chosen and not yet placed is put down: nothing is placed while the battle is stopped.
     staged = [];
     aims = {};
+    panels = {};
     command('game/paused', { seat: seat.id });
   };
   // Giving the battle up is asked again at the seat that tapped the flag, and only there. The
@@ -179,6 +182,21 @@
     e.stopPropagation();
   }
 
+  // Research: the panel a seat has open, and the kind it is reading about there, is staging.
+  let panels = $state<Record<string, Kind>>({});
+  const researching = (seat: Seat) => ({
+    kinds: KINDS.map((kind) => ({ kind, blocked: researchBlocked(view, seat.id, kind), cost: LEARN[kind].cost, wave: LEARN[kind].wave })),
+    ready: researchReady(view, seat.id),
+    chosen: panels[seat.id] ?? null,
+    toggle: () => {
+      const { [seat.id]: open, ...others } = panels;
+      // It opens on what can be learned now, or else on what comes next.
+      panels = open ? others : { ...others, [seat.id]: KINDS.find((k) => researchBlocked(view, seat.id, k) === null) ?? KINDS.find((k) => !knows(view, seat.id, k)) ?? KINDS[0] };
+    },
+    choose: (kind: Kind) => (panels = { ...panels, [seat.id]: kind }),
+    learn: (kind: Kind) => command('kind/learned', { seat: seat.id, kind })
+  });
+
   const recruit = (seat: Seat, kind: DefenderKind) => command('defender/recruited', { seat: seat.id, kind });
 
   /** Clears the table for a new game, keeping any other settings in the address. */
@@ -187,6 +205,7 @@
     query.set('new', '1');
     // The new table is laid as this one was.
     if (six) query.set('seats', '6');
+    if (gameState.researchOff) query.set('research', 'off');
     location.assign(`${base}/table/?${query}`);
   }
 
@@ -347,10 +366,11 @@
       purse={view.purses[seat.id] ?? null}
       tally={view.phase !== 'lobby' && seat.id in view.purses ? view.defeated : null}
       wave={view.phase !== 'lobby' && seat.id in view.purses ? { now: view.wave, of: view.waves } : null}
-      recruits={live && seat.id in view.purses ? DEFENDER_KINDS.map((kind) => ({ kind, cost: COST[kind], blocked: recruitBlocked(view, seat.id, kind) })) : null}
+      recruits={live && seat.id in view.purses ? DEFENDER_KINDS.filter((kind) => knows(view, seat.id, kind)).map((kind) => ({ kind, cost: COST[kind], blocked: recruitBlocked(view, seat.id, kind) })) : null}
       onrecruit={recruit}
-      works={live && seat.id in view.purses ? WORK_KINDS.map((kind) => ({ kind, cost: WORK[kind].cost, blocked: workBlocked(view, seat.id, kind), armed: isStaged(seat.id, kind) })) : null}
+      works={live && seat.id in view.purses ? WORK_KINDS.filter((kind) => knows(view, seat.id, kind)).map((kind) => ({ kind, cost: WORK[kind].cost, blocked: workBlocked(view, seat.id, kind), armed: isStaged(seat.id, kind) })) : null}
       onwork={(s, kind) => stage(s.id, kind)}
+      research={live && seat.id in view.purses && !view.researchOff ? researching(seat) : null}
       onstart={view.phase === 'lobby' ? start : null}
       onpause={live && seat.id in view.purses ? pause : null}
       onresume={view.phase === 'playing' && view.paused && seat.id in view.purses ? resume : null}

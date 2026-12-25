@@ -1,5 +1,6 @@
 import type { GameEvent } from '$lib/game/events';
 import type { GameState } from '$lib/game/state';
+import { knows } from '$features/research/rules';
 import { COST, HEALTH, isDefenderKind, recruitBlocked } from './rules';
 
 export function reduceDefenders(state: GameState, event: GameEvent): GameState | string | null {
@@ -10,6 +11,7 @@ export function reduceDefenders(state: GameState, event: GameEvent): GameState |
       const general = state.generals.find((g) => g.seat === seat);
       if (!general) return `no general for seat ${seat}`;
       if (!isDefenderKind(kind)) return `no such defender ${kind}`;
+      if (!knows(state, general.seat, kind)) return `seat ${general.seat} has not learned the ${kind}`;
       const blocked = recruitBlocked(state, general.seat, kind);
       if (blocked === 'coins') return 'not enough coins';
       if (blocked === 'out') return 'the general is out of action';

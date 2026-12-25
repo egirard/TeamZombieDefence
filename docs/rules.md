@@ -133,9 +133,26 @@ An implementation-oriented summary of Team Zombie Defence. Sections marked **(pl
 - Every zombie defeated pays its **bounty (2 coins for a shambler, 3 for a runner, 4 for a stalker, a digger, a breaker or a ladder zombie, 6 for a brute) to every player's purse**.
 - Each seat shows the team's **tally** of zombies defeated.
 
+## Research
+
+- When the battle starts a seat knows how to post **swordsmen and nothing else**. Each wave after the first brings one more kind **on offer**, to every seat, from the moment its first zombie is due:
+
+| Kind | On offer from | Costs to learn |
+|---|---|---|
+| Swordsman | the start | nothing |
+| Archer | wave 2 | 10 coins |
+| Ditch | wave 3 | 10 coins |
+| Wall | wave 4 | 15 coins |
+| Net-thrower | wave 5 | 15 coins |
+| Flamethrower | wave 6 | 25 coins |
+
+- A seat **learns** a kind that is on offer by paying for it from its own purse, at any moment of the battle. What one seat has learned the others have not (RQ-23). Only then does that kind's control appear at the seat; the cost of each defender or work is still paid every time.
+- Each seat has a **research control**, which counts the kinds that seat could learn this moment. It opens a **panel** on the field in front of the seat, facing its player: a tab for every kind (known, ready to learn, or waiting for its wave), and for the tab chosen its name, what one costs, its properties, and either a tick, the control to learn it with its price, or the wave that will bring it. The battle does not stop while a panel is open. Pausing closes the panels, and nothing is learned while the battle is paused.
+- A game can be created **without research** (`?research=off` on the table's address): every seat knows every kind from the start and there is no research control. A new game after such a battle is without research too.
+
 ## Defenders
 
-- A player recruits a defender from their HQ controls, one control for each kind; the defender is posted **where that player's general is standing** at that moment.
+- A player recruits a defender from their HQ controls, one control for each kind the seat has learned (see Research); the defender is posted **where that player's general is standing** at that moment.
 - Defenders have **health**: a swordsman 4, a flamethrower 3, an archer or a net-thrower 2. Only a brute's blows take it. A defender who has been hurt wears a red ring showing what is left; wounds do not heal, and at 0 he is gone for good (RQ-10).
 - No defender may be posted within **200 units of the hole**. While a player's general stands inside that ring their recruit control is dimmed and a red hole-and-ring sign appears beside it; when it is the purse that is short, the purse turns red instead.
 
@@ -167,7 +184,7 @@ An implementation-oriented summary of Team Zombie Defence. Sections marked **(pl
 
 ## Works
 
-- A player starts a work in two taps: its control at their seat (it lights up, and a circle around their general shows how far the work can reach), then a point on the field. The work runs in a straight line **from where the general stands towards the tap**, ending at the tap or at the work's greatest length, whichever is nearer. A tap nearer than the least length does nothing and the seat stays chosen; tapping the control again puts it down.
+- A player starts a work in two taps: its control at their seat, once the seat has learned that work (it lights up, and a circle around their general shows how far the work can reach), then a point on the field. The work runs in a straight line **from where the general stands towards the tap**, ending at the tap or at the work's greatest length, whichever is nearer. A tap nearer than the least length does nothing and the seat stays chosen; tapping the control again puts it down.
 - A work is paid for when it is started and is **built gradually** from the general's end. It does nothing until the last of it is built. The general need not stay.
 - A work may be started anywhere on the field, the ring around the hole included, but not while the player's general is out of action.
 - A seat holds one choice at a time: choosing a work lets go of a chosen general and the other way round.
@@ -221,4 +238,5 @@ Rules the original description left open. Each has the default this project took
 | RQ-20 | How many waves, now that there are seven tiers? | Seven: each wave brings one new tier, so the battle teaches them one at a time. The first four waves are as they were; waves 6 and 7 are larger and faster again (30 every 12 ticks, 34 every 10). |
 | RQ-21 | "Form ladders for others to climb walls": how many zombies make a ladder, where, and who climbs? | One zombie is one ladder, at the point of the wall nearest to where it noticed it. Any zombie climbs, in either direction, but only one that the wall is actually stopping; nobody is drawn to a ladder from afar. A wall still slows the horde, because the climbers must first find the ladder, and killing, netting or scaring off the one zombie closes the wall again, so a guarded wall keeps its worth. A wall with a ladder is not a way through for the sealed-works rule. |
 | RQ-22 | Who may pause, carry on or abandon, and must the others agree? | Any seated player, alone. It is a co-operative game played at one table: whoever needs the battle stopped can say so out loud as well. Abandoning is behind two steps (pause, then the flag) and a confirmation at the same seat, so a stray touch cannot end a battle. An abandoned battle counts as neither a win nor a loss. |
+| RQ-23 | "Upgrades become available during play, and the players can choose them": when, at what price, and for whom? | One kind comes on offer with each wave, in the order asked for (swordsmen, archers, ditches, walls) and then net-throwers and flamethrowers, so a new zombie tier and a new answer arrive together. Swordsmen are known from the start: a seat that could post nothing would have no first move. Learning costs coins, so it competes with posting defenders. Each seat learns for itself from its own purse, as it recruits for itself: more players do not make research cheaper, and a player who joins late starts with swordsmen. |
 | RQ-14 | How is a general caught, and for how long are they out? | A shambler that holds a general for 12 ticks carries them off; the general is out for 100 ticks (10 seconds) beside their HQ. While out they cannot be ordered and the seat cannot recruit. |

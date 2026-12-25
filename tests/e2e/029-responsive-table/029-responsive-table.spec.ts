@@ -18,7 +18,7 @@ test.describe('029 - Responsive table', () => {
     const screen = page.getByTestId('screen-size');
     const join = page.getByTestId('seat-join-bottom-1');
 
-    await page.goto('/table/?new=1&gameId=ABCDE&seed=1234&clock=manual&seats=6&diag=55');
+    await page.goto('/table/?new=1&gameId=ABCDE&seed=1234&clock=manual&research=off&seats=6&diag=55');
 
     await steps.step('fifty-five-inches', {
       description: 'An empty table for six on a 55 inch screen. Beneath the seats control is the screen-size control, showing the large screen',

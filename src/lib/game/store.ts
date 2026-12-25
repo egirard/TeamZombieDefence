@@ -48,6 +48,9 @@ function readFirstWave(search: string): number | null {
   return Number.isInteger(n) && n > 1 ? n : null;
 }
 
+/** `?research=off` asks for a battle without research: every kind is known from the start. */
+const readResearchOff = (search: string) => new URLSearchParams(search).get('research') === 'off';
+
 /** A fresh seed for a new game. Drawn here, at the edge of the app; the game itself only ever sees the seed. */
 function randomSeed(): number {
   return crypto.getRandomValues(new Uint32Array(1))[0] || 1;
@@ -68,8 +71,8 @@ export async function openGame(options: OpenGameOptions): Promise<Game> {
   }
   setCurrentLocalGame(gameId);
   // Drop one-shot parameters so a reload resumes this game instead of creating another.
-  if (query.has('new') || query.has('seed') || query.has('gameId') || query.has('waves') || query.has('from')) {
-    for (const k of ['new', 'seed', 'gameId', 'waves', 'from', 'seats', 'diag']) query.delete(k);
+  if (query.has('new') || query.has('seed') || query.has('gameId') || query.has('waves') || query.has('from') || query.has('research')) {
+    for (const k of ['new', 'seed', 'gameId', 'waves', 'from', 'research', 'seats', 'diag']) query.delete(k);
     const rest = query.toString();
     history.replaceState(history.state, '', `${location.pathname}${rest ? `?${rest}` : ''}`);
   }
@@ -117,7 +120,7 @@ export async function openGame(options: OpenGameOptions): Promise<Game> {
   if (game.events.length === 0) {
     const waves = readWaves(search);
     const firstWave = readFirstWave(search);
-    await game.append('game/created', { gameId, seats: options.layout ?? readLayout(search), seed: seedForNewGame, ...(waves ? { waves } : {}), ...(firstWave ? { firstWave } : {}) });
+    await game.append('game/created', { gameId, seats: options.layout ?? readLayout(search), seed: seedForNewGame, ...(waves ? { waves } : {}), ...(firstWave ? { firstWave } : {}), ...(readResearchOff(search) ? { research: 'off' } : {}) });
   }
 
   exposeDebug({
