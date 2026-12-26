@@ -87,3 +87,9 @@ commit and push
 the last deploy seems to have failed.  see https://github.com/egirard/TeamZombieDefence/actions/runs/51879545951#artifacts
 
 `OUTCOME: CI failed on scenarios 030, 032 and 033 since slice 030: the research panel wrote an arrow the bundled Latin font lacks, so CI drew it in another system font. The arrow is now a drawn icon (G-20); baselines of 030, 032, 033 regenerated, pushed.`
+
+## 15
+
+update the actions to node 24
+
+`OUTCOME: Workflows moved to actions that run on Node.js 24: checkout v7, upload-artifact v7, sticky-pull-request-comment v4; the other actions already did. Pushed; CI verify and deploy pass without the Node 20 warning.`

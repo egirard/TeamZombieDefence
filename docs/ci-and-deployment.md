@@ -22,13 +22,13 @@ jobs:
   verify:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: cachix/install-nix-action@v31
       - run: nix develop --command bun install --frozen-lockfile
       - run: nix develop --command bunx playwright install --with-deps chromium
       - run: nix develop --command bun run verify:change
       - if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with: { name: playwright-results, path: test-results/ }
 
   deploy:
@@ -39,7 +39,7 @@ jobs:
        github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: cachix/install-nix-action@v31
       - run: nix develop --command bun install --frozen-lockfile
       - id: target
@@ -64,7 +64,7 @@ jobs:
           destination_dir: ${{ steps.target.outputs.dest }}
           keep_files: true
       - if: github.event_name == 'pull_request'
-        uses: marocchino/sticky-pull-request-comment@v2
+        uses: marocchino/sticky-pull-request-comment@v4
         with:
           message: |
             Preview: https://${{ github.repository_owner }}.github.io${{ steps.target.outputs.base }}/
