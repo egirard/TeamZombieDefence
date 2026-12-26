@@ -81,7 +81,7 @@
         <ul class="improvements">
           {#each shown.improvements as i (i.id)}
             <li data-testid="improvement-{i.id}-{seat}" data-state={i.blocked ?? 'ready'}>
-              <span class="what"><span class="iname">{i.name}</span> <span class="effect">{i.effect.label} <span class="change">{i.effect.from} → <b>{i.effect.to}</b></span></span></span>
+              <span class="what"><span class="iname">{i.name}</span> <span class="effect">{i.effect.label} <span class="change">{i.effect.from} <span class="becomes"><Icon name="becomes" size="0.9em" /></span> <b>{i.effect.to}</b></span></span></span>
               {#if i.blocked === 'known'}
                 <span class="known" role="img" aria-label="Bought"><Icon name="yes" /></span>
               {:else}
@@ -231,6 +231,10 @@
   }
   .change {
     white-space: nowrap;
+  }
+  .becomes {
+    display: inline-flex;
+    vertical-align: -0.1em;
   }
   .learn[aria-disabled='true'] {
     opacity: 0.35;

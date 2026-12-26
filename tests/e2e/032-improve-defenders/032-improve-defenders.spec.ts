@@ -37,12 +37,12 @@ test.describe('032 - Improve the defenders', () => {
         { spec: 'Full quivers (arrows 20 to 35) for 8 and longbows (range 180 to 240) for 10 can be bought; quick draw (every 1.5 s to 1 s) costs 12, more than the purse', check: async () => {
           await expect(purse).toHaveText('10');
           await expect(row('archer-quivers')).toHaveAttribute('data-state', 'ready');
-          await expect(row('archer-quivers')).toContainText('Arrows 20 → 35');
+          await expect(row('archer-quivers')).toContainText(/Arrows 20\s+35/);
           await expect(row('archer-longbows')).toHaveAttribute('data-state', 'ready');
-          await expect(row('archer-longbows')).toContainText('Range 180 → 240');
+          await expect(row('archer-longbows')).toContainText(/Range 180\s+240/);
           await expect(buy('archer-longbows')).toContainText('10');
           await expect(row('archer-quickdraw')).toHaveAttribute('data-state', 'coins');
-          await expect(row('archer-quickdraw')).toContainText('Shoots every 1.5 s → 1 s');
+          await expect(row('archer-quickdraw')).toContainText(/Shoots every 1.5 s\s+1 s/);
         } },
         { spec: 'The archer on the field shoots 180 units, and has 12 arrows left', check: async () => {
           await expect(range).toHaveAttribute('r', '180');

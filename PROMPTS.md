@@ -81,3 +81,9 @@ continue
 commit and push
 
 `OUTCOME: Nothing was left uncommitted; logged this prompt and pushed main to origin with slices 034-035.`
+
+## 14
+
+the last deploy seems to have failed.  see https://github.com/egirard/TeamZombieDefence/actions/runs/51879545951#artifacts
+
+`OUTCOME: CI failed on scenarios 030, 032 and 033 since slice 030: the research panel wrote an arrow the bundled Latin font lacks, so CI drew it in another system font. The arrow is now a drawn icon (G-20); baselines of 030, 032, 033 regenerated, pushed.`

@@ -1,6 +1,6 @@
 <script lang="ts">
   // Inline SVG icons. Every icon is direction-agnostic and carries no text.
-  interface Props { name: 'sit' | 'player' | 'table' | 'play' | 'again' | 'coin' | 'sword' | 'skull' | 'hole' | 'bow' | 'wave' | 'ditch' | 'wall' | 'net' | 'flame' | 'pause' | 'flag' | 'yes' | 'no' | 'seats4' | 'seats6' | 'screen-small' | 'screen-large' | 'research' | 'lock' | 'up'; size?: string }
+  interface Props { name: 'sit' | 'player' | 'table' | 'play' | 'again' | 'coin' | 'sword' | 'skull' | 'hole' | 'bow' | 'wave' | 'ditch' | 'wall' | 'net' | 'flame' | 'pause' | 'flag' | 'yes' | 'no' | 'seats4' | 'seats6' | 'screen-small' | 'screen-large' | 'research' | 'lock' | 'up' | 'becomes'; size?: string }
   let { name, size = '1.6em' }: Props = $props();
 </script>
 
@@ -37,6 +37,9 @@
   {:else if name === 'flame'}
     <!-- A flame: a drop with a smaller one inside. Upright from the player's side, like the other tools. -->
     <path d="M12 2c1 4 6 7 6 12a6 6 0 0 1-12 0c0-2 1-3.5 2-5c1 1 1.5 2 2 2c1-3 1-6 2-9z" /><path d="M12 21a2.5 2.5 0 0 1-2.5-2.5c0-1.5 1.5-2.5 2.5-4.5c1 2 2.5 3 2.5 4.5A2.5 2.5 0 0 1 12 21z" fill="currentColor" stroke="none" />
+  {:else if name === 'becomes'}
+    <!-- An arrow from what a property is to what it becomes. Drawn, because the bundled font has no arrow and a system font differs between machines (G-20). -->
+    <path d="M3 12h17" /><path d="M14 6l6 6-6 6" />
   {:else if name === 'pause'}
     <path d="M8 5v14M16 5v14" stroke-width="4" />
   {:else if name === 'flag'}

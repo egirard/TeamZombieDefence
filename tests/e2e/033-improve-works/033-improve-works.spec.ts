@@ -53,9 +53,9 @@ test.describe('033 - Improve the works', () => {
         } },
         { spec: 'Thick walls (blows to break 5 to 10) and long walls (longest 200 to 300) are on offer for 10 coins each', check: async () => {
           await expect(row('wall-thick')).toHaveAttribute('data-state', 'ready');
-          await expect(row('wall-thick')).toContainText('Blows to break 5 → 10');
+          await expect(row('wall-thick')).toContainText(/Blows to break 5\s+10/);
           await expect(row('wall-long')).toHaveAttribute('data-state', 'ready');
-          await expect(row('wall-long')).toContainText('Longest 200 → 300');
+          await expect(row('wall-long')).toContainText(/Longest 200\s+300/);
         } }
       ]
     });
