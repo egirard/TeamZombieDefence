@@ -14,9 +14,9 @@ const rich = (from: number, coins: number, ...more: ReturnType<typeof event>[]) 
 const said = (s: { diagnostics: { reason: string }[] }) => s.diagnostics.map((d) => d.reason);
 
 describe('what a seat knows', () => {
-  it('is sentries alone at the start of a battle with research', () => {
+  it('is troopers and sentries alone at the start of a battle with research', () => {
     const s = reduce(started());
-    expect(KINDS.filter((kind) => knows(s, 'bottom-1', kind))).toEqual(['sentry']);
+    expect(KINDS.filter((kind) => knows(s, 'bottom-1', kind))).toEqual(['trooper', 'sentry']);
   });
 
   it('is every kind in a battle without research, where nothing can be learned', () => {
@@ -26,9 +26,9 @@ describe('what a seat knows', () => {
     expect(researchReady(s, 'bottom-1')).toBe(0);
   });
 
-  it('comes on offer one kind a wave, in the order archer, ditch, wall, net-thrower, flamethrower', () => {
-    expect(KINDS.map((kind) => LEARN[kind].wave)).toEqual([1, 2, 3, 4, 5, 6]);
-    expect(KINDS).toEqual(['sentry', 'archer', 'ditch', 'wall', 'netter', 'flamer']);
+  it('comes on offer one kind a wave after the trooper and the sentry, in the order archer, ditch, wall, net-thrower, flamethrower', () => {
+    expect(KINDS.map((kind) => LEARN[kind].wave)).toEqual([1, 1, 2, 3, 4, 5, 6]);
+    expect(KINDS).toEqual(['trooper', 'sentry', 'archer', 'ditch', 'wall', 'netter', 'flamer']);
   });
 
   it('is described for every kind', () => {
@@ -60,8 +60,8 @@ describe('researchBlocked', () => {
 describe('kind/learned', () => {
   const learn = (kind: string, tick: number, seat = 'bottom-1') => event('kind/learned', { seat, kind, tick });
 
-  it('is dear: every kind costs more than the purse a seat starts with', () => {
-    for (const kind of KINDS.slice(1)) expect(LEARN[kind].cost).toBeGreaterThanOrEqual(30);
+  it('is dear: every kind to be learned costs more than the purse a seat starts with', () => {
+    for (const kind of KINDS.slice(2)) expect(LEARN[kind].cost).toBeGreaterThanOrEqual(30);
   });
 
   it('takes the coins and lets the seat recruit the kind, which it could not before', () => {

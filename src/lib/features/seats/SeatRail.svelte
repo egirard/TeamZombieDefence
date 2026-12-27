@@ -95,18 +95,18 @@
         <ResearchPanel seat={seat.id} kinds={research.kinds} chosen={research.chosen} shift={seat.edge === 'bottom' || seat.edge === 'left' ? research.shift : -research.shift} onsize={research.onsize} onchoose={research.choose} onlearn={research.learn} onimprove={research.improve} />
       {/if}
       {#if recruits || works || onstart || onagain || onpause || onresume || onabandon}
-      <div class="row">
+      <div class="row actions">
       {#if recruits}
         {#each recruits as recruit (recruit.kind)}
           <button
             class="action recruit"
             data-testid="seat-recruit-{recruit.kind}-{seat.id}"
             data-blocked={recruit.blocked ?? ''}
-            aria-label={`Recruit ${{ sentry: 'a sentry', archer: 'an archer', netter: 'a net-thrower', flamer: 'a flamethrower' }[recruit.kind]} for ${recruit.cost} coins`}
+            aria-label={`Recruit ${{ trooper: 'a trooper', sentry: 'a sentry', archer: 'an archer', netter: 'a net-thrower', flamer: 'a flamethrower' }[recruit.kind]} for ${recruit.cost} coins`}
             aria-disabled={recruit.blocked !== null}
             onclick={() => recruit.blocked === null && onrecruit?.(seat, recruit.kind)}
           >
-            <Icon name={({ sentry: 'sword', archer: 'bow', netter: 'net', flamer: 'flame' } as const)[recruit.kind]} />
+            <Icon name={({ trooper: 'spear', sentry: 'sword', archer: 'bow', netter: 'net', flamer: 'flame' } as const)[recruit.kind]} />
             <span class="cost">{recruit.cost}</span>
           </button>
         {/each}
@@ -216,6 +216,10 @@
     display: flex;
     align-items: center;
     gap: var(--gap);
+  }
+  /* Seven kinds to recruit, research and the pause are nine controls: set a little closer, they stay within the rail. */
+  .row.actions {
+    gap: calc(var(--gap) * 0.75);
   }
   /* Buttons do not inherit the page font; without this their text falls back to a system font,
      which is not the same on every machine. */

@@ -366,11 +366,16 @@ Slices 34 and 35 are the balance prompt 10 asked for. They were set from battles
 - Baselines changed: every earlier step taken in the first 60 ticks of a wave now shows the banner (35 images in scenarios 003, 005, 006, 010, 016, 023, 025, 030 to 032 and 035 to 038).
 - Unit tests: the newcomer of every wave; a name for every kind; the 60 ticks of the first wave and of a later one; nothing before or after the battle; a battle begun at a later wave.
 
-### Slice 40: The swordsman is a sentry
+### Slice 40: Sentries and troopers
 
-- Player-visible: the defender who guards a post is called a sentry, in the research panel and on his controls. Nothing about him changes.
-- Rules: the kind is `sentry` in events and state; a battle saved before this slice no longer replays its recruits.
-- Scenario 030 (changed: the panel names the sentry); the scenarios, baselines and tests that said swordsman say sentry.
+Landed in two commits.
+
+- Player-visible (first commit): the defender who guards a post is called a sentry, in the research panel and on his controls. Nothing about him changes. The kind is `sentry` in events and state; a battle saved before this slice no longer replays its recruits. Scenario 030 names the sentry; the scenarios, baselines and tests that said swordsman say sentry.
+- Player-visible (second commit): a trooper, the cheapest defender at 3 coins and known from the start, who marches on the nearest zombie wherever it is and leaves with his eighth blow.
+- Rules: RQ-32. `trooper` is a kind of defender; `nearestZombie` picks his quarry.
+- Scenario 040: the trooper on offer and in the research panel, recruited for 3 coins, marching 132 units in 60 ticks after a zombie that runs from him, four zombies cut down by tick 359, and gone with his eighth blow.
+- Baselines changed: every image with a seat in a battle (the rail has a trooper control, and its controls are set a quarter closer so that nine fit); the research panel has seven tabs. Scenario 029 counts 48 controls for six seats.
+- Unit tests: his price against the others, the nearest zombie however far, his march, reach and cadence, standing where the last one fell, turning to a nearer zombie, leaving with the eighth blow.
 
 ## Definition of complete
 

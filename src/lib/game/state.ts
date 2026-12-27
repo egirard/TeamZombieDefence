@@ -26,13 +26,13 @@ export interface GeneralState {
   outUntil: number;
 }
 
-export type DefenderKind = 'sentry' | 'archer' | 'netter' | 'flamer';
+export type DefenderKind = 'trooper' | 'sentry' | 'archer' | 'netter' | 'flamer';
 
 export interface DefenderState {
   id: string;
   seat: SeatId;
   kind: DefenderKind;
-  /** The post: where the defender was recruited and what it guards. */
+  /** The post: where the defender was recruited and what it guards (a trooper has none to go back to). */
   px: number;
   py: number;
   /** Where the defender is right now. */

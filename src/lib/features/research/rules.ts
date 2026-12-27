@@ -1,19 +1,20 @@
 import type { DefenderKind, GameState, WorkKind } from '$lib/game/state';
-import { ARCHER, COST, FLAMER, NETTER, SENTRY } from '$features/defenders/rules';
+import { ARCHER, COST, FLAMER, NETTER, SENTRY, TROOPER } from '$features/defenders/rules';
 import { DITCH, WALL } from '$features/works/rules';
 
 /** Everything a seat can come to know how to post or build. */
 export type Kind = DefenderKind | WorkKind;
 
 /** In the order they come on offer. */
-export const KINDS: readonly Kind[] = ['sentry', 'archer', 'ditch', 'wall', 'netter', 'flamer'];
+export const KINDS: readonly Kind[] = ['trooper', 'sentry', 'archer', 'ditch', 'wall', 'netter', 'flamer'];
 export const isKind = (kind: unknown): kind is Kind => KINDS.includes(kind as Kind);
 
 /**
  * What it takes to learn each kind: the wave that must be out before it is on offer, and the
- * coins it costs. Sentries are known from the start.
+ * coins it costs. Troopers and sentries are known from the start.
  */
 export const LEARN: Record<Kind, { wave: number; cost: number }> = {
+  trooper: { wave: 1, cost: 0 },
   sentry: { wave: 1, cost: 0 },
   archer: { wave: 2, cost: 30 },
   ditch: { wave: 3, cost: 30 },
@@ -28,7 +29,7 @@ export function knows(state: GameState, seat: string, kind: Kind): boolean {
 }
 
 /** The numbers each kind starts with. */
-const BASE: Record<Kind, Record<string, number>> = { sentry: SENTRY, archer: ARCHER, netter: NETTER, flamer: FLAMER, ditch: DITCH, wall: WALL };
+const BASE: Record<Kind, Record<string, number>> = { trooper: TROOPER, sentry: SENTRY, archer: ARCHER, netter: NETTER, flamer: FLAMER, ditch: DITCH, wall: WALL };
 
 /** Something a seat can buy to make a kind better for the whole table: one of the kind's numbers, raised (or an interval shortened) to `to`. */
 export interface Improvement {
@@ -95,6 +96,7 @@ const seconds = (ticks: number) => `${ticks / 10} s`;
 
 /** How each number is told to a player: its label and whether it is a count, a time or a share. */
 const PROPERTIES: Record<Kind, [label: string, stat: string, as: 'n' | 's' | '%'][]> = {
+  trooper: [['Health', 'health', 'n'], ['Blows', 'supply', 'n'], ['Damage', 'damage', 'n'], ['Strikes every', 'strikeEvery', 's'], ['Marches at', 'speed', 'n']],
   sentry: [['Health', 'health', 'n'], ['Blows', 'supply', 'n'], ['Damage', 'damage', 'n'], ['Strikes every', 'strikeEvery', 's'], ['Guards', 'guard', 'n'], ['Chases to', 'leash', 'n']],
   archer: [['Health', 'health', 'n'], ['Arrows', 'supply', 'n'], ['Shoots every', 'shootEvery', 's'], ['Range', 'range', 'n']],
   ditch: [['Slows to', 'slow', '%'], ['Longest', 'maxLength', 'n'], ['Spadefuls to fill', 'health', 'n']],
@@ -103,7 +105,7 @@ const PROPERTIES: Record<Kind, [label: string, stat: string, as: 'n' | 's' | '%'
   flamer: [['Health', 'health', 'n'], ['Bursts', 'supply', 'n'], ['Burns every', 'burnEvery', 's'], ['Range', 'range', 'n']]
 };
 
-const NAMES: Record<Kind, string> = { sentry: 'Sentry', archer: 'Archer', ditch: 'Ditch', wall: 'Wall', netter: 'Net-thrower', flamer: 'Flamethrower' };
+const NAMES: Record<Kind, string> = { trooper: 'Trooper', sentry: 'Sentry', archer: 'Archer', ditch: 'Ditch', wall: 'Wall', netter: 'Net-thrower', flamer: 'Flamethrower' };
 const PRICE: Record<Kind, number> = { ...COST, ditch: DITCH.cost, wall: WALL.cost };
 
 const tell = (value: number, as: 'n' | 's' | '%') => (as === 's' ? seconds(value) : as === '%' ? `${Math.round(value * 100)}%` : `${value}`);

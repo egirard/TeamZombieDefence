@@ -59,7 +59,7 @@ test.describe('029 - Responsive table', () => {
       verifications: [
         { spec: 'Every recruit, work and pause control of every seat is the fingertip size', check: async () => {
           const controls = page.locator('[data-testid^="seat-recruit-"], [data-testid^="seat-work-"], [data-testid^="seat-pause-"]');
-          await expect(controls).toHaveCount(42);
+          await expect(controls).toHaveCount(48);
           for (const box of await controls.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().width))) expect(box).toBeCloseTo(targetPx(27, width, height), 0);
         } },
         { spec: 'A general is as easy to hit as on any screen: it scales with the field', check: async () => {

@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { advanceTo } from '$lib/game/sim';
 import type { DefenderState, GameState, ZombieState } from '$lib/game/state';
 import { battle, resetSequence } from '$lib/game/test-fixtures';
-import { archerTarget, guardTarget, inFlame, netTarget, quarryOf } from './sim';
-import { FLAMER, NETTER, SUPPLY } from './rules';
+import { archerTarget, guardTarget, inFlame, nearestZombie, netTarget, quarryOf } from './sim';
+import { COST, DEFENDER_KINDS, FLAMER, NETTER, SUPPLY, TROOPER } from './rules';
 
 beforeEach(resetSequence);
 
@@ -40,6 +40,59 @@ describe('quarryOf', () => {
     const d = sentry(300, 300, { quarry: 'a' });
     expect(quarryOf(d, [zombie('a', 521, 300), zombie('b', 310, 300)])?.id).toBe('b');
     expect(quarryOf(d, [zombie('a', 521, 300)])).toBeNull();
+  });
+});
+
+const trooper = (x: number, y: number, extra: Partial<DefenderState> = {}): DefenderState => ({
+  id: 'd1', seat: 'bottom-1', kind: 'trooper', px: x, py: y, x, y, strikesAt: 0, quarry: null, health: 2, supply: 8, ...extra
+});
+
+describe('a trooper', () => {
+  it('is the cheapest defender: 3 coins', () => {
+    expect(TROOPER.cost).toBe(3);
+    expect(DEFENDER_KINDS.every((kind) => kind === 'trooper' || COST[kind] > COST.trooper)).toBe(true);
+  });
+  it('goes for the zombie nearest to him, however far off', () => {
+    expect(nearestZombie({ x: 300, y: 300 }, [zombie('far', 1500, 800), zombie('near', 900, 300)])?.id).toBe('near');
+    expect(nearestZombie({ x: 300, y: 300 }, [])).toBeNull();
+  });
+  it('marches 2.2 units a tick at a zombie right across the field, with no post to hold him', () => {
+    const s = advanceTo(field([zombie('z', 1300, 300, { dx: 0, dy: 0 })], [trooper(300, 300)]), 10);
+    expect(s.defenders[0]).toMatchObject({ y: 300, quarry: 'z' });
+    expect(s.defenders[0].x).toBeCloseTo(322, 6);
+  });
+  it('stops 25 units short, strikes 5 ticks after getting there and again 5 later, and the zombie is gone', () => {
+    // The zombie is pinned against the top edge so it cannot run.
+    let s = field([zombie('z', 300, 12)], [trooper(300, 59)]);
+    s = advanceTo(s, 10);
+    expect(s.defenders[0].y).toBeCloseTo(37, 6);
+    expect(s.zombies[0].health).toBe(2);
+    s = advanceTo(s, 15);
+    expect(s.zombies[0].health).toBe(1);
+    s = advanceTo(s, 20);
+    expect(s.zombies).toEqual([]);
+    expect(s.defenders[0].supply).toBe(6);
+    s = advanceTo(s, 21);
+    expect(s.defenders[0]).toMatchObject({ supply: 6, quarry: null, strikesAt: 0 });
+  });
+  it('stays where the last zombie fell: he has no post to walk back to', () => {
+    let s = field([zombie('z', 300, 12)], [trooper(300, 59)]);
+    s = advanceTo(s, 60);
+    expect(s.zombies).toEqual([]);
+    expect(s.defenders[0].y).toBeCloseTo(37, 6);
+  });
+  it('turns to another zombie as soon as it is the nearer', () => {
+    const s = advanceTo(field([zombie('a', 900, 300, { dx: 0, dy: 0 }), zombie('b', 300, 500, { dx: 0, dy: 0 })], [trooper(300, 300)]), 1);
+    expect(s.defenders[0].quarry).toBe('b');
+  });
+  it('leaves the field with his eighth blow', () => {
+    // Four shamblers pinned in the corner: two blows each.
+    const pinned = ['a', 'b', 'c', 'd'].map((id) => zombie(id, 12, 12, { dx: 0, dy: 0 }));
+    let s = field(pinned, [trooper(30, 30)]);
+    s = advanceTo(s, 200);
+    expect(s.zombies).toEqual([]);
+    expect(s.defenders).toEqual([]);
+    expect(s.defeated).toBe(4);
   });
 });
 
@@ -257,8 +310,8 @@ describe('a flamethrower', () => {
 describe('supply', () => {
   const still = (id: string, x: number, y: number, extra: Partial<ZombieState> = {}) => zombie(id, x, y, { dx: 0, dy: 0, ...extra });
 
-  it('is 24 blows for a sentry, 20 arrows for an archer, 8 nets for a net-thrower and 30 bursts for a flamethrower', () => {
-    expect(SUPPLY).toEqual({ sentry: 24, archer: 20, netter: 8, flamer: 30 });
+  it('is 8 blows for a trooper, 24 for a sentry, 20 arrows for an archer, 8 nets for a net-thrower and 30 bursts for a flamethrower', () => {
+    expect(SUPPLY).toEqual({ trooper: 8, sentry: 24, archer: 20, netter: 8, flamer: 30 });
   });
   it('goes down by one with every blow of a sentry, and not while he only runs', () => {
     // The zombie is pinned against the top edge so it cannot run: the blows land at ticks 15 and 20.

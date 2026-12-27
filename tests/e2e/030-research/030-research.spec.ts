@@ -3,11 +3,11 @@ import { TestStepHelper } from '../helpers/test-step-helper';
 import { advance, gameState, openTable, tapField } from '../helpers/battle';
 
 test.describe('030 - Research', () => {
-  test('a seat starts with sentries alone and learns the archer when wave 2 brings it on offer', async ({ page }, testInfo) => {
+  test('a seat starts with troopers and sentries alone and learns the archer when wave 2 brings it on offer', async ({ page }, testInfo) => {
     const steps = new TestStepHelper(page, testInfo);
     steps.setMetadata(
       'Research',
-      'A seat knows only sentries when the battle starts. Each wave after the first brings one more kind on offer: archers with wave 2, then ditches, walls, net-throwers and flamethrowers. A seat learns a kind for coins (research is dear, so this seat starts with 30) from its research panel, which also says what each kind does; only then does its control appear at the seat. The battle goes on while the panel is open.'
+      'A seat knows only troopers and sentries when the battle starts. Each wave after the first brings one more kind on offer: archers with wave 2, then ditches, walls, net-throwers and flamethrowers. A seat learns a kind for coins (research is dear, so this seat starts with 30) from its research panel, which also says what each kind does; only then does its control appear at the seat. The battle goes on while the panel is open.'
     );
 
     const research = page.getByTestId('seat-research-bottom-1');
@@ -27,9 +27,10 @@ test.describe('030 - Research', () => {
     await advance(page, 20);
 
     await steps.step('sentries-alone', {
-      description: 'The battle has started. The seat offers a sentry and nothing else to post or build; beside it is the research control',
+      description: 'The battle has started. The seat offers a trooper and a sentry and nothing else to post or build; beside it is the research control',
       verifications: [
-        { spec: 'The sentry control is there; the archer, net-thrower, flamethrower, ditch and wall controls are not', check: async () => {
+        { spec: 'The trooper and sentry controls are there; the archer, net-thrower, flamethrower, ditch and wall controls are not', check: async () => {
+          await expect(page.getByTestId('seat-recruit-trooper-bottom-1')).toBeVisible();
           await expect(page.getByTestId('seat-recruit-sentry-bottom-1')).toBeVisible();
           for (const kind of ['archer', 'netter', 'flamer']) await expect(page.getByTestId(`seat-recruit-${kind}-bottom-1`)).toHaveCount(0);
           for (const kind of ['ditch', 'wall']) await expect(page.getByTestId(`seat-work-${kind}-bottom-1`)).toHaveCount(0);
@@ -47,8 +48,10 @@ test.describe('030 - Research', () => {
     await steps.step('panel-opens', {
       description: 'The player taps the research control. A panel opens in front of the seat with a tab for each kind, on the sentry, the kind they have',
       verifications: [
-        { spec: 'There are six tabs: the sentry is known, the other five wait for their waves', check: async () => {
+        { spec: 'There are seven tabs: the trooper and the sentry are known, the other five wait for their waves', check: async () => {
           await expect(panel).toBeVisible();
+          await expect(page.getByTestId(/^research-tab-.*-bottom-1$/)).toHaveCount(7);
+          await expect(tab('trooper')).toHaveAttribute('data-state', 'known');
           await expect(tab('sentry')).toHaveAttribute('data-state', 'known');
           for (const kind of ['archer', 'ditch', 'wall', 'netter', 'flamer']) await expect(tab(kind)).toHaveAttribute('data-state', 'wave');
         } },

@@ -1,6 +1,6 @@
 import type { DefenderState, GameState, ZombieState } from '$lib/game/state';
 import { woundZombies } from '$features/zombies/sim';
-import { ARCHER, FLAMER, NETTER, SENTRY } from './rules';
+import { ARCHER, FLAMER, NETTER, SENTRY, TROOPER } from './rules';
 import { stat } from '$features/research/rules';
 
 /** The zombie nearest to a sentry among those inside the circle he guards around his post. */
@@ -9,6 +9,20 @@ export function guardTarget(d: DefenderState, zombies: readonly ZombieState[]): 
   let bestDistance = Infinity;
   for (const z of zombies) {
     if (Math.hypot(z.x - d.px, z.y - d.py) > SENTRY.guard) continue;
+    const distance = Math.hypot(z.x - d.x, z.y - d.y);
+    if (distance < bestDistance) {
+      best = z;
+      bestDistance = distance;
+    }
+  }
+  return best;
+}
+
+/** The zombie nearest to a trooper, wherever on the field it is: the one he marches on. */
+export function nearestZombie(d: { x: number; y: number }, zombies: readonly ZombieState[]): ZombieState | null {
+  let best: ZombieState | null = null;
+  let bestDistance = Infinity;
+  for (const z of zombies) {
     const distance = Math.hypot(z.x - d.x, z.y - d.y);
     if (distance < bestDistance) {
       best = z;
@@ -86,7 +100,8 @@ function approach(x: number, y: number, tx: number, ty: number, speed: number, s
 
 /**
  * One tick of every defender. An archer stands at his post and shoots; a net-thrower throws
- * nets from his; a flamethrower burns every zombie in his cone. A sentry runs at the nearest zombie in his circle, follows it
+ * nets from his; a flamethrower burns every zombie in his cone. A trooper marches on the nearest
+ * zombie on the field and strikes it when in reach; with none he stands where he is. A sentry runs at the nearest zombie in his circle, follows it
  * to the end of his leash, and strikes it when in reach; with nothing to chase he walks back to
  * his post. Every blow, arrow, net and burst takes one from the defender's supply, and one
  * whose supply is spent is gone.
@@ -127,6 +142,17 @@ export function stepDefenders(state: GameState): GameState {
       if (state.tick < d.strikesAt) return d.quarry === mark.id ? d : { ...d, quarry: mark.id };
       wounds.set(mark.id, (wounds.get(mark.id) ?? 0) + 1);
       return { ...d, quarry: mark.id, strikesAt: state.tick + of('shootEvery'), supply: d.supply - 1 };
+    }
+    if (d.kind === 'trooper') {
+      // A trooper has no post: he marches on the nearest zombie, wherever it is, and strikes it when in reach.
+      const prey = nearestZombie(d, state.zombies);
+      if (!prey) return d.quarry === null && d.strikesAt === 0 ? d : { ...d, strikesAt: 0, quarry: null };
+      const at = { ...approach(d.x, d.y, prey.x, prey.y, TROOPER.speed, TROOPER.reach), quarry: prey.id };
+      if (Math.hypot(prey.x - at.x, prey.y - at.y) > TROOPER.reach + 1e-9) return { ...d, ...at, strikesAt: 0 };
+      if (d.strikesAt === 0) return { ...d, ...at, strikesAt: state.tick + TROOPER.strikeEvery };
+      if (state.tick < d.strikesAt) return { ...d, ...at };
+      wounds.set(prey.id, (wounds.get(prey.id) ?? 0) + of('damage'));
+      return { ...d, ...at, strikesAt: state.tick + TROOPER.strikeEvery, supply: d.supply - 1 };
     }
     const target = quarryOf(d, state.zombies);
     if (!target) return { ...d, ...approach(d.x, d.y, d.px, d.py, SENTRY.speed, 0), strikesAt: 0, quarry: null };
