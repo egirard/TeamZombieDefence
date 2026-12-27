@@ -98,6 +98,8 @@ update the actions to node 24
 
 upgrades can be bought by any player, but are applied to all of them.  upgrades need to be quite expensive. purchasing units needs to scale up the cost for each purchase of the same type, to promote multiple types to be purchased.  The tech upgrade dialog shouldn't overlap other player's zones of play, but should overlap the player's own zone.
 
+`OUTCOME: Slices 036-038 committed locally: research (kinds and improvements) is the whole table's whoever pays, at about three times the old prices; each recruit of a kind costs a fifth more than the last until the next wave; the research panel is moved along its edge so it covers its own headquarters and no other seat's rail, headquarters or panel. Scripted careful seats win 8-9 of 10, careless ones lose. New options ?purse=n and ?prices=flat keep the older scenarios' stories.`
+
 ## 17
 
 also, let's make the waves distinct, and when a new wave starts show "wave 3: Introducing the axe zombie <icon>", so that players know what the zombies are called.

@@ -15,13 +15,22 @@
       info: KindInfo;
       improvements: { id: string; name: string; cost: number; effect: { label: string; from: string; to: string }; blocked: ResearchBlocked }[];
     }[];
+    /** How far the panel is moved along the rail, in pixels to the reader's right, to keep it off the neighbours' zones of play. */
+    shift?: number;
+    /** Told how deep the panel is, in pixels, whenever that changes. */
+    onsize?: (depth: number) => void;
     /** The kind the seat is reading about. */
     chosen: Kind;
     onchoose: (kind: Kind) => void;
     onlearn: (kind: Kind) => void;
     onimprove: (id: string) => void;
   }
-  let { seat, kinds, chosen, onchoose, onlearn, onimprove }: Props = $props();
+  let { seat, kinds, chosen, onchoose, onlearn, onimprove , shift = 0, onsize }: Props = $props();
+
+  let depth = $state(0);
+  $effect(() => {
+    if (depth > 0) onsize?.(depth);
+  });
 
   const shown = $derived(kinds.find((k) => k.kind === chosen) ?? kinds[0]);
   const info = $derived(shown.info);
@@ -30,7 +39,7 @@
 </script>
 
 <!-- What this seat knows and can learn. It lies on the field in front of the seat, facing its player, while the battle goes on beneath it. -->
-<div class="panel" data-testid="research-panel-{seat}" role="group" aria-label="Research">
+<div class="panel" data-testid="research-panel-{seat}" data-shift={shift} style="--shift:{shift}px" bind:offsetHeight={depth} role="group" aria-label="Research">
   <div class="tabs">
     {#each kinds as k (k.kind)}
       <button
@@ -111,7 +120,7 @@
     position: absolute;
     left: 50%;
     bottom: calc(100% + var(--gap));
-    translate: -50% 0;
+    translate: calc(-50% + var(--shift, 0px)) 0;
     box-sizing: border-box;
     /* As wide as the rail it belongs to: never over a neighbour's. Text is sized for the screen, like the controls. */
     width: var(--rail-length);

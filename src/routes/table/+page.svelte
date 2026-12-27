@@ -30,6 +30,8 @@
   import Rubble from '$features/works/Rubble.svelte';
   import { standingWalls, WORK, WORK_KINDS, workBlocked, workEnd } from '$features/works/rules';
   import { describe, effect as effectOf, IMPROVEMENTS, improvementBlocked, KINDS, knows, LEARN, researchBlocked, researchReady, stat, type Kind } from '$features/research/rules';
+  import { panelShifts } from '$features/research/placement';
+  import { HQ_INSET, HQ_RADIUS, railAlong } from '$features/hq/placement';
   import { BattleClock, HEARTBEAT_TICKS } from '$features/clock/battle-clock';
   import { advanceTo } from '$lib/game/sim';
   import { manualClock } from '$lib/game/debug';
@@ -188,6 +190,18 @@
 
   // Research: the panel a seat has open, and the kind it is reading about there, is staging.
   let panels = $state<Record<string, Kind>>({});
+  // Where each seat's panel lies: moved along its edge so that it is over no other seat's rail, headquarters or panel.
+  // The deepest a panel has been measured decides how far in they reach; until one has been opened, a guess.
+  let panelDepth = $state(0);
+  const panelShift = $derived.by(() => {
+    const scale = Math.min(viewport.w / WORLD.width, viewport.h / WORLD.height);
+    const depth = target * 2.6;
+    const gap = target * 0.3;
+    return panelShifts(
+      seats.filter((seat) => seat.id in view.purses).map((seat) => ({ id: seat.id, edge: seat.edge, along: railAlong(seat) })),
+      { w: viewport.w, h: viewport.h, rail: Math.min(viewport.w, viewport.h) * 0.45, depth, reach: depth + gap + (panelDepth || target * 6.3), home: { half: (HQ_RADIUS + 15) * scale, reach: (HQ_INSET + HQ_RADIUS + 10) * scale }, gap }
+    );
+  });
   const researching = (seat: Seat) => ({
     kinds: KINDS.map((kind) => ({
       kind,
@@ -199,6 +213,8 @@
     })),
     ready: researchReady(view, seat.id),
     chosen: panels[seat.id] ?? null,
+    shift: panelShift[seat.id] ?? 0,
+    onsize: (depth: number) => (panelDepth = Math.max(panelDepth, depth)),
     toggle: () => {
       const { [seat.id]: open, ...others } = panels;
       // It opens on what can be learned now, or else on what comes next.

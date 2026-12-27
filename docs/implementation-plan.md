@@ -351,6 +351,13 @@ Slices 34 and 35 are the balance prompt 10 asked for. They were set from battles
 - Scenario 037: two swordsmen and two archers at rising prices, the other seat's prices untouched, and the first prices again at wave 2.
 - Unit tests: the price of each kind as it rises, by kind and by seat; a mixed line cheaper than a line of one kind; the purse short at the risen price; the fall at the next wave; flat prices; scripted battles.
 
+### Slice 38: The research panel keeps to its own zone
+
+- Player-visible: with neighbours at the table, a seat's research panel lies over its own headquarters and off the other seats' rails, headquarters and panels.
+- Rules: RQ-30. `src/lib/features/research/placement.ts` places the panels from the seats taken and the size of the screen.
+- Scenario 038: one seat alone (panel in the middle of its rail), then four seats with all four panels open and none on another's zone.
+- Unit tests: where a rail, a headquarters box and a panel lie; no move alone or with distant neighbours; the moves at a shared corner; tables of four and six clear of each other and on the screen; no move when none would clear.
+
 ## Definition of complete
 
 Every slice above has landed with its scenario; four players can fight a full set of waves to a win or a loss on a 27" and a 55" table; every zombie tier, defender and work in [rules.md](rules.md) is implemented and none is marked planned; a reload at any moment restores the same battle.

@@ -29,7 +29,7 @@
     works?: { kind: WorkKind; cost: number; blocked: WorkBlocked; armed: boolean }[] | null;
     onwork?: (seat: Seat, kind: WorkKind) => void;
     /** Set during a battle with research: where this seat stands with every kind, how many it could learn now, and the kind it is reading about while its panel is open. */
-    research?: { kinds: ComponentProps<typeof ResearchPanel>['kinds']; ready: number; chosen: Kind | null; toggle: () => void; choose: (kind: Kind) => void; learn: (kind: Kind) => void; improve: (id: string) => void } | null;
+    research?: { kinds: ComponentProps<typeof ResearchPanel>['kinds']; ready: number; chosen: Kind | null; shift: number; onsize: (depth: number) => void; toggle: () => void; choose: (kind: Kind) => void; learn: (kind: Kind) => void; improve: (id: string) => void } | null;
     /** Set while the battle runs: this seat may stop it for now. */
     onpause?: ((seat: Seat) => void) | null;
     /** Set while the battle is paused: this seat may let it run again, */
@@ -92,7 +92,7 @@
       {/if}
       </div>
       {#if research?.chosen}
-        <ResearchPanel seat={seat.id} kinds={research.kinds} chosen={research.chosen} onchoose={research.choose} onlearn={research.learn} onimprove={research.improve} />
+        <ResearchPanel seat={seat.id} kinds={research.kinds} chosen={research.chosen} shift={seat.edge === 'bottom' || seat.edge === 'left' ? research.shift : -research.shift} onsize={research.onsize} onchoose={research.choose} onlearn={research.learn} onimprove={research.improve} />
       {/if}
       {#if recruits || works || onstart || onagain || onpause || onresume || onabandon}
       <div class="row">
