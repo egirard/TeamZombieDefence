@@ -10,14 +10,14 @@ const ditch = (extra: Partial<WorkState> = {}): WorkState => ({ id: 'w1', seat: 
 
 describe('where a work ends', () => {
   it('is the point tapped when that is within its greatest length', () => {
-    expect(workEnd('ditch', { x: 100, y: 100 }, { x: 100, y: 300 })).toEqual({ x: 100, y: 300 });
+    expect(workEnd('wall', { x: 100, y: 100 }, { x: 100, y: 300 })).toEqual({ x: 100, y: 300 });
   });
-  it('is 260 units towards a point further off', () => {
-    expect(workEnd('ditch', { x: 100, y: 100 }, { x: 700, y: 100 })).toEqual({ x: 360, y: 100 });
+  it('is 200 units towards a point further off', () => {
+    expect(workEnd('wall', { x: 100, y: 100 }, { x: 700, y: 100 })).toEqual({ x: 300, y: 100 });
   });
   it('is nowhere for a point nearer than 40 units', () => {
-    expect(workEnd('ditch', { x: 100, y: 100 }, { x: 139, y: 100 })).toBeNull();
-    expect(workEnd('ditch', { x: 100, y: 100 }, { x: 140, y: 100 })).toEqual({ x: 140, y: 100 });
+    expect(workEnd('wall', { x: 100, y: 100 }, { x: 139, y: 100 })).toBeNull();
+    expect(workEnd('wall', { x: 100, y: 100 }, { x: 140, y: 100 })).toEqual({ x: 140, y: 100 });
   });
 });
 
@@ -69,9 +69,9 @@ describe('a ditch', () => {
 describe('workBlocked', () => {
   it('is coins when the purse is short, out when the general is, and otherwise nothing', () => {
     const s = battle();
-    expect(workBlocked(s, 'bottom-1', 'ditch')).toBeNull();
-    expect(workBlocked({ ...s, purses: { 'bottom-1': 4 } }, 'bottom-1', 'ditch')).toBe('coins');
-    expect(workBlocked({ ...s, generals: [{ ...s.generals[0], outUntil: 50 }] }, 'bottom-1', 'ditch')).toBe('out');
+    expect(workBlocked(s, 'bottom-1', 'wall')).toBeNull();
+    expect(workBlocked({ ...s, purses: { 'bottom-1': 7 } }, 'bottom-1', 'wall')).toBe('coins');
+    expect(workBlocked({ ...s, generals: [{ ...s.generals[0], outUntil: 50 }] }, 'bottom-1', 'wall')).toBe('out');
   });
 });
 

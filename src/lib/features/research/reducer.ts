@@ -32,15 +32,16 @@ export function reduceResearch(state: GameState, event: GameEvent): GameState | 
       const before = state.research;
       const research = [...before, bought.id];
       // It holds at once for every seat's defenders already on the field: more health or a larger supply is added to what each has left.
-      const more = bought.stat === 'health' || bought.stat === 'supply' ? stat(research, bought.kind, bought.stat) - stat(before, bought.kind, bought.stat) : 0;
+      const more = bought.stat === 'health' || bought.stat === 'supply' || bought.stat === 'fill' ? stat(research, bought.kind, bought.stat) - stat(before, bought.kind, bought.stat) : 0;
       const pool = bought.stat as 'health' | 'supply';
-      const work = bought.kind === 'ditch' || bought.kind === 'wall';
+      // A wall's numbers are the wall's own; of a ditch digger's, the spadefuls to fill are his ditches'.
+      const work = bought.kind === 'wall' ? 'wall' : bought.stat === 'fill' ? 'ditch' : null;
       return {
         ...state,
         purses: { ...state.purses, [seat]: state.purses[seat] - bought.cost },
         research,
         // And for every work: one already dug or raised, or being built, takes that many more spadefuls or blows.
-        works: more && work ? state.works.map((w) => (w.kind === bought.kind ? { ...w, health: w.health + more } : w)) : state.works,
+        works: more && work ? state.works.map((w) => (w.kind === work ? { ...w, health: w.health + more } : w)) : state.works,
         defenders: more && !work ? state.defenders.map((d) => (d.kind === bought.kind ? { ...d, [pool]: d[pool] + more } : d)) : state.defenders
       };
     }

@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import { base } from '$app/paths';
   import { openGame, type Game } from '$lib/game/store';
-  import type { DefenderKind, GameState, WorkKind } from '$lib/game/state';
+  import type { DefenderKind, GameState } from '$lib/game/state';
   import { initialState } from '$lib/game/state';
   import SeatRail from '$features/seats/SeatRail.svelte';
   import Icon from '$lib/ui/Icon.svelte';
@@ -24,6 +24,7 @@
   import Archer from '$features/defenders/Archer.svelte';
   import Netter from '$features/defenders/Netter.svelte';
   import Flamer from '$features/defenders/Flamer.svelte';
+  import Ditcher from '$features/defenders/Ditcher.svelte';
   import Wounds from '$features/defenders/Wounds.svelte';
   import Supply from '$features/defenders/Supply.svelte';
   import { DEFENDER_KINDS, isDefenderKind, NO_POST_RADIUS, price, recruitBlocked, STARTING_PURSE } from '$features/defenders/rules';
@@ -31,7 +32,7 @@
   import Ditch from '$features/works/Ditch.svelte';
   import Wall from '$features/works/Wall.svelte';
   import Rubble from '$features/works/Rubble.svelte';
-  import { standingWalls, WORK, WORK_KINDS, workBlocked, workEnd } from '$features/works/rules';
+  import { standingWalls, WORK, WORK_KINDS, workBlocked, workEnd, type TappedKind } from '$features/works/rules';
   import { describe, effect as effectOf, IMPROVEMENTS, improvementBlocked, KINDS, knows, LEARN, researchBlocked, researchReady, stat, type Kind } from '$features/research/rules';
   import { panelShifts } from '$features/research/placement';
   import { HQ_INSET, HQ_RADIUS, railAlong } from '$features/hq/placement';
@@ -126,11 +127,11 @@
   const join = (seat: Seat) => command('seat/taken', { seat: seat.id, uid: `table:${seat.id}` });
   const start = (seat: Seat) => game?.append('game/started', { seat: seat.id, tick: 0 });
 
-  // Steering a general takes two taps: the general, then the field. Starting a work does too:
+  // Steering a general takes two taps: the general, then the field. Starting a wall does too:
   // its control at the seat, then the field. What each seat has chosen and is waiting to place
   // is staging, kept here and not in the game; several players can each have something
   // waiting (one thing a seat), and a tap on the field goes to whatever was chosen most recently.
-  type Staged = { seat: SeatId; what: 'order' | WorkKind };
+  type Staged = { seat: SeatId; what: 'order' | TappedKind };
   let staged = $state<Staged[]>([]);
   let board = $state<SVGSVGElement | null>(null);
 
@@ -321,7 +322,7 @@
       {#if work.kind === 'wall'}
         <Wall {work} tick={view.tick} full={stat(view.research, 'wall', 'health')} />
       {:else}
-        <Ditch {work} tick={view.tick} full={stat(view.research, 'ditch', 'health')} />
+        <Ditch {work} tick={view.tick} full={stat(view.research, 'ditcher', 'fill')} />
       {/if}
     {/each}
     {#each staged.filter((s) => s.what !== 'order') as s (s.seat)}
@@ -353,6 +354,8 @@
         <Flamer {defender} mark={view.zombies.find((z) => z.id === defender.quarry) ?? null} range={stat(mine, 'flamer', 'range')} />
       {:else if defender.kind === 'trooper'}
         <Trooper {defender} />
+      {:else if defender.kind === 'ditcher'}
+        <Ditcher {defender} />
       {:else}
         <Sentry {defender} />
       {/if}

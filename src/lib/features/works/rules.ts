@@ -1,13 +1,9 @@
 import type { Point } from '$features/map/world';
 import { WORLD } from '$features/map/world';
-import type { GameState, WorkKind, WorkState } from '$lib/game/state';
+import type { DefenderState, GameState, WorkKind, WorkState } from '$lib/game/state';
 
 /** A ditch slows the zombies that are in it. */
 export const DITCH = {
-  cost: 5,
-  /** A work runs from the general to the point tapped, no shorter and no longer than this. */
-  minLength: 40,
-  maxLength: 260,
   /** Units of its length dug each tick. */
   rate: 2,
   /** A zombie within half of this of the ditch's line is in it. */
@@ -21,6 +17,7 @@ export const DITCH = {
 /** A wall stops zombies: they must go round its ends. */
 export const WALL = {
   cost: 8,
+  /** A wall runs from the general to the point tapped, no shorter and no longer than this. */
   minLength: 40,
   maxLength: 200,
   /** Slower to raise than a ditch is to dig. */
@@ -31,9 +28,11 @@ export const WALL = {
   health: 5
 } as const;
 
-export const WORK_KINDS: readonly WorkKind[] = ['ditch', 'wall'];
-export const WORK: Record<WorkKind, { cost: number; minLength: number; maxLength: number; rate: number; width: number; health: number }> = { ditch: DITCH, wall: WALL };
-export const isWorkKind = (kind: unknown): kind is WorkKind => WORK_KINDS.includes(kind as WorkKind);
+/** The works a general starts by tapping the field. (Ditches are dug by ditch diggers.) */
+export type TappedKind = Exclude<WorkKind, 'ditch'>;
+export const WORK_KINDS: readonly TappedKind[] = ['wall'];
+export const WORK: Record<TappedKind, { cost: number; minLength: number; maxLength: number; rate: number; width: number; health: number }> = { wall: WALL };
+export const isWorkKind = (kind: unknown): kind is TappedKind => WORK_KINDS.includes(kind as TappedKind);
 
 export const workLength = (w: { ax: number; ay: number; bx: number; by: number }) => Math.hypot(w.bx - w.ax, w.by - w.ay);
 
@@ -41,7 +40,7 @@ export const workLength = (w: { ax: number; ay: number; bx: number; by: number }
  * Where a work started at `from` towards `to` ends: at `to`, or at the work's greatest length
  * (`longest`, when the seat has lengthened it) on the way there. Null when `to` is nearer than its least length.
  */
-export function workEnd(kind: WorkKind, from: Point, to: Point, longest: number = WORK[kind].maxLength): Point | null {
+export function workEnd(kind: TappedKind, from: Point, to: Point, longest: number = WORK[kind].maxLength): Point | null {
   const d = Math.hypot(to.x - from.x, to.y - from.y);
   if (d < WORK[kind].minLength) return null;
   const length = Math.min(d, longest);
@@ -93,7 +92,7 @@ export const RAZE_REACH: Record<WorkKind, number> = { ditch: DITCH.width / 2, wa
 /** Why a seat cannot start a work right now: not enough coins, or its general is out of action. Null when it can. */
 export type WorkBlocked = 'coins' | 'out' | null;
 
-export function workBlocked(state: GameState, seat: string, kind: WorkKind): WorkBlocked {
+export function workBlocked(state: GameState, seat: string, kind: TappedKind): WorkBlocked {
   if ((state.purses[seat] ?? 0) < WORK[kind].cost) return 'coins';
   const general = state.generals.find((g) => g.seat === seat);
   if (general && general.outUntil > 0) return 'out';
@@ -106,6 +105,14 @@ export function paceAt(p: Point, works: readonly WorkState[], tick: number, slow
     if (w.kind === 'ditch' && isDone(w, tick) && distanceToSegment(p, { x: w.ax, y: w.ay }, { x: w.bx, y: w.by }) <= DITCH.width / 2) return slowOf(w);
   }
   return 1;
+}
+
+/**
+ * The works without the stretches left unfinished by a builder who is gone: one that is being
+ * built and that no builder on the field is building. Works that were not built by builders stay.
+ */
+export function withoutOrphans(works: readonly WorkState[], defenders: readonly DefenderState[], tick: number): WorkState[] {
+  return works.filter((w) => w.ring === undefined || isDone(w, tick) || defenders.some((d) => d.ring !== undefined && d.quarry === w.id));
 }
 
 export const insideWorld = (p: Point) => p.x >= 0 && p.x <= WORLD.width && p.y >= 0 && p.y <= WORLD.height;

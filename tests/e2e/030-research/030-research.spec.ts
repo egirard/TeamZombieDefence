@@ -7,7 +7,7 @@ test.describe('030 - Research', () => {
     const steps = new TestStepHelper(page, testInfo);
     steps.setMetadata(
       'Research',
-      'A seat knows only troopers and sentries when the battle starts. Each wave after the first brings one more kind on offer: archers with wave 2, then ditches, walls, net-throwers and flamethrowers. A seat learns a kind for coins (research is dear, so this seat starts with 30) from its research panel, which also says what each kind does; only then does its control appear at the seat. The battle goes on while the panel is open.'
+      'A seat knows only troopers and sentries when the battle starts. Each wave after the first brings one more kind on offer: archers with wave 2, then ditch diggers, walls, net-throwers and flamethrowers. A seat learns a kind for coins (research is dear, so this seat starts with 30) from its research panel, which also says what each kind does; only then does its control appear at the seat. The battle goes on while the panel is open.'
     );
 
     const research = page.getByTestId('seat-research-bottom-1');
@@ -29,11 +29,11 @@ test.describe('030 - Research', () => {
     await steps.step('sentries-alone', {
       description: 'The battle has started. The seat offers a trooper and a sentry and nothing else to post or build; beside it is the research control',
       verifications: [
-        { spec: 'The trooper and sentry controls are there; the archer, net-thrower, flamethrower, ditch and wall controls are not', check: async () => {
+        { spec: 'The trooper and sentry controls are there; the archer, net-thrower, flamethrower, ditch digger and wall controls are not', check: async () => {
           await expect(page.getByTestId('seat-recruit-trooper-bottom-1')).toBeVisible();
           await expect(page.getByTestId('seat-recruit-sentry-bottom-1')).toBeVisible();
-          for (const kind of ['archer', 'netter', 'flamer']) await expect(page.getByTestId(`seat-recruit-${kind}-bottom-1`)).toHaveCount(0);
-          for (const kind of ['ditch', 'wall']) await expect(page.getByTestId(`seat-work-${kind}-bottom-1`)).toHaveCount(0);
+          for (const kind of ['archer', 'netter', 'flamer', 'ditcher']) await expect(page.getByTestId(`seat-recruit-${kind}-bottom-1`)).toHaveCount(0);
+          await expect(page.getByTestId('seat-work-wall-bottom-1')).toHaveCount(0);
         } },
         { spec: 'The research control counts 2: the two improvements to the sentry that 30 coins can buy (scenario 032). No kind can be learned yet', check: async () => {
           await expect(research).toHaveAttribute('data-ready', '2');
@@ -53,7 +53,7 @@ test.describe('030 - Research', () => {
           await expect(page.getByTestId(/^research-tab-.*-bottom-1$/)).toHaveCount(7);
           await expect(tab('trooper')).toHaveAttribute('data-state', 'known');
           await expect(tab('sentry')).toHaveAttribute('data-state', 'known');
-          for (const kind of ['archer', 'ditch', 'wall', 'netter', 'flamer']) await expect(tab(kind)).toHaveAttribute('data-state', 'wave');
+          for (const kind of ['archer', 'ditcher', 'wall', 'netter', 'flamer']) await expect(tab(kind)).toHaveAttribute('data-state', 'wave');
         } },
         { spec: 'The panel names the sentry, gives his cost, health, blows and reach, and marks him known', check: async () => {
           await expect(detail).toHaveAttribute('data-kind', 'sentry');
@@ -99,11 +99,11 @@ test.describe('030 - Research', () => {
           await expect(page.getByTestId('seat-wave-bottom-1')).toHaveText('2/7');
           await expect(purse).toHaveText('32');
         } },
-        { spec: 'The research control shows 3 (the archer and two improvements to the sentry), and the archer tab is marked ready; the ditch still waits for wave 3', check: async () => {
+        { spec: 'The research control shows 3 (the archer and two improvements to the sentry), and the archer tab is marked ready; the ditch digger still waits for wave 3', check: async () => {
           await expect(research).toHaveAttribute('data-ready', '3');
           await expect(research).toContainText('3');
           await expect(tab('archer')).toHaveAttribute('data-state', 'ready');
-          await expect(tab('ditch')).toHaveAttribute('data-state', 'wave');
+          await expect(tab('ditcher')).toHaveAttribute('data-state', 'wave');
         } },
         { spec: 'The learn control shows its price and can be used', check: async () => {
           await expect(learn).toContainText('30');

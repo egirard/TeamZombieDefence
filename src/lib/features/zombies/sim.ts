@@ -4,8 +4,8 @@ import type { DefenderState, GameState, GeneralState, HqState, WorkKind, ZombieK
 import { GENERAL, generalStart } from '$features/generals/rules';
 import { parseSeatId } from '$lib/tabletop/seats';
 import { HQ_RADIUS } from '$features/hq/placement';
-import { DEFENDER_RADIUS } from '$features/defenders/rules';
-import { nearestOnSegment, noticedWork, paceAt, RAZE_REACH, slideAlong, standingWalls, wallStopping } from '$features/works/rules';
+import { DEFENDER_RADIUS, isBuilder } from '$features/defenders/rules';
+import { nearestOnSegment, noticedWork, paceAt, RAZE_REACH, slideAlong, standingWalls, wallStopping, withoutOrphans } from '$features/works/rules';
 import { stat } from '$features/research/rules';
 import { graveStopping, remembered, skirt } from './graves';
 import { atLadder, climb, ladderOver, laddersUp } from './ladders';
@@ -199,11 +199,27 @@ export function noticedGeneral(z: { x: number; y: number }, generals: readonly G
   return best;
 }
 
-/** The nearest defender within notice range, if any. A zombie runs from it. */
+/** The nearest defender within notice range, if any. A zombie runs from it. A builder is no threat: it is not counted. */
 export function noticedThreat(z: { x: number; y: number }, defenders: readonly DefenderState[], notice = SHAMBLER.notice): DefenderState | null {
   let best: DefenderState | null = null;
   let bestDistance = Infinity;
   for (const d of defenders) {
+    if (isBuilder(d.kind)) continue;
+    const distance = Math.hypot(d.x - z.x, d.y - z.y);
+    if (distance <= notice && distance < bestDistance) {
+      best = d;
+      bestDistance = distance;
+    }
+  }
+  return best;
+}
+
+/** The nearest builder within notice range, if any. A zombie goes for it as it does for a general or a headquarters. */
+export function noticedBuilder(z: { x: number; y: number }, defenders: readonly DefenderState[], notice = SHAMBLER.notice): DefenderState | null {
+  let best: DefenderState | null = null;
+  let bestDistance = Infinity;
+  for (const d of defenders) {
+    if (!isBuilder(d.kind)) continue;
     const distance = Math.hypot(d.x - z.x, d.y - z.y);
     if (distance <= notice && distance < bestDistance) {
       best = d;
@@ -245,6 +261,8 @@ export function stepZombies(state: GameState): GameState {
   const walls = standingWalls(state.works, state.tick);
   const graves = remembered(state.graves, state.tick);
   const ladders = laddersUp(state.zombies, walls);
+  /** Whether a builder is on the field: only then is there one to go for. */
+  const building = state.defenders.some((d) => isBuilder(d.kind));
 
   for (let z of state.zombies) {
     // Caught in a net: it stands where it is until the net gives.
@@ -258,7 +276,7 @@ export function stepZombies(state: GameState): GameState {
     }
     const tier = TIERS[z.kind];
     // A zombie in a finished ditch is slowed, whatever it is doing.
-    const speed = tier.speed * paceAt(z, state.works, state.tick, (ditch) => stat(state.research, 'ditch', 'slow'));
+    const speed = tier.speed * paceAt(z, state.works, state.tick, (ditch) => stat(state.research, 'ditcher', 'slow'));
     const inField = (p: { x: number; y: number }) => ({ x: clamp(p.x, tier.radius, WORLD.width - tier.radius), y: clamp(p.y, tier.radius, WORLD.height - tier.radius) });
     /** The death sites this zombie will not go near: all of them for a stalker, none for the others. */
     const dread = tier.dreads ? graves : [];
@@ -333,6 +351,25 @@ export function stepZombies(state: GameState): GameState {
     // Of a headquarters and a general in sight, it goes for whichever is nearer (the headquarters measured to its walls).
     const prey = general && (!hq || Math.hypot(general.x - z.x, general.y - z.y) < Math.hypot(hq.x - z.x, hq.y - z.y) - HQ_RADIUS) ? general : null;
     const target = prey ?? hq;
+    const builder = building ? noticedBuilder(z, state.defenders, tier.notice) : null;
+    if (builder && (!target || Math.hypot(builder.x - z.x, builder.y - z.y) < Math.hypot(target.x - z.x, target.y - z.y) - (prey ? 0 : HQ_RADIUS))) {
+      // A builder in sight, nearer than any general or headquarters: up to it, then a blow every interval.
+      // It walks while it works, so the zombie keeps up with it as it winds up and strikes; only one that gets out of reach must be caught again.
+      const reach = tier.radius + DEFENDER_RADIUS;
+      const d = Math.hypot(builder.x - z.x, builder.y - z.y);
+      const at = d > reach + 1e-9 ? walk({ x: z.x + ((builder.x - z.x) / d) * Math.min(speed, d - reach), y: z.y + ((builder.y - z.y) / d) * Math.min(speed, d - reach) }, builder) : here;
+      if (Math.hypot(builder.x - at.x, builder.y - at.y) > reach + 1e-9) {
+        zombies.push({ ...z, ...at, mood: 'approach', strikesAt: 0 });
+      } else if (z.mood !== 'attack') {
+        zombies.push({ ...z, ...at, mood: 'attack', strikesAt: state.tick + tier.strikeEvery });
+      } else if (state.tick >= z.strikesAt) {
+        hurt.set(builder.id, (hurt.get(builder.id) ?? 0) + 1);
+        zombies.push({ ...z, ...at, strikesAt: state.tick + tier.strikeEvery });
+      } else {
+        zombies.push({ ...z, ...at });
+      }
+      continue;
+    }
     if (target) {
       // A target in sight: walk up to it, then hit it. A general is grabbed sooner than a wall is dented.
       const reach = prey ? GENERAL.reach : HQ_RADIUS + tier.radius;
@@ -415,7 +452,9 @@ export function stepZombies(state: GameState): GameState {
   const defenders = hurt.size ? state.defenders.map((d) => (hurt.has(d.id) ? { ...d, health: d.health - hurt.get(d.id)! } : d)).filter((d) => d.health > 0) : state.defenders;
   // A work undone is gone: a ditch filled in leaves nothing behind, a wall broken down leaves its rubble for a while.
   const struck = razed.size ? state.works.map((w) => (razed.has(w.id) ? { ...w, health: w.health - razed.get(w.id)! } : w)) : state.works;
-  const works = razed.size ? struck.filter((w) => w.health > 0) : state.works;
+  const left = razed.size ? struck.filter((w) => w.health > 0) : state.works;
+  // And the stretch a builder was at work on when it was struck down goes with it.
+  const works = defenders.length < state.defenders.length ? withoutOrphans(left, defenders, state.tick) : left;
   const broken = struck.filter((w) => w.health <= 0 && w.kind === 'wall');
   const rubble = broken.length ? [...state.rubble, ...broken.map((w) => ({ id: w.id, seat: w.seat, ax: w.ax, ay: w.ay, bx: w.bx, by: w.by, at: state.tick }))] : state.rubble;
 

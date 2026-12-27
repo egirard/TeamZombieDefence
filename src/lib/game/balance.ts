@@ -12,7 +12,7 @@ import { COST, recruitBlocked } from '$features/defenders/rules';
 import { HOLE } from '$features/map/world';
 import { IMPROVEMENTS, improvementBlocked, KINDS, knows, researchBlocked } from '$features/research/rules';
 
-const isWork = (kind: string) => kind === 'ditch' || kind === 'wall';
+const isWork = (kind: string) => kind === 'ditcher' || kind === 'wall';
 const SEATS = ['bottom-1', 'top-1', 'left-1', 'right-1'];
 const LIMIT = 9000;
 
@@ -44,7 +44,7 @@ export function play(seed: number, players: number, careful: boolean) {
       const count = (kind: DefenderKind) => mine.filter((d) => d.kind === kind).length;
       // A careful seat first keeps two sentries out, then learns what is on offer, then fills its line, then improves it.
       const post = (wanted: DefenderKind[]) => {
-        const have = { trooper: 0, sentry: 0, archer: 0, netter: 0, flamer: 0 };
+        const have = { trooper: 0, sentry: 0, archer: 0, netter: 0, flamer: 0, ditcher: 0 };
         const next = wanted.find((k) => knows(state, seat, k) && ++have[k] > count(k));
         if (next && recruitBlocked(state, seat, next) === null) add('defender/recruited', { seat, kind: next, tick });
         return next !== undefined;

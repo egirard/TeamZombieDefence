@@ -116,3 +116,11 @@ push and commit
 
 Let's change digging to be a digger troop. When the general makes one it will start to dig a circle around the center pit. When it reaches a location where the circle would be closed it moves outward and continues an enclosing circle, leaving a spiral path between the trenches. We'll do the same thing for wall builders. They are both initially vulnerable to attacks and can only build for a limited time.... About a half of a rotation.
 Also, let's rename the swordsman to sentry and introduce a new cheapest unit called a trooper. Troopers march to the nearest zombie and engage.
+
+## 20
+
+Let's allow for ai players in the tabletop game. I think you currently have two models of ai. These should be available on a long press of the join button at each player location. Also, please add a canned url to start a fresh game with a set of ai players so we can quickly verify a run.
+
+## 21
+
+When all of this has landed, please push and commit and provide a url to test both of the ai players.

@@ -97,7 +97,7 @@ describe('the price of a defender', () => {
   const buy = (s: GameState, ...kinds: string[]): GameState => kinds.reduce((at, kind) => reduceOne(at, recruit(1, 'bottom-1', kind)), s);
 
   it('rises by a fifth of the first with every one of that kind the seat recruits: sentries 5, 6, 7, archers 8, 10, 12', () => {
-    expect(DEARER).toEqual({ trooper: 1, sentry: 1, archer: 2, netter: 1, flamer: 2 });
+    expect(DEARER).toEqual({ trooper: 1, sentry: 1, archer: 2, netter: 1, flamer: 2, ditcher: 1 });
     let s = rich(100);
     const paid: number[] = [];
     for (const kind of ['sentry', 'sentry', 'sentry', 'archer', 'archer', 'archer', 'netter', 'netter', 'flamer', 'flamer']) {

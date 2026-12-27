@@ -3,72 +3,108 @@ import { TestStepHelper } from '../helpers/test-step-helper';
 import { advance, gameState, openTable, sendGeneral, tapField } from '../helpers/battle';
 
 test.describe('022 - Diggers fill ditches', () => {
-  test('a digger notices a finished ditch, walks into it and fills it in', async ({ page }, testInfo) => {
+  test('a digger notices a finished stretch of ditch, walks into it and fills it in', async ({ page }, testInfo) => {
     const steps = new TestStepHelper(page, testInfo);
     steps.setMetadata(
       'Diggers fill ditches',
-      'Tier 5. A digger (earth-brown with a pale rim; 1.3 units a tick, worth 4 coins) that notices a finished ditch within 140 units walks to the nearest point of it and fills it in: one spadeful every 20 ticks, and three are enough. The ditch is drawn filling up from its near end and then it is gone; the coins are not given back. A digger still runs from a defender, so a ditch worth keeping wants a guard. Diggers are the first zombie of the fifth wave, which this battle begins with, and every fourth after.'
+      'Tier 5. A digger (a zombie: earth-brown with a pale rim; 1.3 units a tick, worth 4 coins) that notices a finished stretch of ditch within 140 units walks to the nearest point of it and fills it in: one spadeful every 20 ticks, and three are enough. The stretch is drawn filling up from its near end and then it is gone, leaving a gap in the ditch; the coins paid for the ditch digger who dug it are not given back. A finished ditch comes before anything else a digger notices, the ditch digger included. Diggers are the first zombie of the fifth wave, which this battle begins with, and every fourth after.'
     );
 
-    const ditch = page.getByTestId('work-w1');
+    const fourth = page.getByTestId('work-w4');
     const digger = page.getByTestId('zombie-z1');
-    const work = async () => (await gameState(page)).works[0];
+    const ditcher = page.getByTestId('defender-d1');
+    const purse = page.getByTestId('seat-purse-bottom-1');
+    const finished = page.locator('[data-kind="ditch"][data-done="true"]');
+
+    /** How far a point is from the straight line of a stretch, between its ends. */
+    const offLine = (p: { x: number; y: number }, w: { ax: number; ay: number; bx: number; by: number }) => {
+      const vx = w.bx - w.ax;
+      const vy = w.by - w.ay;
+      const t = Math.min(1, Math.max(0, ((p.x - w.ax) * vx + (p.y - w.ay) * vy) / (vx * vx + vy * vy)));
+      return Math.hypot(p.x - (w.ax + vx * t), p.y - (w.ay + vy * t));
+    };
 
     await openTable(page, 1234, undefined, 5);
     await page.getByTestId('seat-join-bottom-1').click();
     await page.getByTestId('seat-start-bottom-1').click();
     await sendGeneral(page, 'bottom-1', 540, 600, 108);
-    await page.getByTestId('seat-work-ditch-bottom-1').click();
-    await tapField(page, 600, 500);
+    await page.getByTestId('seat-recruit-ditcher-bottom-1').click();
     await page.getByTestId('general-bottom-1').click();
     await tapField(page, 223, 660);
-    await advance(page, 59);
+    await advance(page, 119);
 
-    await steps.step('ditch-finished', {
-      description: 'A battle begun at the fifth wave. The player started a ditch from (540, 600) to (600, 500) at tick 108 and sent the general home; at tick 167 it is finished',
+    await steps.step('three-stretches-dug', {
+      description: 'A battle begun at the fifth wave. At tick 108 the player recruited a ditch digger with the general at (540, 600) and sent the general home. At tick 227 the ditch digger has finished three stretches of ring 1 and starts on a fourth',
       verifications: [
         { spec: 'The seat shows wave 5 of 7; the first zombie out was a digger, and it is wandering', check: async () => {
           await expect(page.getByTestId('seat-wave-bottom-1')).toHaveText('5/7');
           await expect(digger).toHaveAttribute('data-kind', 'digger');
           await expect(digger).toHaveAttribute('data-mood', 'wander');
         } },
-        { spec: 'The ditch is finished and whole: 3 of 3', check: async () => {
-          await expect(ditch).toHaveAttribute('data-done', 'true');
-          await expect(ditch).toHaveAttribute('data-health', '3');
-          await expect(page.getByTestId('work-fill-w1')).toHaveCount(0);
+        { spec: 'Stretches w1, w2 and w3 (sectors 10, 11 and 12) are finished and whole, 3 of 3; the fourth is only marked out', check: async () => {
+          await expect(finished).toHaveCount(3);
+          for (const id of ['w1', 'w2', 'w3']) {
+            await expect(page.getByTestId(`work-${id}`)).toHaveAttribute('data-done', 'true');
+            await expect(page.getByTestId(`work-${id}`)).toHaveAttribute('data-health', '3');
+            await expect(page.getByTestId(`work-fill-${id}`)).toHaveCount(0);
+          }
+          expect((await gameState(page)).works.map((w) => [w.id, w.ring, w.sector, w.doneAt])).toEqual([['w1', 1, 10, 151], ['w2', 1, 11, 189], ['w3', 1, 12, 227], ['w4', 1, 13, 265]]);
+          await expect(fourth).toHaveAttribute('aria-label', 'Ditch being dug, 0% done');
         } },
-        { spec: 'It cost 5 coins: the purse shows 5', check: async () => {
-          await expect(page.getByTestId('seat-purse-bottom-1')).toHaveText('5');
+        { spec: 'The ditch digger is unhurt, at (520, 375), with 9 stretches left; he cost 5 coins and the purse shows 5', check: async () => {
+          expect((await gameState(page)).defenders).toEqual([{ id: 'd1', seat: 'bottom-1', kind: 'ditcher', px: 540, py: 600, x: 520, y: 375, strikesAt: 0, quarry: 'w4', health: 2, supply: 9, ring: 1, sector: 13 }]);
+          await expect(purse).toHaveText('5');
         } }
       ]
     });
 
-    await advance(page, 19);
+    await advance(page, 10);
 
     await steps.step('digger-notices-the-ditch', {
-      description: 'At tick 186 the digger has wandered within 140 units of the ditch and turns towards it',
+      description: 'At tick 234 the digger wandered within 140 units of the ditch digger and turned towards him, as any zombie would. At tick 237 it is within 140 units of the third stretch as well, and a finished ditch comes first',
       verifications: [
-        { spec: 'The digger is approaching, and is within 140 units of the ditch\'s line', check: async () => {
+        { spec: 'The digger is approaching, and is within 140 units of the line of finished stretch w3', check: async () => {
           await expect(digger).toHaveAttribute('data-mood', 'approach');
-          const z = (await gameState(page)).zombies.find((x) => x.id === 'z1')!;
-          // The ditch runs from (540, 600) to (600, 500); its near end is the nearest point to anything left of or below it.
-          expect(Math.min(Math.hypot(z.x - 540, z.y - 600), Math.hypot(z.x - 600, z.y - 500), Math.hypot(z.x - 570, z.y - 550))).toBeLessThan(160);
+          const s = await gameState(page);
+          const z = s.zombies.find((x) => x.id === 'z1')!;
+          const far = offLine(z, s.works.find((w) => w.id === 'w3')!);
+          expect(far).toBeLessThanOrEqual(140);
+          expect(far).toBeGreaterThan(138);
+        } },
+        { spec: 'The ditch digger is within its notice too, 133 units away, and still unhurt', check: async () => {
+          const s = await gameState(page);
+          const z = s.zombies.find((x) => x.id === 'z1')!;
+          const d = s.defenders[0];
+          expect(Math.round(Math.hypot(d.x - z.x, d.y - z.y))).toBe(133);
+          expect(d.health).toBe(2);
         } }
       ]
     });
 
-    await advance(page, 117);
+    await advance(page, 112);
 
     await steps.step('first-spadeful', {
-      description: 'The digger reached the ditch at tick 283. At tick 303 it throws in its first spadeful',
+      description: 'The fourth stretch was finished at tick 265, nearer to the digger than the third, and it made for that one: it stood in it at tick 329 and let the ditch digger dig on. At tick 349 it throws in its first spadeful. (The ditch digger is alive, but a stalker struck him once at tick 258)',
       verifications: [
-        { spec: 'The digger is in the ditch, at work', check: async () => {
+        { spec: 'The digger is in the fourth stretch, within 14 units of its line, at work', check: async () => {
           await expect(digger).toHaveAttribute('data-mood', 'attack');
+          const s = await gameState(page);
+          expect(offLine(s.zombies.find((x) => x.id === 'z1')!, s.works.find((w) => w.id === 'w4')!)).toBeLessThanOrEqual(14 + 1e-9);
         } },
-        { spec: 'The ditch has 2 of 3 left, and a third of it is drawn filled in', check: async () => {
-          expect((await work()).health).toBe(2);
-          await expect(ditch).toHaveAttribute('data-health', '2');
-          await expect(page.getByTestId('work-fill-w1')).toBeVisible();
+        { spec: 'The stretch is finished and has 2 of 3 left, and a third of it is drawn filled in', check: async () => {
+          expect((await gameState(page)).works.find((w) => w.id === 'w4')).toMatchObject({ ring: 1, sector: 13, doneAt: 265, health: 2 });
+          await expect(fourth).toHaveAttribute('data-done', 'true');
+          await expect(fourth).toHaveAttribute('data-health', '2');
+          await expect(page.getByTestId('work-fill-w4')).toBeVisible();
+        } },
+        { spec: 'The ditch digger is on the field with 1 health of 2, digging his seventh stretch, out of the digger\'s notice; the other five finished stretches are whole', check: async () => {
+          const s = await gameState(page);
+          const z = s.zombies.find((x) => x.id === 'z1')!;
+          expect(s.defenders[0]).toMatchObject({ id: 'd1', health: 1, quarry: 'w7', supply: 6 });
+          expect(Math.hypot(s.defenders[0].x - z.x, s.defenders[0].y - z.y)).toBeGreaterThan(140);
+          await expect(ditcher).toHaveAttribute('data-work', 'w7');
+          await expect(finished).toHaveCount(6);
+          await expect(page.locator('[data-kind="ditch"][data-health="3"]')).toHaveCount(6);
         } }
       ]
     });
@@ -76,26 +112,35 @@ test.describe('022 - Diggers fill ditches', () => {
     await advance(page, 20);
 
     await steps.step('second-spadeful', {
-      description: 'At tick 323, the second: the ditch still slows whatever crosses it, but it has 1 of 3 left',
+      description: 'At tick 369, the second: the stretch still slows whatever crosses it, but it has 1 of 3 left',
       verifications: [
-        { spec: 'The ditch has 1 of 3 left', check: async () => {
-          expect((await work()).health).toBe(1);
-          await expect(ditch).toHaveAttribute('data-health', '1');
+        { spec: 'The fourth stretch has 1 of 3 left', check: async () => {
+          expect((await gameState(page)).works.find((w) => w.id === 'w4')!.health).toBe(1);
+          await expect(fourth).toHaveAttribute('data-health', '1');
         } }
       ]
     });
 
     await advance(page, 20);
 
-    await steps.step('ditch-filled-in', {
-      description: 'At tick 343, the third: the ditch is gone',
+    await steps.step('stretch-filled-in', {
+      description: 'At tick 389, the third: the fourth stretch is gone, and the ditch has a gap where it was. The ditch digger, still alive, is digging his eighth stretch further round',
       verifications: [
-        { spec: 'There is no work on the field', check: async () => {
-          await expect(ditch).toHaveCount(0);
-          expect((await gameState(page)).works).toEqual([]);
+        { spec: 'There is no stretch w4 on the field: sector 13 of ring 1 is open ground between w3 and w5', check: async () => {
+          await expect(fourth).toHaveCount(0);
+          expect((await gameState(page)).works.map((w) => [w.id, w.sector])).toEqual([['w1', 10], ['w2', 11], ['w3', 12], ['w5', 14], ['w6', 15], ['w7', 16], ['w8', 17]]);
+        } },
+        { spec: 'The six other finished stretches are whole, and the one being dug is untouched', check: async () => {
+          await expect(finished).toHaveCount(6);
+          await expect(page.locator('[data-kind="ditch"][data-health="3"]')).toHaveCount(7);
+          await expect(page.getByTestId('work-w8')).toHaveAttribute('data-done', 'false');
+        } },
+        { spec: 'The ditch digger is on the field with 1 health and 5 stretches left', check: async () => {
+          expect((await gameState(page)).defenders[0]).toMatchObject({ id: 'd1', health: 1, quarry: 'w8', supply: 5 });
+          await expect(page.getByTestId('supply-d1')).toHaveAttribute('data-supply', '5');
         } },
         { spec: 'The coins are not given back: the purse still shows 5', check: async () => {
-          await expect(page.getByTestId('seat-purse-bottom-1')).toHaveText('5');
+          await expect(purse).toHaveText('5');
         } },
         { spec: 'No event was rejected', check: async () => {
           expect((await gameState(page)).diagnostics).toEqual([]);

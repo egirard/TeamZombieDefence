@@ -24,6 +24,8 @@
   data-seat={work.seat}
   data-done={built === 1}
   data-health={work.health}
+  data-ring={work.ring}
+  data-sector={work.sector}
   role="img"
   aria-label={built === 1 ? 'Ditch' : `Ditch being dug, ${Math.round(built * 100)}% done`}
 >

@@ -10,6 +10,7 @@ export function reduceWorks(state: GameState, event: GameEvent): GameState | str
       const { seat, kind, x, y } = event.payload as { seat?: string; kind?: string; x?: number; y?: number };
       const general = state.generals.find((g) => g.seat === seat);
       if (!general) return `no general for seat ${seat}`;
+      if (kind === 'ditch') return 'a ditch is dug by a ditch digger';
       if (!isWorkKind(kind)) return `no such work ${kind}`;
       if (typeof x !== 'number' || typeof y !== 'number' || !Number.isFinite(x) || !Number.isFinite(y) || !insideWorld({ x, y })) return 'work/started needs a point on the field';
       if (!knows(state, general.seat, kind)) return `the table has not learned the ${kind}`;

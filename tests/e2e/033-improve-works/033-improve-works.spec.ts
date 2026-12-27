@@ -7,7 +7,7 @@ test.describe('033 - Improve the works', () => {
     const steps = new TestStepHelper(page, testInfo);
     steps.setMetadata(
       'Improve the works',
-      'Ditches and walls can be improved like defenders. A seat that knows the ditch can deepen it (zombies in it move at a quarter of their speed, not 0.4) or line its banks (6 spadefuls to fill, not 3); one that knows the wall can thicken it (10 blows to break, not 5) or lengthen it (up to 300 units, not 200). Thicker walls and lined banks are added to the works already on the field. Research is dear: the seat starts with 60 coins.'
+      'Ditches and walls can be improved like defenders. A seat that knows the ditch digger can have him dig deeper (zombies in his ditches move at a quarter of their speed, not 0.4) or line the banks (6 spadefuls to fill a stretch, not 3); one that knows the wall can thicken it (10 blows to break, not 5) or lengthen it (up to 300 units, not 200). Thicker walls and lined banks are added to the works already on the field. Research is dear: the seat starts with 60 coins.'
     );
 
     const research = page.getByTestId('seat-research-bottom-1');

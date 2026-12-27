@@ -15,7 +15,7 @@ test.describe('027 - Reload in the middle of a battle', () => {
     const steps = new TestStepHelper(page, testInfo);
     steps.setMetadata(
       'Reload in the middle of a battle',
-      'The disruption scenario. Four players fight a battle begun at the sixth wave, which for four seats is 75 zombies, one every 5 ticks. Between them they post a sentry, an archer, a net-thrower and later a flamethrower, and build a ditch and a wall; brutes cut defenders down, generals are caught and carried home, death sites are marked and one general is on the march. The table is reloaded. Nothing of the battle is stored except what the players did and how far the clock ran, so the reload replays it from the first event and must arrive at exactly the same battle: the same state, drawn the same. Then it is reloaded again while paused, and carries on as the same battle would have without any reload.'
+      'The disruption scenario. Four players fight a battle begun at the sixth wave, which for four seats is 75 zombies, one every 5 ticks. Between them they post a sentry, an archer, a net-thrower and later a flamethrower, send out a ditch digger, who digs a ditch stretch by stretch round the hole, and build a wall; brutes cut defenders down, generals are caught and carried home, death sites are marked and one general is on the march. The table is reloaded. Nothing of the battle is stored except what the players did and how far the clock ran, so the reload replays it from the first event and must arrive at exactly the same battle: the same state, drawn the same. Then it is reloaded again while paused, and carries on as the same battle would have without any reload.'
     );
 
     const table = page.getByTestId('table');
@@ -29,8 +29,7 @@ test.describe('027 - Reload in the middle of a battle', () => {
     await order(page, 'top-1', 900, 230);
     await advance(page, 103);
     await page.getByTestId('seat-recruit-sentry-right-1').click();
-    await page.getByTestId('seat-work-ditch-right-1').click();
-    await tapField(page, 1050, 600);
+    await page.getByTestId('seat-recruit-ditcher-right-1').click();
     await advance(page, 4);
     await page.getByTestId('seat-recruit-archer-left-1').click();
     await advance(page, 32);
@@ -47,33 +46,38 @@ test.describe('027 - Reload in the middle of a battle', () => {
     const beforeEvents = await page.evaluate(() => window.__TABLETOP__!.getEvents().length);
 
     await steps.step('busy-battle', {
-      description: 'Tick 300 of a four-player battle begun at the sixth wave. Each general walked out towards the hole; the seats have posted a sentry, an archer and a net-thrower and built both works. Brutes have killed the archer and hurt the sentry, two generals have been caught, and the left general is on the march',
+      description: 'Tick 300 of a four-player battle begun at the sixth wave. Each general walked out towards the hole; the seats have posted a sentry, an archer and a net-thrower, sent out a ditch digger and built a wall. The digger has dug six stretches of ditch round the hole and is at work on the seventh. Brutes have killed the archer and hurt the sentry, two generals have been caught, and the left general is on the march',
       verifications: [
-        { spec: 'Three defenders were posted; a sentry with one health left of four and a fresh net-thrower still stand', check: async () => {
-          expect(before.recruited).toBe(3);
-          expect(before.defenders.map((d) => [d.kind, d.health])).toEqual([['sentry', 1], ['netter', 2]]);
+        { spec: 'Four defenders were recruited; a sentry with two health left of four, the ditch digger and a fresh net-thrower still stand', check: async () => {
+          expect(before.recruited).toBe(4);
+          expect(before.defenders.map((d) => [d.kind, d.health])).toEqual([['sentry', 2], ['ditcher', 2], ['netter', 2]]);
           await expect(page.getByTestId('wounds-d1')).toBeVisible();
         } },
-        { spec: 'A ditch and a wall are both finished', check: async () => {
+        { spec: 'The wall is finished, and so are six stretches of ditch; the digger, with 6 of his 12 stretches left in him, is digging the seventh, which will be done at tick 319', check: async () => {
           expect(kinds(before.works)).toEqual(['ditch', 'wall']);
-          await expect(page.getByTestId('work-w1')).toHaveAttribute('data-done', 'true');
+          expect(before.works.map((w) => w.id + (w.doneAt <= before.tick ? ' done' : ' begun'))).toEqual(['w1 done', 'w2 done', 'w3 done', 'w4 done', 'w5 done', 'w6 done', 'w7 done', 'w8 begun']);
+          expect(before.works.find((w) => w.id === 'w2')).toMatchObject({ kind: 'wall' });
+          expect(before.defenders[1]).toMatchObject({ id: 'd2', kind: 'ditcher', supply: 6, quarry: 'w8' });
+          expect(before.works.find((w) => w.id === 'w8')).toMatchObject({ kind: 'ditch', doneAt: 319 });
           await expect(page.getByTestId('work-w2')).toHaveAttribute('data-done', 'true');
+          await expect(page.getByTestId('work-w7')).toHaveAttribute('data-done', 'true');
+          await expect(page.getByTestId('work-w8')).toHaveAttribute('data-done', 'false');
         } },
-        { spec: 'Fifty-five zombies of five kinds are out, four have been cut down and their death sites are marked', check: async () => {
+        { spec: 'Fifty-four zombies of five kinds are out, five have been cut down and their death sites are marked', check: async () => {
           expect(before.waveSize).toBe(75);
-          expect(before.zombies).toHaveLength(55);
+          expect(before.zombies).toHaveLength(54);
           expect(kinds(before.zombies)).toEqual(['breaker', 'brute', 'digger', 'runner', 'stalker']);
-          expect(before.defeated).toBe(4);
-          expect(before.graves).toHaveLength(4);
+          expect(before.defeated).toBe(5);
+          expect(before.graves).toHaveLength(5);
         } },
-        { spec: 'The left general has walked 15 units of the way from (560, 450) to (480, 520); the bottom and top generals were caught and are out of action until ticks 380 and 348', check: async () => {
+        { spec: 'The left general has walked 15 units of the way from (560, 450) to (480, 520); the bottom and top generals were caught and are out of action until ticks 386 and 361', check: async () => {
           expect(before.generals[1]).toMatchObject({ seat: 'left-1', tx: 480, ty: 520 });
           expect(Math.hypot(before.generals[1].x - 560, before.generals[1].y - 450)).toBeCloseTo(15, 6);
-          expect(before.generals.map((g) => g.outUntil)).toEqual([380, 0, 0, 348]);
+          expect(before.generals.map((g) => g.outUntil)).toEqual([386, 0, 0, 361]);
           await expect(page.getByTestId('general-destination-left-1')).toBeVisible();
         } },
-        { spec: 'The purses hold 6, 0, 4 and 14; of the bounty, 3 coins have not gone round four purses yet', check: async () => {
-          expect(before.purses).toEqual({ 'bottom-1': 6, 'left-1': 0, 'right-1': 4, 'top-1': 14 });
+        { spec: 'The purses hold 7, 1, 5 and 15; of the bounty, 3 coins have not gone round four purses yet', check: async () => {
+          expect(before.purses).toEqual({ 'bottom-1': 7, 'left-1': 1, 'right-1': 5, 'top-1': 15 });
           expect(before.spoils).toBe(3);
         } }
       ]
@@ -101,16 +105,16 @@ test.describe('027 - Reload in the middle of a battle', () => {
       ]
     });
 
-    await advance(page, 50);
+    await advance(page, 65);
     await page.getByTestId('seat-recruit-flamer-top-1').click();
-    await advance(page, 115);
+    await advance(page, 100);
     await page.getByTestId('seat-pause-top-1').click();
     await expect(page.getByTestId('paused')).toBeVisible();
     const paused = await gameState(page);
     await page.reload();
 
     await steps.step('paused-after-reload', {
-      description: 'The battle runs on. At tick 350 the top general is back in action and the top player posts a flamethrower. At tick 465 the top player pauses it, and the table is reloaded a second time: it comes back paused',
+      description: 'The battle runs on. At tick 343 a brute and a runner kill the ditch digger, and the stretch he was digging goes with him. At tick 365 the top general is back in action and the top player posts a flamethrower. At tick 465 the top player pauses it, and the table is reloaded a second time: it comes back paused',
       verifications: [
         { spec: 'The battle is paused at tick 465 under the pause sign, and every seat can carry on or give up', check: async () => {
           await expect(table).toHaveAttribute('data-tick', '465');
@@ -121,14 +125,15 @@ test.describe('027 - Reload in the middle of a battle', () => {
           expect(paused).toMatchObject({ paused: true, tick: 465 });
           expect(await gameState(page)).toEqual(paused);
         } },
-        { spec: 'It is where a battle never reloaded would be: the flamethrower stands with his tank full, brutes have finished the sentry and the net-thrower, the breakers have brought the wall down and its rubble lies, and one zombie is in a net', check: async () => {
+        { spec: 'It is where a battle never reloaded would be: the flamethrower stands with his tank full, the ditch digger, the sentry and the net-thrower are dead, and one zombie is in a net. Six stretches of ditch are left, the zombies having filled one in, and the wall stands with 2 blows left in it of 5', check: async () => {
           const s = await gameState(page);
-          expect(s.defeated).toBe(4);
-          expect(s.zombies).toHaveLength(71);
+          expect(s.defeated).toBe(5);
+          expect(s.zombies).toHaveLength(70);
           expect(s.zombies.filter((z) => z.heldUntil > s.tick)).toHaveLength(1);
           expect(s.defenders.map((d) => [d.kind, d.supply])).toEqual([['flamer', 30]]);
-          expect(kinds(s.works)).toEqual(['ditch']);
-          expect(s.rubble).toHaveLength(1);
+          expect(s.works.map((w) => `${w.id} ${w.kind}`)).toEqual(['w1 ditch', 'w2 wall', 'w3 ditch', 'w4 ditch', 'w5 ditch', 'w6 ditch', 'w7 ditch']);
+          expect(s.works.find((w) => w.id === 'w2')).toMatchObject({ kind: 'wall', health: 2 });
+          expect(s.rubble).toHaveLength(0);
         } }
       ]
     });
@@ -137,17 +142,22 @@ test.describe('027 - Reload in the middle of a battle', () => {
     await advance(page, 15);
 
     await steps.step('carries-on', {
-      description: 'The left player lets it run again. At tick 480 the battle is where the same battle is without any reload',
+      description: 'The left player lets it run again. At tick 480 the battle is where the same battle is without any reload: the breakers have brought the wall down, a second stretch of ditch has been filled in, and the right general has been caught',
       verifications: [
-        { spec: 'The battle is at tick 480; the purses hold 6, 0, 4 and 2, the flamethrower having cost the top seat 12', check: async () => {
+        { spec: 'The battle is at tick 480; the purses hold 7, 1, 5 and 3, the flamethrower having cost the top seat 12', check: async () => {
           const s = await gameState(page);
           expect(s.tick).toBe(480);
-          expect(s.purses).toEqual({ 'bottom-1': 6, 'left-1': 0, 'right-1': 4, 'top-1': 2 });
+          expect(s.purses).toEqual({ 'bottom-1': 7, 'left-1': 1, 'right-1': 5, 'top-1': 3 });
         } },
-        { spec: 'The flamethrower, the ditch and all four headquarters still stand', check: async () => {
+        { spec: 'The wall is down and its rubble lies; five stretches of ditch are left; the right general is out of action until tick 579', check: async () => {
+          const s = await gameState(page);
+          expect(s.works.map((w) => `${w.id} ${w.kind}`)).toEqual(['w1 ditch', 'w3 ditch', 'w4 ditch', 'w5 ditch', 'w6 ditch']);
+          expect(s.rubble).toHaveLength(1);
+          expect(s.generals.map((g) => g.outUntil)).toEqual([0, 0, 579, 0]);
+        } },
+        { spec: 'The flamethrower and all four headquarters still stand', check: async () => {
           const s = await gameState(page);
           expect(s.defenders).toHaveLength(1);
-          expect(kinds(s.works)).toEqual(['ditch']);
           expect(s.hqs.map((h) => h.health)).toEqual([20, 20, 20, 20]);
         } },
         { spec: 'No event was rejected', check: async () => {

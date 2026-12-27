@@ -26,7 +26,7 @@ export interface GeneralState {
   outUntil: number;
 }
 
-export type DefenderKind = 'trooper' | 'sentry' | 'archer' | 'netter' | 'flamer';
+export type DefenderKind = 'trooper' | 'sentry' | 'archer' | 'netter' | 'flamer' | 'ditcher';
 
 export interface DefenderState {
   id: string;
@@ -40,22 +40,25 @@ export interface DefenderState {
   y: number;
   /** While it has a zombie in reach (an archer: in range): the tick of its next blow or shot. */
   strikesAt: number;
-  /** The zombie it is after (an archer: aiming at; a flamethrower: turned towards), if any. */
+  /** The zombie it is after (an archer: aiming at; a flamethrower: turned towards), if any. A builder: the work it is building. */
   quarry: string | null;
   /** What a brute's blows have left of it; at 0 it is gone. */
   health: number;
-  /** The blows, arrows, nets or bursts it has left; each use takes one, and at 0 it leaves the field. */
+  /** The blows, arrows, nets or bursts it has left (a builder: stretches); each use takes one, and at 0 it leaves the field. */
   supply: number;
+  /** A builder only: the corner of the rings it is walking to, or began the stretch it is building from. */
+  ring?: number;
+  sector?: number;
 }
 
-/** What a general can have built on the field. */
+/** What can be built on the field. */
 export type WorkKind = 'ditch' | 'wall';
 
 export interface WorkState {
   id: string;
   seat: SeatId;
   kind: WorkKind;
-  /** It runs from where the general stood (a) to its far end (b). */
+  /** It is built from one end (a) to the other (b). */
   ax: number;
   ay: number;
   bx: number;
@@ -65,6 +68,9 @@ export interface WorkState {
   doneAt: number;
   /** What the zombies that undo works have left of it; at 0 it is gone. */
   health: number;
+  /** A builder's work only: the stretch of the rings it lies on. */
+  ring?: number;
+  sector?: number;
 }
 
 /** Where a wall fell (crumbled as it was finished, or broken down by breakers), and the tick it did. */
