@@ -1,9 +1,14 @@
 import type { SeatId } from '$lib/tabletop/seats';
 
+/** The scripted players that can hold a seat (src/lib/features/ai/players.ts). */
+export type AiModel = 'careless' | 'careful';
+
 export interface SeatState {
   id: SeatId;
   uid: string | null;
   name: string | null;
+  /** Set while the seat is held by an AI player: the table plays for it. */
+  ai?: AiModel;
 }
 
 export interface HqState {

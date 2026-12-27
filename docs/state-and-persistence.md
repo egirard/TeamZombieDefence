@@ -150,7 +150,7 @@ At load, in order:
 4. Independently, `?relay=<ws-url>` or `VITE_RELAY_URL` can attach the legacy relay for compatibility. It does not replace Lobby as the preferred network backend.
 5. Firebase configuration is opt-in. If selected without configuration, fall back to the configured safe backend and say so in the status area.
 
-`?new=1` abandons the current local game and starts a fresh one; `?gameId=XXXXX` opens that game (or, with `?new=1`, recreates it, which is how E2E pins the room code). `?seed=<n>` pins the seed committed in `game/created`. All three are one-shot: the application removes them from the URL once applied so a reload resumes the same game.
+`?new=1` abandons the current local game and starts a fresh one; `?gameId=XXXXX` opens that game (or, with `?new=1`, recreates it, which is how E2E pins the room code). `?seed=<n>` pins the seed committed in `game/created`. All three are one-shot: the application removes them from the URL once applied so a reload resumes the same game. This project's `?ai=` (a fresh game with AI players seated and the battle started; `docs/rules.md`, "AI players") is one-shot in the same way.
 
 ## Identity, trust, and privacy
 

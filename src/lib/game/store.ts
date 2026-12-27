@@ -7,7 +7,9 @@ import type { GameRepository, SyncStatus } from '$lib/repository/game-repository
 import { clearLocalGame, currentLocalGame, localGameExists, setCurrentLocalGame } from '$lib/repository/local-repository';
 import { openRepository } from '$lib/repository/select';
 import { generateRoomCode } from '$lib/tabletop/room-code';
-import { DEFAULT_LAYOUT, SIX_LAYOUT, type SeatLayout } from '$lib/tabletop/seats';
+import { DEFAULT_LAYOUT, seatsFor, SIX_LAYOUT, type SeatLayout } from '$lib/tabletop/seats';
+import { parseAi, THINK_TICKS } from '$features/ai/players';
+import { thoughts } from '$features/ai/thinking';
 import { configureDiagnostics, log as diagLog, snapshot as diagSnapshot } from '$lib/diagnostics/diag';
 
 export interface Game {
@@ -18,6 +20,8 @@ export interface Game {
   status: SyncStatus;
   seed: number | null;
   append(type: GameEventType, payload: Record<string, unknown>): Promise<void>;
+  /** Plays for the seats AI players hold, as far as tick `upTo`: appends what they decide on the way and have not decided yet. */
+  think(upTo: number): Promise<void>;
   close(): void;
 }
 
@@ -74,7 +78,12 @@ export async function openGame(options: OpenGameOptions): Promise<Game> {
   const query = new URLSearchParams(search);
   // ?new=1 starts a fresh game; ?gameId=XXXXX opens (or, with ?new=1, recreates) a specific
   // one, which is how E2E pins the room code. Otherwise the last game in this browser resumes.
-  const fresh = query.get('new') === '1';
+  // ?ai=careful (or careless, or a list for the seats in order) starts a fresh game too, seats those
+  // AI players and starts the battle.
+  // (Anything else in `ai` is no answer, and the table opens as it would without it.)
+  const layout = options.layout ?? readLayout(search);
+  const ais = (parseAi(query.get('ai'), seatsFor(layout).map((seat) => seat.id)) ?? []).flatMap((ai, i) => (ai ? [{ seat: seatsFor(layout)[i].id, ai }] : []));
+  const fresh = query.get('new') === '1' || ais.length > 0;
   const requested = query.get('gameId');
   let gameId = requested ?? (fresh ? null : currentLocalGame());
   if (fresh && gameId) clearLocalGame(gameId);
@@ -84,8 +93,8 @@ export async function openGame(options: OpenGameOptions): Promise<Game> {
   }
   setCurrentLocalGame(gameId);
   // Drop one-shot parameters so a reload resumes this game instead of creating another.
-  if (query.has('new') || query.has('seed') || query.has('gameId') || query.has('waves') || query.has('from') || query.has('research') || query.has('hunger') || query.has('purse') || query.has('prices')) {
-    for (const k of ['new', 'seed', 'gameId', 'waves', 'from', 'research', 'hunger', 'purse', 'prices', 'seats', 'diag']) query.delete(k);
+  if (query.has('new') || query.has('ai') || query.has('seed') || query.has('gameId') || query.has('waves') || query.has('from') || query.has('research') || query.has('hunger') || query.has('purse') || query.has('prices')) {
+    for (const k of ['new', 'ai', 'seed', 'gameId', 'waves', 'from', 'research', 'hunger', 'purse', 'prices', 'seats', 'diag']) query.delete(k);
     const rest = query.toString();
     history.replaceState(history.state, '', `${location.pathname}${rest ? `?${rest}` : ''}`);
   }
@@ -96,6 +105,9 @@ export async function openGame(options: OpenGameOptions): Promise<Game> {
   // Diagnostics capture (docs/diagnostics.md): inactive unless a server URL is configured.
   configureDiagnostics({ session: gameId, search });
   let diagnosticCount = 0;
+  // The AI seats' thinking is done one request after another, each from the record as the one before left it.
+  let thinking: Promise<void> = Promise.resolve();
+  let thought = '';
 
   const game: Game = {
     gameId,
@@ -105,6 +117,16 @@ export async function openGame(options: OpenGameOptions): Promise<Game> {
     status: 'syncing',
     seed: null,
     append: (type, payload) => repository.append(type, payload),
+    think(upTo) {
+      thinking = thinking.then(async () => {
+        // The same record asked about the same thinking tick has the same answer: it is not worked out again.
+        const question = `${game.events.length}:${Math.floor(upTo / THINK_TICKS)}`;
+        if (question === thought) return;
+        thought = question;
+        for (const command of thoughts(game.state, upTo)) await repository.append(command.type, command.payload);
+      });
+      return thinking;
+    },
     close() {
       unsubscribe();
     }
@@ -134,7 +156,10 @@ export async function openGame(options: OpenGameOptions): Promise<Game> {
     const waves = readWaves(search);
     const firstWave = readFirstWave(search);
     const purse = readPurse(search);
-    await game.append('game/created', { gameId, seats: options.layout ?? readLayout(search), seed: seedForNewGame, ...(waves ? { waves } : {}), ...(firstWave ? { firstWave } : {}), ...(readResearchOff(search) ? { research: 'off' } : {}), ...(readHungerOff(search) ? { hunger: 'off' } : {}), ...(purse !== null ? { purse } : {}), ...(readFlatPrices(search) ? { prices: 'flat' } : {}) });
+    await game.append('game/created', { gameId, seats: layout, seed: seedForNewGame, ...(waves ? { waves } : {}), ...(firstWave ? { firstWave } : {}), ...(readResearchOff(search) ? { research: 'off' } : {}), ...(readHungerOff(search) ? { hunger: 'off' } : {}), ...(purse !== null ? { purse } : {}), ...(readFlatPrices(search) ? { prices: 'flat' } : {}) });
+    // The canned battle: the AI players asked for sit down and the first of them starts it.
+    for (const { seat, ai } of ais) await game.append('seat/taken', { seat, uid: `ai:${seat}`, ai });
+    if (ais.length > 0) await game.append('game/started', { seat: ais[0].seat, tick: 0 });
   }
 
   exposeDebug({
@@ -142,7 +167,12 @@ export async function openGame(options: OpenGameOptions): Promise<Game> {
     getEvents: () => game.events,
     getSeed: () => game.seed,
     append: game.append,
-    advance: (ticks) => game.append('time/advanced', { tick: game.state.tick + ticks })
+    // The AI seats think at each of their ticks on the way, in order, before the clock is recorded.
+    advance: async (ticks) => {
+      const tick = game.state.tick + ticks;
+      await game.think(tick);
+      await game.append('time/advanced', { tick });
+    }
   });
 
   return game;

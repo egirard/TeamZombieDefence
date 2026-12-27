@@ -18,6 +18,15 @@ Play the latest build: https://egirard.github.io/TeamZombieDefence/
 
 The project is built from [TabletopTemplate](https://github.com/egirard/TabletopTemplate); the template's guideline documents (commit contract, E2E guidelines, tabletop UX, development environment and the rest) are in [`docs/`](docs/).
 
+## Watching a battle play itself
+
+A seat can be held by one of two AI players, careless or careful: hold a seat's join control down instead of tapping it. To see a whole battle with nobody at the table, open the table with `?ai=`:
+
+- https://egirard.github.io/TeamZombieDefence/table/?ai=careful,careless,careful,careless (both AI players, seat by seat)
+- https://egirard.github.io/TeamZombieDefence/table/?ai=careful and `?ai=careless` (one kind at every seat)
+
+It starts a fresh game and the battle at once. Add `&seed=1234` for the same battle every time and `&waves=1` for a short one. On the dev server the same addresses begin `http://127.0.0.1:3000/table/`. See "AI players" in [`docs/rules.md`](docs/rules.md).
+
 ## Running it
 
 ```sh

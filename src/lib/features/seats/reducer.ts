@@ -4,6 +4,7 @@ import type { GameState, SeatState } from '$lib/game/state';
 import { parseSeatId, seatsFor, type SeatLayout } from '$lib/tabletop/seats';
 import { raiseHq } from '$features/hq/reducer';
 import { WAVES } from '$features/zombies/sim';
+import { isAiModel } from '$features/ai/players';
 
 // A reducer step returns the new state, a string diagnostic, or null to say "not mine".
 export function reduceSeats(state: GameState, event: GameEvent): GameState | string | null {
@@ -30,8 +31,10 @@ export function reduceSeats(state: GameState, event: GameEvent): GameState | str
     }
     // The occupant is `payload.uid` when the host appends on behalf of a table tap or a phone
     // intent, and the actor otherwise (a client that appends its own events, e.g. Firebase).
+    // With `ai` the seat is held by that AI player: a seat like any other, which the table plays for.
     case 'seat/taken': {
-      const { seat, name, uid } = event.payload as { seat?: string; name?: string; uid?: string };
+      const { seat, name, uid, ai } = event.payload as { seat?: string; name?: string; uid?: string; ai?: unknown };
+      if (ai !== undefined && !isAiModel(ai)) return `no such AI player ${String(ai)}`;
       const occupant = uid ?? event.actorUid;
       const parsed = seat ? parseSeatId(seat) : null;
       if (!parsed) return 'seat/taken needs a valid seat id';
@@ -41,7 +44,7 @@ export function reduceSeats(state: GameState, event: GameEvent): GameState | str
       if (state.seats.some((s) => s.uid === occupant && s.id !== parsed.id)) return 'occupant already seated';
       const seated = {
         ...state,
-        seats: state.seats.map((s) => (s.id === parsed.id ? { ...s, uid: occupant, name: name ?? null } : s))
+        seats: state.seats.map((s) => (s.id === parsed.id ? { ...s, uid: occupant, name: name ?? null, ...(ai ? { ai } : {}) } : s))
       };
       return raiseHq(seated, parsed.id);
     }
@@ -50,7 +53,7 @@ export function reduceSeats(state: GameState, event: GameEvent): GameState | str
       const occupant = uid ?? event.actorUid;
       const target = state.seats.find((s) => s.uid === occupant);
       if (!target) return 'occupant is not seated';
-      return { ...state, seats: state.seats.map((s) => (s.id === target.id ? { ...s, uid: null, name: null } : s)) };
+      return { ...state, seats: state.seats.map((s) => (s.id === target.id ? { id: s.id, uid: null, name: null } : s)) };
     }
     default:
       return null;

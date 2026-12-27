@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import { base } from '$app/paths';
   import { openGame, type Game } from '$lib/game/store';
-  import type { DefenderKind, GameState } from '$lib/game/state';
+  import type { AiModel, DefenderKind, GameState } from '$lib/game/state';
   import { initialState } from '$lib/game/state';
   import SeatRail from '$features/seats/SeatRail.svelte';
   import Icon from '$lib/ui/Icon.svelte';
@@ -126,6 +126,14 @@
   });
 
   const join = (seat: Seat) => command('seat/taken', { seat: seat.id, uid: `table:${seat.id}` });
+  // An AI player takes a seat as a person does; from then on the table plays for it.
+  const seatAi = (seat: Seat, model: AiModel) => command('seat/taken', { seat: seat.id, uid: `ai:${seat.id}`, ai: model });
+  const isAi = (seat: string) => gameState.seats.some((s) => s.id === seat && s.ai);
+  // While the battle runs the AI seats think as the clock passes their ticks. What they decide follows from
+  // the record, and the game appends it once (src/lib/features/ai/thinking.ts), however often this runs.
+  $effect(() => {
+    if (live && gameState.seats.some((s) => s.ai)) game?.think(liveTick);
+  });
   const start = (seat: Seat) => game?.append('game/started', { seat: seat.id, tick: 0 });
 
   // Steering a general takes two taps: the general, then the field. Which seats have chosen
@@ -163,7 +171,7 @@
   function dragGeneral(seat: SeatId, at: { x: number; y: number } | null, done: boolean) {
     const general = view.generals.find((g) => g.seat === seat);
     const matrix = board?.getScreenCTM();
-    const aim = at && general && matrix && live && general.outUntil === 0 ? dragAim(general, new DOMPoint(at.x, at.y).matrixTransform(matrix.inverse())) : null;
+    const aim = at && general && matrix && live && general.outUntil === 0 && !isAi(seat) ? dragAim(general, new DOMPoint(at.x, at.y).matrixTransform(matrix.inverse())) : null;
     // An aim that is on the general still is no drag; one beyond the field is brought back inside it, as the order would be.
     const { [seat]: _, ...others } = aims;
     aims = aim && !done ? { ...others, [seat]: insideField(aim) } : others;
@@ -358,7 +366,7 @@
           <circle cx={aim.x} cy={aim.y} r="14" />
         </g>
       {/if}
-      <General {general} ondrag={(at, done) => dragGeneral(general.seat, at, done)} chosen={isStaged(general.seat, 'order')} onchoose={live && general.outUntil === 0 ? () => stage(general.seat, 'order') : null} />
+      <General {general} ondrag={(at, done) => dragGeneral(general.seat, at, done)} chosen={isStaged(general.seat, 'order')} onchoose={live && general.outUntil === 0 && !isAi(general.seat) ? () => stage(general.seat, 'order') : null} />
     {/each}
     {#if view.phase === 'playing' && view.paused}
       <!-- The battle is stopped: the field is dimmed under a pause sign, which reads the same from every side. -->
@@ -396,9 +404,9 @@
       purse={view.purses[seat.id] ?? null}
       tally={view.phase !== 'lobby' && seat.id in view.purses ? view.defeated : null}
       wave={view.phase !== 'lobby' && seat.id in view.purses ? { now: view.wave, of: view.waves } : null}
-      recruits={live && seat.id in view.purses ? DEFENDER_KINDS.filter((kind) => knows(view, seat.id, kind)).map((kind) => ({ kind, cost: price(view, seat.id, kind), blocked: recruitBlocked(view, seat.id, kind) })) : null}
+      recruits={live && seat.id in view.purses && !isAi(seat.id) ? DEFENDER_KINDS.filter((kind) => knows(view, seat.id, kind)).map((kind) => ({ kind, cost: price(view, seat.id, kind), blocked: recruitBlocked(view, seat.id, kind) })) : null}
       onrecruit={recruit}
-      research={live && seat.id in view.purses && !view.researchOff ? researching(seat) : null}
+      research={live && seat.id in view.purses && !view.researchOff && !isAi(seat.id) ? researching(seat) : null}
       onstart={view.phase === 'lobby' ? start : null}
       onpause={live && seat.id in view.purses ? pause : null}
       onresume={view.phase === 'playing' && view.paused && seat.id in view.purses ? resume : null}
@@ -406,6 +414,7 @@
       onagain={view.phase === 'lost' || view.phase === 'won' || view.phase === 'abandoned' ? again : null}
       canjoin={view.phase === 'lobby' || view.phase === 'playing'}
       onjoin={join}
+      onai={seatAi}
     />
   {/each}
 

@@ -53,3 +53,15 @@ export async function orderGeneral(page: Page, seat: string, x: number, y: numbe
     return [general.tx, general.ty];
   }).toEqual([x, y]);
 }
+
+/**
+ * Holds a finger on a seat's join control until the table offers the AI players there, then lifts it.
+ * The hold is as long as the table asks for: the wait is for the chooser, not for a length of time.
+ */
+export async function holdJoin(page: Page, seat: string) {
+  const box = (await page.getByTestId(`seat-join-${seat}`).boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await expect(page.getByTestId(`seat-ai-menu-${seat}`)).toBeVisible();
+  await page.mouse.up();
+}

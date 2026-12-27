@@ -98,3 +98,44 @@ describe('layoutOf', () => {
     expect(s.seats.map((seat) => seat.id)).toEqual(['bottom-1', 'bottom-2', 'right-1', 'top-1', 'top-2', 'left-1']);
   });
 });
+
+describe('seat/taken by an AI player', () => {
+  const taken = (ai: unknown, seat = 'top-1') => reduce([created(), event('seat/taken', { seat, uid: `ai:${seat}`, ai })]);
+  it('seats it as it would a person, and remembers which AI player it is', () => {
+    const s = taken('careful');
+    expect(s.diagnostics).toEqual([]);
+    expect(s.seats.find((seat) => seat.id === 'top-1')).toEqual({ id: 'top-1', uid: 'ai:top-1', name: null, ai: 'careful' });
+    expect(s.hqs.map((h) => h.seat)).toEqual(['top-1']);
+    expect(s.generals.map((g) => g.seat)).toEqual(['top-1']);
+    expect(s.purses).toEqual({ 'top-1': 10 });
+    expect(taken('careless').seats.find((seat) => seat.id === 'top-1')?.ai).toBe('careless');
+  });
+  it('leaves a seat a person takes without one', () => {
+    const s = reduce([created(), event('seat/taken', { seat: 'bottom-1', uid: 'a' })]);
+    expect(s.seats.find((seat) => seat.id === 'bottom-1')).toEqual({ id: 'bottom-1', uid: 'a', name: null });
+    expect(s.seats.some((seat) => seat.ai)).toBe(false);
+  });
+  it('is refused for an AI player there is not', () => {
+    for (const ai of ['clever', '', 7, null]) {
+      const s = taken(ai);
+      expect(s.diagnostics[0].reason).toBe(`no such AI player ${String(ai)}`);
+      expect(s.seats.some((seat) => seat.uid)).toBe(false);
+    }
+  });
+  it('is refused where a person sits, and a person is refused where an AI player sits', () => {
+    const s = reduce([created(), event('seat/taken', { seat: 'top-1', uid: 'a' }), event('seat/taken', { seat: 'top-1', uid: 'ai:top-1', ai: 'careful' })]);
+    expect(s.diagnostics[0].reason).toBe('seat top-1 is taken');
+    expect(s.seats.find((seat) => seat.id === 'top-1')?.ai).toBeUndefined();
+    const t = reduce([created(), event('seat/taken', { seat: 'top-1', uid: 'ai:top-1', ai: 'careful' }), event('seat/taken', { seat: 'top-1', uid: 'a' })]);
+    expect(t.diagnostics[0].reason).toBe('seat top-1 is taken');
+    expect(t.seats.find((seat) => seat.id === 'top-1')?.ai).toBe('careful');
+  });
+  it('can start the battle, there being nobody else to', () => {
+    const s = reduce([created(), event('seat/taken', { seat: 'top-1', uid: 'ai:top-1', ai: 'careless' }), event('game/started', { seat: 'top-1', tick: 0 })]);
+    expect(s).toMatchObject({ phase: 'playing', diagnostics: [] });
+  });
+  it('is forgotten when the seat is left', () => {
+    const s = reduce([created(), event('seat/taken', { seat: 'top-1', uid: 'ai:top-1', ai: 'careful' }), event('seat/left', { uid: 'ai:top-1' })]);
+    expect(s.seats.find((seat) => seat.id === 'top-1')).toEqual({ id: 'top-1', uid: null, name: null });
+  });
+});

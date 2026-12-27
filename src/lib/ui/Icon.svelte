@@ -1,6 +1,6 @@
 <script lang="ts">
   // Inline SVG icons. Every icon is direction-agnostic and carries no text.
-  interface Props { name: 'sit' | 'player' | 'table' | 'play' | 'again' | 'coin' | 'sword' | 'spear' | 'skull' | 'hole' | 'bow' | 'wave' | 'ditch' | 'wall' | 'net' | 'flame' | 'pause' | 'flag' | 'yes' | 'no' | 'seats4' | 'seats6' | 'screen-small' | 'screen-large' | 'research' | 'lock' | 'up' | 'becomes'; size?: string }
+  interface Props { name: 'sit' | 'player' | 'robot' | 'careless' | 'careful' | 'table' | 'play' | 'again' | 'coin' | 'sword' | 'spear' | 'skull' | 'hole' | 'bow' | 'wave' | 'ditch' | 'wall' | 'net' | 'flame' | 'pause' | 'flag' | 'yes' | 'no' | 'seats4' | 'seats6' | 'screen-small' | 'screen-large' | 'research' | 'lock' | 'up' | 'becomes'; size?: string }
   let { name, size = '1.6em' }: Props = $props();
 </script>
 
@@ -9,6 +9,15 @@
     <circle cx="12" cy="7" r="3" /><path d="M6 21v-5a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3v5" />
   {:else if name === 'player'}
     <circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" />
+  {:else if name === 'robot'}
+    <!-- A head with an aerial and two square eyes: an AI player. -->
+    <rect x="5" y="8" width="14" height="11" rx="2" /><path d="M12 8V4" /><circle cx="12" cy="3.5" r="1" fill="currentColor" /><path d="M9 12.5v1.5M15 12.5v1.5" stroke-width="2.5" /><path d="M9.5 16.5h5" />
+  {:else if name === 'careless'}
+    <!-- The careless AI player: the robot with its eyes shut and its aerial askew. -->
+    <rect x="4" y="8" width="16" height="12" rx="2.5" /><path d="M12 8l2.5-3.5" /><circle cx="15" cy="3.8" r="1" fill="currentColor" /><path d="M7.5 13h3M13.5 13h3" /><path d="M9.5 17h5" />
+  {:else if name === 'careful'}
+    <!-- The careful AI player: the robot with its eyes wide open and its aerial up. -->
+    <rect x="4" y="8" width="16" height="12" rx="2.5" /><path d="M12 8V4" /><circle cx="12" cy="3.2" r="1" fill="currentColor" /><circle cx="8.8" cy="13" r="1.7" /><circle cx="15.2" cy="13" r="1.7" /><path d="M9.5 17.3h5" />
   {:else if name === 'table'}
     <rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="12" cy="12" r="4" />
   {:else if name === 'play'}

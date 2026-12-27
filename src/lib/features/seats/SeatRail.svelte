@@ -9,6 +9,7 @@
   import ResearchPanel from '$features/research/ResearchPanel.svelte';
   import type { Kind } from '$features/research/rules';
   import type { ComponentProps } from 'svelte';
+  import { AI_MODELS, type AiModel } from '$features/ai/players';
 
   interface Props {
     seat: Seat;
@@ -37,10 +38,35 @@
     /** False once the battle is over: nobody sits down at a lost battle. */
     canjoin?: boolean;
     onjoin: (seat: Seat) => void;
+    /** Seats an AI player here: offered when the join control is held down instead of tapped. */
+    onai?: ((seat: Seat, model: AiModel) => void) | null;
   }
-  let { seat, state, onstart = null, purse = null, tally = null, wave = null, recruits = null, onrecruit, research = null, onpause = null, onresume = null, onabandon = null, onagain = null, canjoin = true, onjoin }: Props = $props();
+  let { seat, state: sitter, onstart = null, purse = null, tally = null, wave = null, recruits = null, onrecruit, research = null, onpause = null, onresume = null, onabandon = null, onagain = null, canjoin = true, onjoin, onai = null }: Props = $props();
 
-  const taken = $derived(Boolean(state.uid));
+  const taken = $derived(Boolean(sitter.uid));
+
+  // A finger held on the join control for this long, instead of tapped, asks which AI player is to sit here.
+  // Each seat keeps its own hold, so several can be pressed at once. This is the table's own timing, not the battle's.
+  const HOLD_MS = 600;
+  const AI_NAMES: Record<AiModel, string> = { careless: 'Careless', careful: 'Careful' };
+  let choosing = $state(false);
+  let hold: ReturnType<typeof setTimeout> | null = null;
+  function release() {
+    if (hold) clearTimeout(hold);
+    hold = null;
+  }
+  function press() {
+    release();
+    if (!onai || !canjoin) return;
+    hold = setTimeout(() => {
+      hold = null;
+      choosing = true;
+    }, HOLD_MS);
+  }
+  function seatAi(model: AiModel) {
+    choosing = false;
+    onai?.(seat, model);
+  }
   const rotation = $derived(rotationFor(seat.edge));
   // The rail sits in front of the seat's headquarters, and never so near a corner that it leaves the screen.
   const style = $derived.by(() => {
@@ -62,15 +88,24 @@
   data-seat={seat.id}
   data-edge={seat.edge}
   data-taken={taken}
+  data-ai={sitter.ai ?? ''}
   data-e2e-fit
 >
   <div class="face">
     {#if taken}
       <div class="row">
-      <span class="who" data-testid="seat-name-{seat.id}" aria-label={`Seat ${seat.id} taken by ${state.name ?? 'a player'}`}>
+      {#if sitter.ai}
+        <!-- An AI player holds the seat: the table plays for it. -->
+        <span class="who" data-testid="seat-name-{seat.id}" aria-label={`Seat ${seat.id} played by the ${sitter.ai} AI player`}>
+          <Icon name="robot" />
+          <span class="name ai">{AI_NAMES[sitter.ai]}</span>
+        </span>
+      {:else}
+      <span class="who" data-testid="seat-name-{seat.id}" aria-label={`Seat ${seat.id} taken by ${sitter.name ?? 'a player'}`}>
         <Icon name="player" />
-        {#if state.name}<span class="name">{state.name}</span>{/if}
+        {#if sitter.name}<span class="name">{sitter.name}</span>{/if}
       </span>
+      {/if}
       {#if purse !== null}
         <span class="purse" class:short={recruits?.[0]?.blocked === 'coins'} data-testid="seat-purse-{seat.id}" aria-label={`${purse} coins`}>
           <Icon name="coin" /><span class="count">{purse}</span>
@@ -164,8 +199,34 @@
       {/if}
       </div>
       {/if}
+    {:else if choosing && canjoin}
+      <!-- Asked by holding the join control: which AI player sits here, or none after all. -->
+      <div class="row choosing" data-testid="seat-ai-menu-{seat.id}" role="group" aria-label={`An AI player for seat ${seat.id}`}>
+        {#each AI_MODELS as model (model)}
+          <button class="pick" data-testid="seat-ai-{model}-{seat.id}" aria-label={`Seat the ${model} AI player at ${seat.id}`} onclick={() => seatAi(model)}>
+            <span class="disc"><Icon name={model} size="2em" /></span>
+            <span class="label">{AI_NAMES[model]}</span>
+          </button>
+        {/each}
+        <button class="pick" data-testid="seat-ai-none-{seat.id}" aria-label={`No AI player at ${seat.id}`} onclick={() => (choosing = false)}>
+          <span class="disc plain"><Icon name="no" size="1.7em" /></span>
+          <span class="label">&nbsp;</span>
+        </button>
+      </div>
     {:else}
-      <button class="join" data-testid="seat-join-{seat.id}" aria-label={`Take seat ${seat.id}`} disabled={!canjoin} onclick={() => onjoin(seat)}>
+      <!-- A tap seats a person. Held down, it offers the AI players instead. -->
+      <button
+        class="join"
+        data-testid="seat-join-{seat.id}"
+        aria-label={`Take seat ${seat.id}`}
+        disabled={!canjoin}
+        onclick={() => onjoin(seat)}
+        onpointerdown={press}
+        onpointerup={release}
+        onpointerleave={release}
+        onpointercancel={release}
+        oncontextmenu={(e) => e.preventDefault()}
+      >
         <Icon name="sit" />
       </button>
     {/if}
@@ -222,6 +283,41 @@
     display: grid;
     place-items: center;
     cursor: pointer;
+  }
+  /* The AI players on offer: a disc each, with its name beneath, facing the seat. */
+  .pick {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.2em;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--paper);
+    font-size: var(--text);
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .disc {
+    width: var(--target);
+    height: var(--target);
+    box-sizing: border-box;
+    border-radius: 50%;
+    border: 3px solid var(--ink);
+    background: var(--seat);
+    color: var(--ink);
+    display: grid;
+    place-items: center;
+  }
+  .disc.plain {
+    background: var(--paper);
+  }
+  .pick:active .disc {
+    background: var(--accent);
+  }
+  .name.ai {
+    font-size: calc(var(--target) * 0.4);
+    font-weight: 700;
   }
   .join:disabled {
     opacity: 0.3;
