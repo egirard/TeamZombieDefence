@@ -2,7 +2,7 @@
   import Icon from '$lib/ui/Icon.svelte';
   import type { Kind, KindInfo, ResearchBlocked } from './rules';
 
-  const KIND_ICON = { trooper: 'spear', sentry: 'sword', archer: 'bow', netter: 'net', flamer: 'flame', ditcher: 'ditch', wall: 'wall' } as const;
+  const KIND_ICON = { trooper: 'spear', sentry: 'sword', archer: 'bow', netter: 'net', flamer: 'flame', ditcher: 'ditch', waller: 'wall' } as const;
 
   interface Props {
     seat: string;

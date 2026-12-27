@@ -90,7 +90,7 @@ describe('brutes', () => {
 
 describe('defenders', () => {
   it('have health by kind: trooper 2, sentry 4, flamethrower 3, archer, net-thrower and ditch digger 2', () => {
-    expect(HEALTH).toEqual({ trooper: 2, sentry: 4, archer: 2, netter: 2, flamer: 3, ditcher: 2 });
+    expect(HEALTH).toEqual({ trooper: 2, sentry: 4, archer: 2, netter: 2, flamer: 3, ditcher: 2, waller: 2 });
   });
   it('keep their own numbers when one before them has fallen', () => {
     const recruit = (tick: number) => event('defender/recruited', { seat: 'bottom-1', kind: 'sentry', tick });

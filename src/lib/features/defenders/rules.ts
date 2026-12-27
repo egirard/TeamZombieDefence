@@ -86,12 +86,21 @@ export const DITCHER = {
   speed: 2.5
 } as const;
 
-export const DEFENDER_KINDS: readonly DefenderKind[] = ['trooper', 'sentry', 'archer', 'netter', 'flamer', 'ditcher'];
+/** A wall builder: a builder like the ditch digger. He raises a wall round the hole, a stretch of a ring at a time, and the zombies go for him. */
+export const WALLER = {
+  cost: 8,
+  radius: 16,
+  health: 2,
+  /** The stretches he raises before he is spent: half the way round. */
+  supply: 12,
+  speed: 2.5
+} as const;
+export const DEFENDER_KINDS: readonly DefenderKind[] = ['trooper', 'sentry', 'archer', 'netter', 'flamer', 'ditcher', 'waller'];
 /** The kinds that build works and do not fight: zombies do not run from them, they go for them. */
-export const isBuilder = (kind: DefenderKind) => kind === 'ditcher';
-export const COST: Record<DefenderKind, number> = { trooper: TROOPER.cost, sentry: SENTRY.cost, archer: ARCHER.cost, netter: NETTER.cost, flamer: FLAMER.cost, ditcher: DITCHER.cost };
+export const isBuilder = (kind: DefenderKind) => kind === 'ditcher' || kind === 'waller';
+export const COST: Record<DefenderKind, number> = { trooper: TROOPER.cost, sentry: SENTRY.cost, archer: ARCHER.cost, netter: NETTER.cost, flamer: FLAMER.cost, ditcher: DITCHER.cost, waller: WALLER.cost };
 /** What each recruit of a kind adds to the price of the seat's next one of that kind: a fifth of what the first costs, to the nearest coin. */
-export const DEARER: Record<DefenderKind, number> = { trooper: 1, sentry: 1, archer: 2, netter: 1, flamer: 2, ditcher: 1 };
+export const DEARER: Record<DefenderKind, number> = { trooper: 1, sentry: 1, archer: 2, netter: 1, flamer: 2, ditcher: 1, waller: 2 };
 
 /**
  * What a seat pays for its next defender of a kind: the kind's cost, and more for every one of
@@ -103,9 +112,9 @@ export function price(state: GameState, seat: string, kind: DefenderKind): numbe
 }
 
 /** How many of a brute's blows each kind can take (a builder: of any zombie's). */
-export const HEALTH: Record<DefenderKind, number> = { trooper: TROOPER.health, sentry: SENTRY.health, archer: ARCHER.health, netter: NETTER.health, flamer: FLAMER.health, ditcher: DITCHER.health };
-/** What each kind can do before it is spent: a trooper's or a sentry's blows, an archer's arrows, a net-thrower's nets, a flamethrower's bursts, a ditch digger's stretches. */
-export const SUPPLY: Record<DefenderKind, number> = { trooper: TROOPER.supply, sentry: SENTRY.supply, archer: ARCHER.supply, netter: NETTER.supply, flamer: FLAMER.supply, ditcher: DITCHER.supply };
+export const HEALTH: Record<DefenderKind, number> = { trooper: TROOPER.health, sentry: SENTRY.health, archer: ARCHER.health, netter: NETTER.health, flamer: FLAMER.health, ditcher: DITCHER.health, waller: WALLER.health };
+/** What each kind can do before it is spent: a trooper's or a sentry's blows, an archer's arrows, a net-thrower's nets, a flamethrower's bursts, a ditch digger's or a wall builder's stretches. */
+export const SUPPLY: Record<DefenderKind, number> = { trooper: TROOPER.supply, sentry: SENTRY.supply, archer: ARCHER.supply, netter: NETTER.supply, flamer: FLAMER.supply, ditcher: DITCHER.supply, waller: WALLER.supply };
 /** Every defender is this big: a brute strikes one from its own radius plus this. */
 export const DEFENDER_RADIUS = 16;
 export const isDefenderKind = (kind: unknown): kind is DefenderKind => DEFENDER_KINDS.includes(kind as DefenderKind);

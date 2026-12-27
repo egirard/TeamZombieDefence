@@ -9,15 +9,13 @@
     chosen: boolean;
     /** Set while the general can be given orders. */
     onchoose: (() => void) | null;
-    /** While a seat is placing a work, a tap on a general is a tap on the field under them. */
-    passthrough?: boolean;
     /**
      * A touch that began on the general is at this point of the screen (null: it was broken off).
      * `done` when it has been let go; the answer is whether that sent the general somewhere.
      */
     ondrag?: ((at: { x: number; y: number } | null, done: boolean) => void) | null;
   }
-  let { general, chosen, onchoose, passthrough = false, ondrag = null }: Props = $props();
+  let { general, chosen, onchoose, ondrag = null }: Props = $props();
 
   // Dragging from the general is a shortcut for the two taps. Each finger is followed by
   // itself, wherever on the screen it goes, so several players can drag at once.
@@ -32,13 +30,12 @@
   }
 
   function down(e: PointerEvent) {
-    if (passthrough || !onchoose || !ondrag || held !== null) return;
+    if (!onchoose || !ondrag || held !== null) return;
     held = e.pointerId;
     for (const type of ['pointermove', 'pointerup', 'pointercancel']) addEventListener(type, follow as EventListener, true);
   }
 
   function tap(e: Event) {
-    if (passthrough) return;
     // The tap is for the general, not for the field underneath.
     e.stopPropagation();
     onchoose?.();

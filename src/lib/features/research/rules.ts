@@ -1,12 +1,12 @@
-import type { DefenderKind, GameState, WorkKind } from '$lib/game/state';
-import { ARCHER, COST, DITCHER, FLAMER, NETTER, SENTRY, TROOPER } from '$features/defenders/rules';
+import type { DefenderKind, GameState } from '$lib/game/state';
+import { ARCHER, COST, DITCHER, FLAMER, NETTER, SENTRY, TROOPER, WALLER } from '$features/defenders/rules';
 import { DITCH, WALL } from '$features/works/rules';
 
-/** Everything a seat can come to know how to post or build: the defenders (a ditch digger among them), and the wall. */
-export type Kind = DefenderKind | Exclude<WorkKind, 'ditch'>;
+/** Everything a seat can come to know how to recruit: the defenders, the two builders among them. */
+export type Kind = DefenderKind;
 
 /** In the order they come on offer. */
-export const KINDS: readonly Kind[] = ['trooper', 'sentry', 'archer', 'ditcher', 'wall', 'netter', 'flamer'];
+export const KINDS: readonly Kind[] = ['trooper', 'sentry', 'archer', 'ditcher', 'waller', 'netter', 'flamer'];
 export const isKind = (kind: unknown): kind is Kind => KINDS.includes(kind as Kind);
 
 /**
@@ -18,7 +18,7 @@ export const LEARN: Record<Kind, { wave: number; cost: number }> = {
   sentry: { wave: 1, cost: 0 },
   archer: { wave: 2, cost: 30 },
   ditcher: { wave: 3, cost: 30 },
-  wall: { wave: 4, cost: 45 },
+  waller: { wave: 4, cost: 45 },
   netter: { wave: 5, cost: 45 },
   flamer: { wave: 6, cost: 75 }
 };
@@ -28,8 +28,8 @@ export function knows(state: GameState, seat: string, kind: Kind): boolean {
   return state.researchOff || LEARN[kind].cost === 0 || state.research.includes(kind);
 }
 
-/** The numbers each kind starts with. A ditch digger's are his own and those of the ditch he digs: what it slows a zombie to, and the spadefuls that fill a stretch of it. */
-const BASE: Record<Kind, Record<string, number>> = { trooper: TROOPER, sentry: SENTRY, archer: ARCHER, netter: NETTER, flamer: FLAMER, ditcher: { ...DITCHER, rate: DITCH.rate, slow: DITCH.slow, fill: DITCH.health }, wall: WALL };
+/** The numbers each kind starts with. A ditch digger's are his own and those of the ditch he digs: what it slows a zombie to, and the spadefuls that fill a stretch of it. A wall builder's likewise: the blows that break a stretch of his wall. */
+const BASE: Record<Kind, Record<string, number>> = { trooper: TROOPER, sentry: SENTRY, archer: ARCHER, netter: NETTER, flamer: FLAMER, ditcher: { ...DITCHER, rate: DITCH.rate, slow: DITCH.slow, fill: DITCH.health }, waller: { ...WALLER, rate: WALL.rate, blows: WALL.health } };
 
 /** Something a seat can buy to make a kind better for the whole table: one of the kind's numbers, raised (or an interval shortened) to `to`. */
 export interface Improvement {
@@ -54,8 +54,8 @@ export const IMPROVEMENTS: readonly Improvement[] = [
   { id: 'flamer-reach', kind: 'flamer', name: 'Longer flame', stat: 'range', to: 150, cost: 35 },
   { id: 'ditch-deep', kind: 'ditcher', name: 'Deep ditches', stat: 'slow', to: 0.25, cost: 25 },
   { id: 'ditch-lined', kind: 'ditcher', name: 'Lined banks', stat: 'fill', to: 6, cost: 25 },
-  { id: 'wall-thick', kind: 'wall', name: 'Thick walls', stat: 'health', to: 10, cost: 30 },
-  { id: 'wall-long', kind: 'wall', name: 'Long walls', stat: 'maxLength', to: 300, cost: 30 }
+  { id: 'wall-thick', kind: 'waller', name: 'Thick walls', stat: 'blows', to: 10, cost: 30 },
+  { id: 'wall-long', kind: 'waller', name: 'Long walls', stat: 'supply', to: 18, cost: 30 }
 ];
 
 export const improvement = (id: unknown) => IMPROVEMENTS.find((i) => i.id === id) ?? null;
@@ -100,13 +100,13 @@ const PROPERTIES: Record<Kind, [label: string, stat: string, as: 'n' | 's' | '%'
   sentry: [['Health', 'health', 'n'], ['Blows', 'supply', 'n'], ['Damage', 'damage', 'n'], ['Strikes every', 'strikeEvery', 's'], ['Guards', 'guard', 'n'], ['Chases to', 'leash', 'n']],
   archer: [['Health', 'health', 'n'], ['Arrows', 'supply', 'n'], ['Shoots every', 'shootEvery', 's'], ['Range', 'range', 'n']],
   ditcher: [['Health', 'health', 'n'], ['Stretches', 'supply', 'n'], ['Ditch slows to', 'slow', '%'], ['Spadefuls to fill', 'fill', 'n']],
-  wall: [['Longest', 'maxLength', 'n'], ['Blows to break', 'health', 'n']],
+  waller: [['Health', 'health', 'n'], ['Stretches', 'supply', 'n'], ['Blows to break', 'blows', 'n']],
   netter: [['Health', 'health', 'n'], ['Nets', 'supply', 'n'], ['Throws every', 'throwEvery', 's'], ['Net holds', 'holdFor', 's'], ['Range', 'range', 'n']],
   flamer: [['Health', 'health', 'n'], ['Bursts', 'supply', 'n'], ['Burns every', 'burnEvery', 's'], ['Range', 'range', 'n']]
 };
 
-const NAMES: Record<Kind, string> = { trooper: 'Trooper', sentry: 'Sentry', archer: 'Archer', ditcher: 'Ditch digger', wall: 'Wall', netter: 'Net-thrower', flamer: 'Flamethrower' };
-const PRICE: Record<Kind, number> = { ...COST, wall: WALL.cost };
+const NAMES: Record<Kind, string> = { trooper: 'Trooper', sentry: 'Sentry', archer: 'Archer', ditcher: 'Ditch digger', waller: 'Wall builder', netter: 'Net-thrower', flamer: 'Flamethrower' };
+const PRICE: Record<Kind, number> = COST;
 
 const tell = (value: number, as: 'n' | 's' | '%') => (as === 's' ? seconds(value) : as === '%' ? `${Math.round(value * 100)}%` : `${value}`);
 

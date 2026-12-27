@@ -2,24 +2,11 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { advanceTo } from '$lib/game/sim';
 import { battle, resetSequence } from '$lib/game/test-fixtures';
 import type { GameState, WorkState } from '$lib/game/state';
-import { builtFraction, distanceToSegment, DITCH, isDone, paceAt, slideAlong, standingWalls, WALL, wallStopping, workBlocked, workEnd } from './rules';
+import { builtFraction, distanceToSegment, DITCH, isDone, paceAt, slideAlong, standingWalls, WALL, wallStopping } from './rules';
 
 beforeEach(resetSequence);
 
 const ditch = (extra: Partial<WorkState> = {}): WorkState => ({ id: 'w1', seat: 'bottom-1', kind: 'ditch', ax: 600, ay: 300, bx: 600, by: 500, startedAt: 0, doneAt: 100, health: 3, ...extra });
-
-describe('where a work ends', () => {
-  it('is the point tapped when that is within its greatest length', () => {
-    expect(workEnd('wall', { x: 100, y: 100 }, { x: 100, y: 300 })).toEqual({ x: 100, y: 300 });
-  });
-  it('is 200 units towards a point further off', () => {
-    expect(workEnd('wall', { x: 100, y: 100 }, { x: 700, y: 100 })).toEqual({ x: 300, y: 100 });
-  });
-  it('is nowhere for a point nearer than 40 units', () => {
-    expect(workEnd('wall', { x: 100, y: 100 }, { x: 139, y: 100 })).toBeNull();
-    expect(workEnd('wall', { x: 100, y: 100 }, { x: 140, y: 100 })).toEqual({ x: 140, y: 100 });
-  });
-});
 
 describe('building', () => {
   it('goes from nothing at the start to all of it at the tick it is done', () => {
@@ -66,15 +53,6 @@ describe('a ditch', () => {
   });
 });
 
-describe('workBlocked', () => {
-  it('is coins when the purse is short, out when the general is, and otherwise nothing', () => {
-    const s = battle();
-    expect(workBlocked(s, 'bottom-1', 'wall')).toBeNull();
-    expect(workBlocked({ ...s, purses: { 'bottom-1': 7 } }, 'bottom-1', 'wall')).toBe('coins');
-    expect(workBlocked({ ...s, generals: [{ ...s.generals[0], outUntil: 50 }] }, 'bottom-1', 'wall')).toBe('out');
-  });
-});
-
 describe('a wall', () => {
   const wall = (extra: Partial<WorkState> = {}): WorkState => ({ id: 'w1', seat: 'bottom-1', kind: 'wall', ax: 600, ay: 300, bx: 600, by: 500, startedAt: 0, doneAt: 0, health: 5, ...extra });
   const lone = (x: number, y: number, extra: Partial<GameState> = {}): GameState => ({
@@ -87,9 +65,8 @@ describe('a wall', () => {
     ...extra
   });
 
-  it('is 40 to 200 units long and costs 8', () => {
-    expect(WALL).toMatchObject({ cost: 8, minLength: 40, maxLength: 200, rate: 1 });
-    expect(workEnd('wall', { x: 100, y: 100 }, { x: 700, y: 100 })).toEqual({ x: 300, y: 100 });
+  it('is raised at 1 unit a tick, keeps a zombie 19 units off its line, and is broken down with 5 blows', () => {
+    expect(WALL).toEqual({ rate: 1, width: 14, clearance: 19, health: 5 });
   });
   it('stands only once it is finished', () => {
     const works = [wall({ doneAt: 50 }), ditch({ doneAt: 0 })];

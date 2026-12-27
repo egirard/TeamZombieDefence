@@ -6,7 +6,6 @@
   import { seatColour } from './colours';
   import { isBuilder, type Blocked } from '$features/defenders/rules';
   import type { DefenderKind } from '$lib/game/state';
-  import type { TappedKind, WorkBlocked } from '$features/works/rules';
   import ResearchPanel from '$features/research/ResearchPanel.svelte';
   import type { Kind } from '$features/research/rules';
   import type { ComponentProps } from 'svelte';
@@ -25,9 +24,6 @@
     /** Set during the battle: each kind of defender on offer, what it costs and, if it cannot be recruited now, what is missing. */
     recruits?: { kind: DefenderKind; cost: number; blocked: Blocked }[] | null;
     onrecruit?: (seat: Seat, kind: DefenderKind) => void;
-    /** Set during the battle: each kind of work on offer, what it costs, what is missing if it cannot be started, and whether the seat has chosen it and is about to tap the field. */
-    works?: { kind: TappedKind; cost: number; blocked: WorkBlocked; armed: boolean }[] | null;
-    onwork?: (seat: Seat, kind: TappedKind) => void;
     /** Set during a battle with research: where this seat stands with every kind, how many it could learn now, and the kind it is reading about while its panel is open. */
     research?: { kinds: ComponentProps<typeof ResearchPanel>['kinds']; ready: number; chosen: Kind | null; shift: number; onsize: (depth: number) => void; toggle: () => void; choose: (kind: Kind) => void; learn: (kind: Kind) => void; improve: (id: string) => void } | null;
     /** Set while the battle runs: this seat may stop it for now. */
@@ -42,7 +38,7 @@
     canjoin?: boolean;
     onjoin: (seat: Seat) => void;
   }
-  let { seat, state, onstart = null, purse = null, tally = null, wave = null, recruits = null, onrecruit, works = null, onwork, research = null, onpause = null, onresume = null, onabandon = null, onagain = null, canjoin = true, onjoin }: Props = $props();
+  let { seat, state, onstart = null, purse = null, tally = null, wave = null, recruits = null, onrecruit, research = null, onpause = null, onresume = null, onabandon = null, onagain = null, canjoin = true, onjoin }: Props = $props();
 
   const taken = $derived(Boolean(state.uid));
   const rotation = $derived(rotationFor(seat.edge));
@@ -94,7 +90,7 @@
       {#if research?.chosen}
         <ResearchPanel seat={seat.id} kinds={research.kinds} chosen={research.chosen} shift={seat.edge === 'bottom' || seat.edge === 'left' ? research.shift : -research.shift} onsize={research.onsize} onchoose={research.choose} onlearn={research.learn} onimprove={research.improve} />
       {/if}
-      {#if recruits || works || onstart || onagain || onpause || onresume || onabandon}
+      {#if recruits || onstart || onagain || onpause || onresume || onabandon}
       <div class="row actions">
       {#if recruits}
         {#snippet control(recruit: NonNullable<Props['recruits']>[number])}
@@ -102,11 +98,11 @@
             class="action recruit"
             data-testid="seat-recruit-{recruit.kind}-{seat.id}"
             data-blocked={recruit.blocked ?? ''}
-            aria-label={`Recruit ${{ trooper: 'a trooper', sentry: 'a sentry', archer: 'an archer', netter: 'a net-thrower', flamer: 'a flamethrower', ditcher: 'a ditch digger' }[recruit.kind]} for ${recruit.cost} coins`}
+            aria-label={`Recruit ${{ trooper: 'a trooper', sentry: 'a sentry', archer: 'an archer', netter: 'a net-thrower', flamer: 'a flamethrower', ditcher: 'a ditch digger', waller: 'a wall builder' }[recruit.kind]} for ${recruit.cost} coins`}
             aria-disabled={recruit.blocked !== null}
             onclick={() => recruit.blocked === null && onrecruit?.(seat, recruit.kind)}
           >
-            <Icon name={({ trooper: 'spear', sentry: 'sword', archer: 'bow', netter: 'net', flamer: 'flame', ditcher: 'ditch' } as const)[recruit.kind]} />
+            <Icon name={({ trooper: 'spear', sentry: 'sword', archer: 'bow', netter: 'net', flamer: 'flame', ditcher: 'ditch', waller: 'wall' } as const)[recruit.kind]} />
             <span class="cost">{recruit.cost}</span>
           </button>
         {/snippet}
@@ -122,23 +118,6 @@
         <!-- The builders come after the fighters, where the works they build were started from. -->
         {#each recruits.filter((r) => isBuilder(r.kind)) as recruit (recruit.kind)}
           {@render control(recruit)}
-        {/each}
-      {/if}
-      {#if works}
-        {#each works as work (work.kind)}
-          <button
-            class="action work"
-            data-testid="seat-work-{work.kind}-{seat.id}"
-            data-blocked={work.blocked ?? ''}
-            data-armed={work.armed}
-            aria-label={`Start a ${work.kind} for ${work.cost} coins, from your general to where you tap next`}
-            aria-disabled={work.blocked !== null}
-            aria-pressed={work.armed}
-            onclick={() => work.blocked === null && onwork?.(seat, work.kind)}
-          >
-            <Icon name={work.kind} />
-            <span class="cost">{work.cost}</span>
-          </button>
         {/each}
       {/if}
       {#if research}
@@ -267,8 +246,7 @@
     cursor: default;
   }
   .recruit,
-  .research,
-  .work {
+  .research {
     position: relative;
   }
   /* The question, and the answer that cannot be taken back. */
@@ -280,11 +258,6 @@
   }
   .action.grave {
     background: #e23b3b;
-  }
-  /* Chosen, and waiting for a tap on the field. */
-  .work[data-armed='true'] {
-    background: var(--paper);
-    box-shadow: 0 0 0 4px var(--seat);
   }
   /* Open: its panel lies on the field above. */
   .research[aria-pressed='true'] {

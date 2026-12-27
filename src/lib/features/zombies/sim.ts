@@ -8,7 +8,8 @@ import { DEFENDER_RADIUS, isBuilder } from '$features/defenders/rules';
 import { nearestOnSegment, noticedWork, paceAt, RAZE_REACH, slideAlong, standingWalls, wallStopping, withoutOrphans } from '$features/works/rules';
 import { stat } from '$features/research/rules';
 import { graveStopping, remembered, skirt } from './graves';
-import { atLadder, climb, ladderOver, laddersUp } from './ladders';
+import { atLadder, climb, crosses, LADDER_REACH, ladderOver, laddersUp } from './ladders';
+import { CELL, wayPoint, waysOver, wayTo } from '$features/works/paths';
 
 export interface Tier {
   speed: number;
@@ -263,6 +264,10 @@ export function stepZombies(state: GameState): GameState {
   const ladders = laddersUp(state.zombies, walls);
   /** Whether a builder is on the field: only then is there one to go for. */
   const building = state.defenders.some((d) => isBuilder(d.kind));
+  /** The ways round the walls and over the ladders, while any wall stands. */
+  const ways = walls.length ? waysOver(walls, ladders, LADDER_REACH) : null;
+  /** Whether a standing wall lies across the straight line from `p` to `q`: what is behind one is not seen. */
+  const hidden = (p: { x: number; y: number }, q: { x: number; y: number }) => walls.some((w) => crosses(p, q, { x: w.ax, y: w.ay }, { x: w.bx, y: w.by }));
 
   for (let z of state.zombies) {
     // Caught in a net: it stands where it is until the net gives.
@@ -296,7 +301,31 @@ export function stepZombies(state: GameState): GameState {
       return graveStopping(z, round, dread) || (walls.length && wallStopping(z, round, walls)) ? here : round;
     };
 
-    const defender = noticedThreat(z, state.defenders, tier.notice);
+    /** Of these, the ones in its notice range that no wall hides. With no wall standing, all of them as they are. */
+    const seen = <T extends { x: number; y: number }>(all: readonly T[]): readonly T[] => (ways ? all.filter((t) => Math.hypot(t.x - z.x, t.y - z.y) <= tier.notice && !hidden(z, t)) : all);
+    /**
+     * A step on the way round the walls to a headquarters: towards the next point of the way
+     * that can be walked straight to. A wall in the way of that step is crossed where a ladder
+     * stands over it; otherwise, and at the door of the headquarters, it steps as `walk` does.
+     */
+    const follow = (hq: HqState, reach: number) => {
+      const d = Math.hypot(hq.x - z.x, hq.y - z.y);
+      const straight = () => walk({ x: z.x + ((hq.x - z.x) / d) * Math.min(speed, d - reach), y: z.y + ((hq.y - z.y) / d) * Math.min(speed, d - reach) }, hq);
+      const next = ways ? wayPoint(ways, wayTo(ways, hq), z) : null;
+      if (!next) return straight();
+      const far = Math.hypot(next.x - z.x, next.y - z.y);
+      if (far === 0) return straight();
+      const step = Math.min(speed, far);
+      const to = { x: z.x + ((next.x - z.x) / far) * step, y: z.y + ((next.y - z.y) / far) * step };
+      const wall = wallStopping(z, to, walls);
+      if (!wall) return walk(to, hq);
+      const over = ladders.some((l) => l.wall === wall.id && Math.hypot(l.x - z.x, l.y - z.y) <= LADDER_REACH + CELL);
+      if (over && !wallStopping(z, to, walls.filter((w) => w !== wall))) return dread.length && graveStopping(z, to, dread) ? here : to;
+      return walk(to, hq);
+    };
+
+    // A brute goes for a defender only if no wall hides him; the others run from one in notice range, seen or not.
+    const defender = tier.fights ? noticedThreat(z, seen(state.defenders), tier.notice) : noticedThreat(z, state.defenders, tier.notice);
     if (defender && tier.fights) {
       // A brute goes for a defender it notices before anything else: up to him, then a blow every interval.
       const reach = tier.radius + DEFENDER_RADIUS;
@@ -314,7 +343,7 @@ export function stepZombies(state: GameState): GameState {
       }
       continue;
     }
-    const threat = defender;
+    const threat = tier.fights ? null : defender;
     if (threat) {
       // A threat in sight comes before everything: straight away from it.
       const d = Math.hypot(z.x - threat.x, z.y - threat.y);
@@ -325,7 +354,9 @@ export function stepZombies(state: GameState): GameState {
     }
 
     const seeks = tier.razes ?? (tier.bridges ? 'wall' : null);
-    const work = seeks ? noticedWork(z, state.works, seeks, state.tick, tier.notice) : null;
+    // A digger does not make for a ditch that lies behind a wall.
+    const dug = ways && seeks === 'ditch' ? state.works.filter((w) => w.kind !== 'ditch' || !hidden(z, nearestOnSegment(z, { x: w.ax, y: w.ay }, { x: w.bx, y: w.by }))) : state.works;
+    const work = seeks ? noticedWork(z, dug, seeks, state.tick, tier.notice) : null;
     if (work && seeks) {
       // A work of the kind it undoes comes before a headquarters or a general: to its nearest point, then a blow every interval.
       // A ladder zombie walks up to a wall the same way and then only stands there.
@@ -347,11 +378,11 @@ export function stepZombies(state: GameState): GameState {
     }
 
     const hq = noticedHq(z, state.hqs, tier.notice);
-    const general = noticedGeneral(z, state.generals, tier.notice);
+    const general = noticedGeneral(z, seen(state.generals), tier.notice);
     // Of a headquarters and a general in sight, it goes for whichever is nearer (the headquarters measured to its walls).
     const prey = general && (!hq || Math.hypot(general.x - z.x, general.y - z.y) < Math.hypot(hq.x - z.x, hq.y - z.y) - HQ_RADIUS) ? general : null;
     const target = prey ?? hq;
-    const builder = building ? noticedBuilder(z, state.defenders, tier.notice) : null;
+    const builder = building ? noticedBuilder(z, seen(state.defenders), tier.notice) : null;
     if (builder && (!target || Math.hypot(builder.x - z.x, builder.y - z.y) < Math.hypot(target.x - z.x, target.y - z.y) - (prey ? 0 : HQ_RADIUS))) {
       // A builder in sight, nearer than any general or headquarters: up to it, then a blow every interval.
       // It walks while it works, so the zombie keeps up with it as it winds up and strikes; only one that gets out of reach must be caught again.
@@ -377,7 +408,9 @@ export function stepZombies(state: GameState): GameState {
       const d = Math.hypot(target.x - z.x, target.y - z.y);
       if (d > reach + 1e-9) {
         const step = Math.min(speed, d - reach);
-        zombies.push({ ...z, ...walk({ x: z.x + ((target.x - z.x) / d) * step, y: z.y + ((target.y - z.y) / d) * step }, target), mood: 'approach', strikesAt: 0 });
+        // To a headquarters, by the way round the walls while any stands; to a general, straight.
+        const at = ways && !prey ? follow(target as HqState, reach) : walk({ x: z.x + ((target.x - z.x) / d) * step, y: z.y + ((target.y - z.y) / d) * step }, target);
+        zombies.push({ ...z, ...at, mood: 'approach', strikesAt: 0 });
       } else if (z.mood !== 'attack') {
         zombies.push({ ...z, mood: 'attack', strikesAt: state.tick + wait });
       } else if (state.tick >= z.strikesAt) {
@@ -395,7 +428,8 @@ export function stepZombies(state: GameState): GameState {
       // Hungry, with nothing in sight: it marches on the nearest headquarters until it notices something.
       const d = Math.hypot(scent.x - z.x, scent.y - z.y);
       const step = Math.min(speed, d);
-      zombies.push({ ...z, ...walk({ x: z.x + ((scent.x - z.x) / d) * step, y: z.y + ((scent.y - z.y) / d) * step }, scent), mood: 'hunt', strikesAt: 0 });
+      const at = ways ? follow(scent, 0) : walk({ x: z.x + ((scent.x - z.x) / d) * step, y: z.y + ((scent.y - z.y) / d) * step }, scent);
+      zombies.push({ ...z, ...at, mood: 'hunt', strikesAt: 0 });
       continue;
     }
 

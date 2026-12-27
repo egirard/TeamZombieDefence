@@ -1,123 +1,112 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect } from '@playwright/test';
 import { TestStepHelper } from '../helpers/test-step-helper';
 import { advance, gameState, openTable, sendGeneral, tapField } from '../helpers/battle';
 
-/** How far a zombie is from the line of the wall from (480, 480) to (420, 340): positive on the hole's side, negative on the general's. */
-async function fromWall(page: Page, id: string) {
-  const z = (await gameState(page)).zombies.find((x) => x.id === id)!;
-  return (-60 * (z.y - 480) + 140 * (z.x - 480)) / Math.hypot(60, 140);
-}
-
 test.describe('024 - Ladder zombies', () => {
-  test('a ladder zombie stands at a wall and another zombie climbs over where it stands', async ({ page }, testInfo) => {
+  test('a ladder zombie holds a ladder over a wall, and a zombie on the march takes it as its way', async ({ page }, testInfo) => {
     const steps = new TestStepHelper(page, testInfo);
     steps.setMetadata(
       'Ladder zombies',
-      'Tier 7. A ladder zombie (dark teal with a pale wooden rim; 1.3 units a tick, worth 4 coins) that notices a standing wall within 140 units walks to the nearest point of it and stands there, holding a ladder over it. A zombie that the wall stops on its way to a target follows the wall to the ladder instead of to its end, climbs over and carries on. The ladder is down the moment the ladder zombie is cut down, netted or scared off. Ladder zombies are the first zombie of the seventh wave, which this battle begins with, and every fifth after.'
+      'The seventh wave brings ladder zombies: every fifth zombie of it, beginning with the first. One that notices a standing wall within 140 units walks to the nearest point of it, stops 20 units from its line and holds a ladder over it for as long as it stands there. The ladder is part of the ways the zombies find: a zombie marching on a headquarters walks to the ladder and over the wall where that is shorter than going round. (Zombies are hungry in this battle: 300 ticks out of the hole they march on the headquarters.)'
     );
 
-    const wall = page.getByTestId('work-w1');
-    const holder = page.getByTestId('zombie-z1');
-    const ladder = page.getByTestId('ladder-z1');
-    const digger = page.getByTestId('zombie-z19');
+    const zombie = async (id: string) => (await gameState(page)).zombies.find((z) => z.id === id)!;
+    // The second stretch runs from (549, 595) to (520, 525). How far a point is from its line, positive on the hole's side.
+    const side = (p: { x: number; y: number }) => ((520 - 549) * (p.y - 595) - (525 - 595) * (p.x - 549)) / Math.hypot(29, 70);
 
-    await openTable(page, 1234, undefined, 7);
+    await openTable(page, 1234, undefined, 7, false, true);
     await page.getByTestId('seat-join-bottom-1').click();
     await page.getByTestId('seat-start-bottom-1').click();
-    await sendGeneral(page, 'bottom-1', 480, 480, 105);
-    await page.getByTestId('seat-work-wall-bottom-1').click();
-    await tapField(page, 420, 340);
+    await sendGeneral(page, 'bottom-1', 595, 655, 125);
+    await page.getByTestId('seat-recruit-waller-bottom-1').click();
     await page.getByTestId('general-bottom-1').click();
-    await tapField(page, 418, 424);
+    await tapField(page, 223, 660);
     await advance(page, 153);
 
     await steps.step('wall-finished', {
-      description: 'A battle begun at the seventh wave. The player started a wall from (480, 480) to (420, 340) at tick 105 and sent the general behind it; at tick 258 it stands between the general and the hole',
+      description: 'A battle begun at the seventh wave. The player recruited a wall builder at (595, 655) at tick 125 and sent the general home; at tick 278 two stretches stand between the hole and the headquarters and he has begun a third',
       verifications: [
-        { spec: 'The seat shows wave 7 of 7; the first zombie out is a ladder zombie', check: async () => {
-          await expect(page.getByTestId('seat-wave-bottom-1')).toHaveText('7/7');
-          await expect(holder).toHaveAttribute('data-kind', 'ladder');
+        { spec: 'Two stretches of the second ring stand, from (595, 655) by (549, 595) to (520, 525)', check: async () => {
+          const s = await gameState(page);
+          expect(s.works).toMatchObject([{ id: 'w1', kind: 'wall', ax: 595, ay: 655, bx: 549, by: 595, doneAt: 202 }, { id: 'w2', kind: 'wall', ax: 549, ay: 595, bx: 520, by: 525, doneAt: 278 }, { id: 'w3', startedAt: 278 }]);
+          await expect(page.getByTestId('work-w2')).toHaveAttribute('data-done', 'true');
         } },
-        { spec: 'The wall is finished; no ladder is up', check: async () => {
-          await expect(wall).toHaveAttribute('data-done', 'true');
+        { spec: 'The battle is in its seventh wave and ladder zombie z1 is out, wandering', check: async () => {
+          await expect(page.getByTestId('seat-wave-bottom-1')).toContainText('7');
+          expect(await zombie('z1')).toMatchObject({ kind: 'ladder', mood: 'wander' });
+        } },
+        { spec: 'No ladder is up', check: async () => {
           await expect(page.locator('[data-testid^="ladder-"]')).toHaveCount(0);
-        } },
-        { spec: 'It cost 8 coins: the purse shows 2', check: async () => {
-          await expect(page.getByTestId('seat-purse-bottom-1')).toHaveText('2');
         } }
       ]
     });
 
-    await advance(page, 240);
+    await advance(page, 176);
 
     await steps.step('ladder-up', {
-      description: 'Ladder zombie z1 noticed the wall and walked up to it. At tick 498 it is in place, 20 units from the wall, and its ladder lies over the wall',
+      description: 'Zombies killed the builder at tick 346, and his unfinished third stretch went with him. Ladder zombie z1 noticed the wall and walked up to it. At tick 454 it is in place, 20 units from the second stretch, and its ladder lies over the wall',
       verifications: [
-        { spec: 'The ladder zombie is in place and a ladder is drawn over wall w1', check: async () => {
-          await expect(holder).toHaveAttribute('data-mood', 'attack');
-          await expect(ladder).toBeVisible();
-          await expect(ladder).toHaveAttribute('data-wall', 'w1');
-          expect(await fromWall(page, 'z1')).toBeCloseTo(20, 6);
+        { spec: 'The builder is gone and two stretches are left', check: async () => {
+          const s = await gameState(page);
+          expect(s.defenders).toEqual([]);
+          expect(s.works.map((w) => w.id)).toEqual(['w1', 'w2']);
         } },
-        { spec: 'It does the wall no harm: 5 of 5', check: async () => {
-          await expect(wall).toHaveAttribute('data-health', '5');
+        { spec: 'z1 stands 20 units from the end of the second stretch at (520, 525), on the hole\'s side, in place', check: async () => {
+          const z = await zombie('z1');
+          expect(Math.hypot(z.x - 520, z.y - 525)).toBeCloseTo(20, 6);
+          expect(z.mood).toBe('attack');
+        } },
+        { spec: 'One ladder is drawn, over the second stretch', check: async () => {
+          await expect(page.locator('[data-testid^="ladder-"]')).toHaveCount(1);
+          await expect(page.getByTestId('ladder-z1')).toHaveAttribute('data-wall', 'w2');
         } }
       ]
     });
 
-    await advance(page, 48);
+    await advance(page, 110);
 
-    await steps.step('digger-follows-the-wall', {
-      description: 'Digger z19 has noticed the general beyond the wall. At tick 546 the wall has stopped it and it is following the wall down to the ladder, not up to the nearer end',
+    await steps.step('zombie-comes-to-the-ladder', {
+      description: 'At tick 564 stalker z17, hungry and marching on the headquarters, has come to the foot of the ladder: its way lies over the wall here, not round the end of it. (Breakers have brought the first stretch down in the meantime.)',
       verifications: [
-        { spec: 'The digger is after its target and still on the hole\'s side, kept 19 units from the wall', check: async () => {
-          await expect(digger).toHaveAttribute('data-kind', 'digger');
-          await expect(digger).toHaveAttribute('data-mood', 'approach');
-          expect(await fromWall(page, 'z19')).toBeGreaterThanOrEqual(19 - 1e-6);
+        { spec: 'z17 is marching (not gone for anything it sees) and is at the wall on the hole\'s side, within 30 units of the ladder zombie', check: async () => {
+          const z = await zombie('z17');
+          const holder = await zombie('z1');
+          expect(z).toMatchObject({ kind: 'stalker', mood: 'hunt' });
+          expect(side(z)).toBeGreaterThan(0);
+          expect(side(z)).toBeLessThan(19);
+          expect(Math.hypot(z.x - holder.x, z.y - holder.y)).toBeLessThan(30);
+        } },
+        { spec: 'The ladder is still up over the second stretch, which has not been touched', check: async () => {
+          await expect(page.getByTestId('ladder-z1')).toHaveAttribute('data-wall', 'w2');
+          await expect(page.getByTestId('work-w2')).toHaveAttribute('data-health', '5');
+        } }
+      ]
+    });
+
+    await advance(page, 6);
+
+    await steps.step('zombie-on-the-ladder', {
+      description: 'At tick 570 the stalker is on the ladder, over the wall itself',
+      verifications: [
+        { spec: 'z17 is within 8 units of the wall\'s line, where no zombie can stand without a ladder', check: async () => {
+          expect(Math.abs(side(await zombie('z17')))).toBeLessThan(8);
         } }
       ]
     });
 
     await advance(page, 22);
 
-    await steps.step('digger-on-the-ladder', {
-      description: 'At tick 568 the digger is on the ladder, over the wall itself',
+    await steps.step('zombie-over-the-wall', {
+      description: 'At tick 592 the stalker is down on the far side and marching on towards the headquarters. The ladder zombie stands at the wall yet, for the next one',
       verifications: [
-        { spec: 'The digger is within 5 units of the wall\'s line, where a wall lets no zombie nearer than 19', check: async () => {
-          expect(Math.abs(await fromWall(page, 'z19'))).toBeLessThan(5);
+        { spec: 'z17 is beyond the wall, more than 19 units from its line, still marching', check: async () => {
+          const z = await zombie('z17');
+          expect(side(z)).toBeLessThan(-19);
+          expect(z.mood).toBe('hunt');
         } },
-        { spec: 'The wall still stands, whole', check: async () => {
-          await expect(wall).toHaveAttribute('data-health', '5');
-        } }
-      ]
-    });
-
-    await advance(page, 35);
-
-    await steps.step('digger-over-the-wall', {
-      description: 'At tick 603 the digger is down on the far side and has the general in its grasp',
-      verifications: [
-        { spec: 'The digger is on the general\'s side of the wall, attacking', check: async () => {
-          expect(await fromWall(page, 'z19')).toBeLessThan(0);
-          await expect(digger).toHaveAttribute('data-mood', 'attack');
-        } },
-        { spec: 'The ladder is still up', check: async () => {
-          await expect(ladder).toBeVisible();
-        } }
-      ]
-    });
-
-    await advance(page, 10);
-
-    await steps.step('digger-cut-down', {
-      description: 'At tick 613 the general has cut the digger down. The ladder zombie stands at the wall yet, for the next one',
-      verifications: [
-        { spec: 'The digger is gone and its bounty paid: the purse shows 10', check: async () => {
-          await expect(digger).toHaveCount(0);
-          await expect(page.getByTestId('seat-purse-bottom-1')).toHaveText('10');
-        } },
-        { spec: 'The ladder is still up', check: async () => {
-          await expect(ladder).toBeVisible();
+        { spec: 'The ladder zombie has not moved and its ladder is still up', check: async () => {
+          expect(await zombie('z1')).toMatchObject({ mood: 'attack' });
+          await expect(page.getByTestId('ladder-z1')).toBeVisible();
         } },
         { spec: 'No event was rejected', check: async () => {
           expect((await gameState(page)).diagnostics).toEqual([]);

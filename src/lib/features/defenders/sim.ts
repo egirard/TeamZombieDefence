@@ -1,9 +1,9 @@
 import type { DefenderState, GameState, WorkState, ZombieState } from '$lib/game/state';
 import { woundZombies } from '$features/zombies/sim';
-import { ARCHER, DITCHER, FLAMER, NETTER, SENTRY, TROOPER } from './rules';
+import { ARCHER, DITCHER, FLAMER, isBuilder, NETTER, SENTRY, TROOPER, WALLER } from './rules';
 import { stat } from '$features/research/rules';
 import { corner, onField, SECTORS, stretchFree } from '$features/works/rings';
-import { builtFraction, DITCH, isDone, workLength } from '$features/works/rules';
+import { builtFraction, DITCH, isDone, WALL, workLength } from '$features/works/rules';
 
 /** The zombie nearest to a sentry among those inside the circle he guards around his post. */
 export function guardTarget(d: DefenderState, zombies: readonly ZombieState[]): ZombieState | null {
@@ -101,22 +101,24 @@ function approach(x: number, y: number, tx: number, ty: number, speed: number, s
 }
 
 /**
- * One tick of a ditch digger. He walks to his corner of the rings; there he digs the stretch
- * ahead, standing at the end of what is dug; where that stretch is dug already, or would close
- * the ring, he walks out to the next ring instead; and where the field ends he leaves. Every
- * stretch dug takes one from his supply. The works he starts are added to `works` at once, so
- * that the next digger on the same tick finds them. Null when he has left the field.
+ * One tick of a builder: a ditch digger or a wall builder. He walks to his corner of the rings;
+ * there he builds the stretch ahead, standing at the end of what is built; where that stretch is
+ * built already (by one of his kind), or would close the ring, he walks out to the next ring
+ * instead; and where the field ends he leaves. Every stretch built takes one from his supply,
+ * one that crumbled as he finished it too. The works he starts are added to `works` at once, so
+ * that the next builder on the same tick finds them. Null when he has left the field.
  */
-export function stepDitcher(d: DefenderState, state: GameState, works: WorkState[], started: { count: number }): DefenderState | null {
+export function stepBuilder(d: DefenderState, state: GameState, works: WorkState[], started: { count: number }): DefenderState | null {
   let { ring = 0, sector = 0, supply } = d;
   let at = { x: d.x, y: d.y };
+  const pace = d.kind === 'waller' ? WALLER.speed : DITCHER.speed;
   if (d.quarry !== null) {
     const work = works.find((w) => w.id === d.quarry);
     if (work && !isDone(work, state.tick)) {
       const built = builtFraction(work, state.tick);
       return { ...d, x: work.ax + (work.bx - work.ax) * built, y: work.ay + (work.by - work.ay) * built };
     }
-    // The stretch is dug (or is gone): he stands at its far corner with one fewer in him.
+    // The stretch is built (or is gone): he stands at its far corner with one fewer in him.
     sector = (sector + 1) % SECTORS;
     supply -= 1;
     at = corner(ring, sector);
@@ -124,26 +126,27 @@ export function stepDitcher(d: DefenderState, state: GameState, works: WorkState
   } else {
     const to = corner(ring, sector);
     // The last step ends on the corner itself, not a rounding error beside it.
-    if (Math.hypot(to.x - d.x, to.y - d.y) > DITCHER.speed) return { ...d, ...approach(d.x, d.y, to.x, to.y, DITCHER.speed, 0) };
+    if (Math.hypot(to.x - d.x, to.y - d.y) > pace) return { ...d, ...approach(d.x, d.y, to.x, to.y, pace, 0) };
     at = to;
   }
   // At a corner: the field ends ahead and he leaves; the stretch ahead is not his to dig and he makes for the next ring out; or he digs it.
   if (!onField(corner(ring, sector + 1))) return null;
-  if (!stretchFree(works, 'ditch', ring, sector)) {
+  const kind = d.kind === 'waller' ? 'wall' : 'ditch';
+  if (!stretchFree(works, kind, ring, sector)) {
     if (!onField(corner(ring + 1, sector))) return null;
     return { ...d, ...at, quarry: null, supply, ring: ring + 1, sector };
   }
   const a = corner(ring, sector);
   const b = corner(ring, sector + 1);
   started.count += 1;
-  const work: WorkState = { id: `w${started.count}`, seat: d.seat, kind: 'ditch', ax: a.x, ay: a.y, bx: b.x, by: b.y, startedAt: state.tick, doneAt: 0, health: stat(state.research, 'ditcher', 'fill'), ring, sector };
-  work.doneAt = state.tick + Math.ceil(workLength(work) / DITCH.rate);
+  const work: WorkState = { id: `w${started.count}`, seat: d.seat, kind, ax: a.x, ay: a.y, bx: b.x, by: b.y, startedAt: state.tick, doneAt: 0, health: kind === 'wall' ? stat(state.research, 'waller', 'blows') : stat(state.research, 'ditcher', 'fill'), ring, sector };
+  work.doneAt = state.tick + Math.ceil(workLength(work) / (kind === 'wall' ? WALL.rate : DITCH.rate));
   works.push(work);
   return { ...d, ...at, quarry: work.id, supply, ring, sector };
 }
 
 /**
- * One tick of every defender. A ditch digger digs (`stepDitcher`). An archer stands at his post and shoots; a net-thrower throws
+ * One tick of every defender. A ditch digger digs and a wall builder builds (`stepBuilder`). An archer stands at his post and shoots; a net-thrower throws
  * nets from his; a flamethrower burns every zombie in his cone. A trooper marches on the nearest
  * zombie on the field and strikes it when in reach; with none he stands where he is. A sentry runs at the nearest zombie in his circle, follows it
  * to the end of his leash, and strikes it when in reach; with nothing to chase he walks back to
@@ -155,15 +158,15 @@ export function stepDefenders(state: GameState): GameState {
   const wounds = new Map<string, number>();
   /** Zombies netted this tick, and the tick each net gives. */
   const nets = new Map<string, number>();
-  /** The works as the ditch diggers leave them, and the diggers who leave the field, this tick. */
+  /** The works as the builders leave them, and the builders who leave the field, this tick. */
   let works: WorkState[] | null = null;
   const started = { count: state.worksStarted };
   const left = new Set<string>();
 
   const defenders = state.defenders.map((d): DefenderState => {
-    if (d.kind === 'ditcher') {
+    if (isBuilder(d.kind)) {
       works ??= [...state.works];
-      const next = stepDitcher(d, state, works, started);
+      const next = stepBuilder(d, state, works, started);
       if (!next) left.add(d.id);
       return next ?? d;
     }

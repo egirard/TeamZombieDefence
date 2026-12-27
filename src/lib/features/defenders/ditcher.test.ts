@@ -23,11 +23,11 @@ const dug = (ring: number, sector: number, extra: Partial<WorkState> = {}): Work
 const field = (defenders: DefenderState[], works: WorkState[] = [], extra: Partial<GameState> = {}): GameState => ({ ...battle(), nextEmergence: Infinity, defenders, works, ...extra });
 
 describe('a ditch digger', () => {
-  it('costs 5 coins, has health 2 and digs 12 stretches: he is a builder, the last of the kinds on the rail', () => {
+  it('costs 5 coins, has health 2 and digs 12 stretches: he is a builder, and the builders are the last of the kinds on the rail', () => {
     expect(DITCHER).toMatchObject({ cost: 5, health: 2, supply: 12, speed: 2.5 });
     expect(COST.ditcher).toBe(5);
-    expect(DEFENDER_KINDS.at(-1)).toBe('ditcher');
-    expect(DEFENDER_KINDS.filter(isBuilder)).toEqual(['ditcher']);
+    expect(DEFENDER_KINDS.slice(-2)).toEqual(['ditcher', 'waller']);
+    expect(DEFENDER_KINDS.filter(isBuilder)).toEqual(['ditcher', 'waller']);
   });
 
   it('is recruited where the general stands, bound for the nearest corner of the rings, and the next costs a coin more', () => {

@@ -28,12 +28,12 @@ describe('game/paused', () => {
     expect(reduce([...started(), event('game/paused', { seat: 'top-1', tick: 5 })]).diagnostics[0].reason).toBe('only a seated player can stop, restart or abandon the battle');
     expect(reduce([...paused(), event('game/paused', { seat: 'bottom-1', tick: 60 })]).diagnostics[0].reason).toBe('the battle is already paused');
   });
-  it('refuses orders, recruits and works while it lasts', () => {
+  it('refuses orders, recruits and research while it lasts', () => {
     const s = reduce([
       ...paused(),
       event('general/ordered', { seat: 'bottom-1', x: 500, y: 500, tick: 60 }),
       event('defender/recruited', { seat: 'bottom-1', kind: 'sentry', tick: 60 }),
-      event('work/started', { seat: 'bottom-1', kind: 'ditch', x: 400, y: 600, tick: 60 })
+      event('kind/learned', { seat: 'bottom-1', kind: 'archer', tick: 60 })
     ]);
     expect(s.diagnostics.map((d) => d.reason)).toEqual(['the battle is paused', 'the battle is paused', 'the battle is paused']);
     expect(s).toMatchObject({ defenders: [], works: [], purses: { 'bottom-1': 10 } });

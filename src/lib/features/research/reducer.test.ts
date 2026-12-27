@@ -26,9 +26,9 @@ describe('what a seat knows', () => {
     expect(researchReady(s, 'bottom-1')).toBe(0);
   });
 
-  it('comes on offer one kind a wave after the trooper and the sentry, in the order archer, ditch digger, wall, net-thrower, flamethrower', () => {
+  it('comes on offer one kind a wave after the trooper and the sentry, in the order archer, ditch digger, wall builder, net-thrower, flamethrower', () => {
     expect(KINDS.map((kind) => LEARN[kind].wave)).toEqual([1, 1, 2, 3, 4, 5, 6]);
-    expect(KINDS).toEqual(['trooper', 'sentry', 'archer', 'ditcher', 'wall', 'netter', 'flamer']);
+    expect(KINDS).toEqual(['trooper', 'sentry', 'archer', 'ditcher', 'waller', 'netter', 'flamer']);
   });
 
   it('is described for every kind', () => {
@@ -84,12 +84,14 @@ describe('kind/learned', () => {
     expect(posted.defenders.map((d) => [d.seat, d.kind])).toEqual([['top-1', 'archer']]);
   });
 
-  it('keeps a work from being started until it is learned', () => {
-    expect(reasons([...started(4), event('work/started', { seat: 'bottom-1', kind: 'wall', x: 223, y: 560, tick: 1 })])).toEqual(['the table has not learned the wall']);
-    const s = rich(4, 60, learn('wall', 1), event('work/started', { seat: 'bottom-1', kind: 'wall', x: 223, y: 560, tick: 2 }), event('time/advanced', { tick: 200 }));
+  it('keeps a wall builder from being recruited until he is learned: from wave 4, for 45 coins', () => {
+    expect(reasons([...started(4), event('defender/recruited', { seat: 'bottom-1', kind: 'waller', tick: 1 })])).toEqual(['the table has not learned the waller']);
+    expect(LEARN.waller).toEqual({ wave: 4, cost: 45 });
+    const s = rich(4, 60, learn('waller', 1), event('defender/recruited', { seat: 'bottom-1', kind: 'waller', tick: 2 }), event('time/advanced', { tick: 200 }));
     expect(s.diagnostics).toEqual([]);
-    expect(knows(s, 'bottom-1', 'wall')).toBe(true);
-    expect(s.works.map((w) => w.kind)).toEqual(['wall']);
+    expect(knows(s, 'bottom-1', 'waller')).toBe(true);
+    expect(s.purses['bottom-1']).toBe(60 - 45 - 8);
+    expect(s.works.map((w) => w.kind)).toEqual(['wall', 'wall']);
   });
 
   it('keeps a ditch digger from being recruited until he is learned: from wave 3, for 30 coins', () => {
@@ -207,13 +209,11 @@ describe('improvements', () => {
 
 describe('improvements to works', () => {
   const buy = (id: string, tick: number) => event('improvement/bought', { seat: 'bottom-1', improvement: id, tick });
-  const start = (kind: string, x: number, y: number, tick: number) => event('work/started', { seat: 'bottom-1', kind, x, y, tick });
   /** A battle begun at wave 4 in which bottom-1 knows both works and has coins to spare. */
-  const builder = (research: string[] = []) => ({ ...reduce(started(4)), purses: { 'bottom-1': 60 }, research: ['ditcher', 'wall', ...research] });
-  const recruit = (tick: number) => event('defender/recruited', { seat: 'bottom-1', kind: 'ditcher', tick });
+  const builder = (research: string[] = []) => ({ ...reduce(started(4)), purses: { 'bottom-1': 60 }, research: ['ditcher', 'waller', ...research] });
+  const recruit = (tick: number, kind = 'ditcher') => event('defender/recruited', { seat: 'bottom-1', kind, tick });
   /** A ditch laid on the field by hand. */
   const ditch = { id: 'w7', seat: 'top-1' as const, kind: 'ditch' as const, ax: 500, ay: 300, bx: 700, by: 300, startedAt: 0, doneAt: 1, health: 3 };
-  const length = (w: { ax: number; ay: number; bx: number; by: number }) => Math.hypot(w.bx - w.ax, w.by - w.ay);
 
   it('are two to each work, the ditch\'s told of its digger: what it slows to, and the spadefuls that fill a stretch', () => {
     expect(IMPROVEMENTS.filter((i) => i.kind === 'ditcher').map((i) => [i.id, i.stat, i.to, i.cost])).toEqual([['ditch-deep', 'slow', 0.25, 25], ['ditch-lined', 'fill', 6, 25]]);
@@ -223,32 +223,42 @@ describe('improvements to works', () => {
     expect(effect(IMPROVEMENTS.find((i) => i.id === 'ditch-lined')!)).toEqual({ label: 'Spadefuls to fill', from: '3', to: '6' });
     expect(tell('ditcher')).toEqual({ name: 'Ditch digger', price: 5, properties: [['Health', '2'], ['Stretches', '12'], ['Ditch slows to', '40%'], ['Spadefuls to fill', '3']] });
     expect(tell('ditcher', ['ditch-deep', 'ditch-lined']).properties.slice(2)).toEqual([['Ditch slows to', '25%'], ['Spadefuls to fill', '6']]);
-    expect(IMPROVEMENTS.filter((i) => i.kind === 'wall').map((i) => i.stat)).toEqual(['health', 'maxLength']);
+    expect(IMPROVEMENTS.filter((i) => i.kind === 'waller').map((i) => [i.id, i.stat, i.to, i.cost])).toEqual([['wall-thick', 'blows', 10, 30], ['wall-long', 'supply', 18, 30]]);
+    expect(effect(IMPROVEMENTS.find((i) => i.id === 'wall-thick')!)).toEqual({ label: 'Blows to break', from: '5', to: '10' });
+    expect(effect(IMPROVEMENTS.find((i) => i.id === 'wall-long')!)).toEqual({ label: 'Stretches', from: '12', to: '18' });
+    expect(tell('waller')).toEqual({ name: 'Wall builder', price: 8, properties: [['Health', '2'], ['Stretches', '12'], ['Blows to break', '5']] });
+    expect(tell('waller', ['wall-thick', 'wall-long']).properties.slice(1)).toEqual([['Stretches', '18'], ['Blows to break', '10']]);
   });
 
-  it('long walls: a wall runs up to 300 units where it stopped at 200', () => {
-    // The general stands at (223, 660); the tap is 500 units to his right.
-    expect(length(reduceOne(builder(), start('wall', 723, 660, 1)).works[0])).toBeCloseTo(200, 6);
-    const long = reduceOne(builder(['wall-long']), start('wall', 723, 660, 1));
-    expect(length(long.works[0])).toBeCloseTo(300, 6);
-    expect(long.works[0].doneAt).toBe(301);
+  it('long walls: a wall builder raises 18 stretches where he raised 12, and one on the field has six more in him', () => {
+    expect(reduceOne(builder(), recruit(1, 'waller')).defenders[0].supply).toBe(12);
+    expect(reduceOne(builder(['wall-long']), recruit(1, 'waller')).defenders[0].supply).toBe(18);
+    let s = reduceOne(builder(), recruit(1, 'waller'));
+    s = { ...s, defenders: [{ ...s.defenders[0], supply: 4 }], works: [ditch] };
+    s = reduceOne(s, buy('wall-long', 2));
+    expect(s.diagnostics).toEqual([]);
+    expect(s.defenders[0].supply).toBe(10);
+    expect(s.works[0].health).toBe(3);
   });
 
   it('thick walls and lined banks: a new work takes twice the blows or spadefuls', () => {
-    expect(reduceOne(builder(), start('wall', 423, 660, 1)).works[0].health).toBe(5);
-    expect(reduceOne(builder(['wall-thick']), start('wall', 423, 660, 1)).works[0].health).toBe(10);
+    // A wall builder recruited at tick 1 is at his corner and building well before tick 40.
+    expect(advanceTo(reduceOne(builder(), recruit(1, 'waller')), 40).works[0]).toMatchObject({ kind: 'wall', health: 5 });
+    expect(advanceTo(reduceOne(builder(['wall-thick']), recruit(1, 'waller')), 40).works[0]).toMatchObject({ kind: 'wall', health: 10 });
     // A ditch digger recruited at tick 1 is at his corner and digging well before tick 40.
     expect(advanceTo(reduceOne(builder(), recruit(1)), 40).works[0]).toMatchObject({ kind: 'ditch', health: 3 });
     expect(advanceTo(reduceOne(builder(['ditch-lined']), recruit(1)), 40).works[0]).toMatchObject({ kind: 'ditch', health: 6 });
   });
 
   it('are added to every seat\'s works already standing, and to no other kind', () => {
-    let s = reduceOne(builder(), start('wall', 423, 660, 1));
+    let s = advanceTo(reduceOne(builder(), recruit(1, 'waller')), 40);
+    const mason = s.defenders[0];
     s = { ...s, works: [{ ...s.works[0], health: 2 }, ditch, { ...s.works[0], id: 'w9', seat: 'top-1' }] };
-    s = reduceOne(s, buy('wall-thick', 3));
+    s = reduceOne(s, buy('wall-thick', 40));
     expect(s.diagnostics).toEqual([]);
     expect(s.works.map((w) => w.health)).toEqual([7, 3, 10]);
-    expect(s.defenders).toEqual([]);
+    // The builder himself is as he was: the blows are his walls'.
+    expect(s.defenders[0]).toEqual(mason);
   });
 
   it('lined banks: three more spadefuls for every ditch already dug or being dug, and nothing for the diggers themselves', () => {
@@ -263,7 +273,7 @@ describe('improvements to works', () => {
   });
 
   it('are refused until the ditch digger is learned', () => {
-    expect(said(reduceOne({ ...builder(), research: ['wall'] }, buy('ditch-lined', 1)))).toEqual(['the table has not learned the ditcher']);
+    expect(said(reduceOne({ ...builder(), research: ['waller'] }, buy('ditch-lined', 1)))).toEqual(['the table has not learned the ditcher']);
   });
 
   it('deep ditches: a zombie in any seat\'s ditch moves at a quarter of its speed where it moved at 0.4', () => {

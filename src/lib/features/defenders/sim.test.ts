@@ -311,7 +311,7 @@ describe('supply', () => {
   const still = (id: string, x: number, y: number, extra: Partial<ZombieState> = {}) => zombie(id, x, y, { dx: 0, dy: 0, ...extra });
 
   it('is 8 blows for a trooper, 24 for a sentry, 20 arrows for an archer, 8 nets for a net-thrower, 30 bursts for a flamethrower and 12 stretches for a ditch digger', () => {
-    expect(SUPPLY).toEqual({ trooper: 8, sentry: 24, archer: 20, netter: 8, flamer: 30, ditcher: 12 });
+    expect(SUPPLY).toEqual({ trooper: 8, sentry: 24, archer: 20, netter: 8, flamer: 30, ditcher: 12, waller: 12 });
   });
   it('goes down by one with every blow of a sentry, and not while he only runs', () => {
     // The zombie is pinned against the top edge so it cannot run: the blows land at ticks 15 and 20.
