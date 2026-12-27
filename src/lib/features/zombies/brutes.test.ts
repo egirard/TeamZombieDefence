@@ -97,7 +97,7 @@ describe('defenders', () => {
     const first = reduce([created(), event('seat/taken', { seat: 'bottom-1', uid: 'a' }), event('game/started', { seat: 'bottom-1', tick: 0 }), recruit(0)]);
     expect(first).toMatchObject({ recruited: 1, defenders: [{ id: 'd1', health: 4 }] });
     // He falls; the next recruit is d2, not d1 again.
-    const next = reduceDefenders({ ...first, defenders: [] }, recruit(0)) as GameState;
+    const next = reduceDefenders({ ...first, defenders: [], purses: { 'bottom-1': 10 } }, recruit(0)) as GameState;
     expect(next.defenders.map((d) => d.id)).toEqual(['d2']);
     expect(next.recruited).toBe(2);
   });

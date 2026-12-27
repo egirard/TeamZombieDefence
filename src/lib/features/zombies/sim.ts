@@ -403,5 +403,5 @@ export function stepZombies(state: GameState): GameState {
   const broken = struck.filter((w) => w.health <= 0 && w.kind === 'wall');
   const rubble = broken.length ? [...state.rubble, ...broken.map((w) => ({ id: w.id, seat: w.seat, ax: w.ax, ay: w.ay, bx: w.bx, by: w.by, at: state.tick }))] : state.rubble;
 
-  return { ...state, phase, hqs, generals, defenders, works, rubble, zombies, graves, emerged, nextEmergence, wave, waveLeft, waveSize: size, rng: { ...state.rng, wander } };
+  return { ...state, phase, hqs, generals, defenders, works, rubble, zombies, graves, emerged, nextEmergence, wave, waveLeft, waveSize: size, bought: wave === state.wave ? state.bought : {}, rng: { ...state.rng, wander } };
 }

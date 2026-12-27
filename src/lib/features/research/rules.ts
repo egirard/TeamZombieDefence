@@ -112,6 +112,8 @@ const tell = (value: number, as: 'n' | 's' | '%') => (as === 's' ? seconds(value
 export interface KindInfo {
   name: string;
   price: number;
+  /** Set when the price is what this seat's next one costs, and the one after will cost more. */
+  rising?: boolean;
   properties: [label: string, value: string][];
 }
 

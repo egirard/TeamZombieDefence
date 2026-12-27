@@ -71,7 +71,8 @@
     </div>
     <div class="body">
       <dl>
-        {#each [['Each costs', `${info.price} coins`], ...info.properties] as [label, value] (label)}
+        <!-- A defender's price rises with each one recruited (unless prices are flat): the panel gives what the next will cost. -->
+        {#each [[info.rising ? 'Next costs' : 'Each costs', `${info.price} coins`], ...info.properties] as [label, value] (label)}
           <dt>{label}</dt>
           <dd>{value}</dd>
         {/each}

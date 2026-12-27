@@ -58,6 +58,9 @@ function readPurse(search: string): number | null {
   return raw !== null && raw !== '' && Number.isInteger(n) && n >= 0 && n <= 999 ? n : null;
 }
 
+/** `?prices=flat` asks for a battle in which a defender costs the same however many of its kind a seat has recruited. */
+const readFlatPrices = (search: string) => new URLSearchParams(search).get('prices') === 'flat';
+
 /** `?hunger=off` asks for a battle without hunger: zombies only wander until something takes their attention. */
 const readHungerOff = (search: string) => new URLSearchParams(search).get('hunger') === 'off';
 
@@ -81,8 +84,8 @@ export async function openGame(options: OpenGameOptions): Promise<Game> {
   }
   setCurrentLocalGame(gameId);
   // Drop one-shot parameters so a reload resumes this game instead of creating another.
-  if (query.has('new') || query.has('seed') || query.has('gameId') || query.has('waves') || query.has('from') || query.has('research') || query.has('hunger') || query.has('purse')) {
-    for (const k of ['new', 'seed', 'gameId', 'waves', 'from', 'research', 'hunger', 'purse', 'seats', 'diag']) query.delete(k);
+  if (query.has('new') || query.has('seed') || query.has('gameId') || query.has('waves') || query.has('from') || query.has('research') || query.has('hunger') || query.has('purse') || query.has('prices')) {
+    for (const k of ['new', 'seed', 'gameId', 'waves', 'from', 'research', 'hunger', 'purse', 'prices', 'seats', 'diag']) query.delete(k);
     const rest = query.toString();
     history.replaceState(history.state, '', `${location.pathname}${rest ? `?${rest}` : ''}`);
   }
@@ -131,7 +134,7 @@ export async function openGame(options: OpenGameOptions): Promise<Game> {
     const waves = readWaves(search);
     const firstWave = readFirstWave(search);
     const purse = readPurse(search);
-    await game.append('game/created', { gameId, seats: options.layout ?? readLayout(search), seed: seedForNewGame, ...(waves ? { waves } : {}), ...(firstWave ? { firstWave } : {}), ...(readResearchOff(search) ? { research: 'off' } : {}), ...(readHungerOff(search) ? { hunger: 'off' } : {}), ...(purse !== null ? { purse } : {}) });
+    await game.append('game/created', { gameId, seats: options.layout ?? readLayout(search), seed: seedForNewGame, ...(waves ? { waves } : {}), ...(firstWave ? { firstWave } : {}), ...(readResearchOff(search) ? { research: 'off' } : {}), ...(readHungerOff(search) ? { hunger: 'off' } : {}), ...(purse !== null ? { purse } : {}), ...(readFlatPrices(search) ? { prices: 'flat' } : {}) });
   }
 
   exposeDebug({

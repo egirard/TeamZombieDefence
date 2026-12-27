@@ -64,6 +64,18 @@ export const FLAMER = {
 
 export const DEFENDER_KINDS: readonly DefenderKind[] = ['swordsman', 'archer', 'netter', 'flamer'];
 export const COST: Record<DefenderKind, number> = { swordsman: SWORDSMAN.cost, archer: ARCHER.cost, netter: NETTER.cost, flamer: FLAMER.cost };
+/** What each recruit of a kind adds to the price of the seat's next one of that kind: a fifth of what the first costs, to the nearest coin. */
+export const DEARER: Record<DefenderKind, number> = { swordsman: 1, archer: 2, netter: 1, flamer: 2 };
+
+/**
+ * What a seat pays for its next defender of a kind: the kind's cost, and more for every one of
+ * that kind the seat has recruited before, so that a line of one kind costs more than a mixed one.
+ * In a battle with flat prices it is the kind's cost every time.
+ */
+export function price(state: GameState, seat: string, kind: DefenderKind): number {
+  return COST[kind] + (state.flatPrices ? 0 : DEARER[kind] * (state.bought[seat]?.[kind] ?? 0));
+}
+
 /** How many of a brute's blows each kind can take. */
 export const HEALTH: Record<DefenderKind, number> = { swordsman: SWORDSMAN.health, archer: ARCHER.health, netter: NETTER.health, flamer: FLAMER.health };
 /** What each kind can do before it is spent: a swordsman's blows, an archer's arrows, a net-thrower's nets, a flamethrower's bursts. */
@@ -81,7 +93,7 @@ export const tooNearHole = (p: Point) => Math.hypot(p.x - HOLE.x, p.y - HOLE.y) 
 export type Blocked = 'coins' | 'out' | 'hole' | null;
 
 export function recruitBlocked(state: GameState, seat: string, kind: DefenderKind = 'swordsman'): Blocked {
-  if ((state.purses[seat] ?? 0) < COST[kind]) return 'coins';
+  if ((state.purses[seat] ?? 0) < price(state, seat, kind)) return 'coins';
   const general = state.generals.find((g) => g.seat === seat);
   if (general && general.outUntil > 0) return 'out';
   if (general && tooNearHole(general)) return 'hole';

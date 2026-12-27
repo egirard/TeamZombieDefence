@@ -23,7 +23,7 @@
   import Flamer from '$features/defenders/Flamer.svelte';
   import Wounds from '$features/defenders/Wounds.svelte';
   import Supply from '$features/defenders/Supply.svelte';
-  import { COST, DEFENDER_KINDS, NO_POST_RADIUS, recruitBlocked, STARTING_PURSE } from '$features/defenders/rules';
+  import { DEFENDER_KINDS, isDefenderKind, NO_POST_RADIUS, price, recruitBlocked, STARTING_PURSE } from '$features/defenders/rules';
   import { HOLE } from '$features/map/world';
   import Ditch from '$features/works/Ditch.svelte';
   import Wall from '$features/works/Wall.svelte';
@@ -63,6 +63,7 @@
     else query.set('seats', '6');
     if (gameState.researchOff) query.set('research', 'off');
     if (gameState.hungerOff) query.set('hunger', 'off');
+    if (gameState.flatPrices) query.set('prices', 'flat');
     if (gameState.startingPurse !== STARTING_PURSE) query.set('purse', String(gameState.startingPurse));
     query.set('new', '1');
     location.assign(`${base}/table/?${query}`);
@@ -193,7 +194,7 @@
       blocked: researchBlocked(view, seat.id, kind),
       cost: LEARN[kind].cost,
       wave: LEARN[kind].wave,
-      info: describe(kind, view.research),
+      info: { ...describe(kind, view.research), ...(isDefenderKind(kind) && !view.flatPrices ? { price: price(view, seat.id, kind), rising: true } : {}) },
       improvements: IMPROVEMENTS.filter((i) => i.kind === kind).map((i) => ({ id: i.id, name: i.name, cost: i.cost, effect: effectOf(i), blocked: improvementBlocked(view, seat.id, i) }))
     })),
     ready: researchReady(view, seat.id),
@@ -218,6 +219,7 @@
     if (six) query.set('seats', '6');
     if (gameState.researchOff) query.set('research', 'off');
     if (gameState.hungerOff) query.set('hunger', 'off');
+    if (gameState.flatPrices) query.set('prices', 'flat');
     if (gameState.startingPurse !== STARTING_PURSE) query.set('purse', String(gameState.startingPurse));
     location.assign(`${base}/table/?${query}`);
   }
@@ -383,7 +385,7 @@
       purse={view.purses[seat.id] ?? null}
       tally={view.phase !== 'lobby' && seat.id in view.purses ? view.defeated : null}
       wave={view.phase !== 'lobby' && seat.id in view.purses ? { now: view.wave, of: view.waves } : null}
-      recruits={live && seat.id in view.purses ? DEFENDER_KINDS.filter((kind) => knows(view, seat.id, kind)).map((kind) => ({ kind, cost: COST[kind], blocked: recruitBlocked(view, seat.id, kind) })) : null}
+      recruits={live && seat.id in view.purses ? DEFENDER_KINDS.filter((kind) => knows(view, seat.id, kind)).map((kind) => ({ kind, cost: price(view, seat.id, kind), blocked: recruitBlocked(view, seat.id, kind) })) : null}
       onrecruit={recruit}
       works={live && seat.id in view.purses ? WORK_KINDS.filter((kind) => knows(view, seat.id, kind)).map((kind) => ({ kind, cost: WORK[kind].cost, blocked: workBlocked(view, seat.id, kind), armed: isStaged(seat.id, kind) })) : null}
       onwork={(s, kind) => stage(s.id, kind)}

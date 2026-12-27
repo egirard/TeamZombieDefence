@@ -344,6 +344,13 @@ Slices 34 and 35 are the balance prompt 10 asked for. They were set from battles
 - Scenario 036: two seats, one pays for the archer and the other for longbows, and both have both. Scenarios 030, 032 and 033 start with larger purses at the new prices.
 - Unit tests: a kind learned by one seat is known and can be posted by another; an improvement reaches every seat's defenders and works; every price; the starting purse; scripted battles.
 
+### Slice 37: Each recruit costs more
+
+- Player-visible: a seat's second swordsman costs 6 coins and its third 7, while its first archer still costs 8; the next wave brings the prices back.
+- Rules: RQ-29. The game state counts each seat's recruits of each kind in the current wave. A game can be created with flat prices (`?prices=flat`, G-22).
+- Scenario 037: two swordsmen and two archers at rising prices, the other seat's prices untouched, and the first prices again at wave 2.
+- Unit tests: the price of each kind as it rises, by kind and by seat; a mixed line cheaper than a line of one kind; the purse short at the risen price; the fall at the next wave; flat prices; scripted battles.
+
 ## Definition of complete
 
 Every slice above has landed with its scenario; four players can fight a full set of waves to a win or a loss on a 27" and a 55" table; every zombie tier, defender and work in [rules.md](rules.md) is implemented and none is marked planned; a reload at any moment restores the same battle.

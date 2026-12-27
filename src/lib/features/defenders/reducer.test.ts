@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { reduce } from '$lib/game/reduce';
+import { reduce, reduceOne } from '$lib/game/reduce';
 import { created, event, resetSequence } from '$lib/game/test-fixtures';
-import { tooNearHole } from './rules';
+import { advanceTo } from '$lib/game/sim';
+import type { GameState } from '$lib/game/state';
+import { DEARER, price, recruitBlocked, tooNearHole } from './rules';
 
 beforeEach(resetSequence);
 
@@ -35,9 +37,11 @@ describe('defender/recruited', () => {
     expect(s.defenders[0].py).toBeCloseTo(660, 9);
   });
   it('is refused without enough coins and takes nothing', () => {
-    const s = reduce([...started(), recruit(0), recruit(0), recruit(0)]);
-    expect(s.defenders).toHaveLength(2);
-    expect(s.purses['bottom-1']).toBe(0);
+    // The second swordsman costs 6, and 5 coins are left.
+    const s = reduce([...started(), recruit(0), recruit(0)]);
+    expect(s.defenders).toHaveLength(1);
+    expect(s.purses['bottom-1']).toBe(5);
+    expect(s.bought).toEqual({ 'bottom-1': { swordsman: 1 } });
     expect(s.diagnostics.map((d) => d.reason)).toEqual(['not enough coins']);
   });
   it('is refused while the general is within 200 units of the hole', () => {
@@ -66,7 +70,7 @@ describe('recruiting an archer', () => {
     expect(s.purses['bottom-1']).toBe(2);
   });
   it('is refused with fewer than 8 coins, though a swordsman can still be had', () => {
-    const s = reduce([...started(), recruit(0), recruit(0, 'bottom-1', 'archer'), recruit(0)]);
+    const s = reduce([created('ABCDE', undefined, { prices: 'flat' }), ...started().slice(1), recruit(0), recruit(0, 'bottom-1', 'archer'), recruit(0)]);
     expect(s.defenders.map((d) => d.kind)).toEqual(['swordsman', 'swordsman']);
     expect(s.diagnostics.map((d) => d.reason)).toEqual(['not enough coins']);
   });
@@ -85,5 +89,68 @@ describe('recruiting a flamethrower', () => {
     const s = reduce([...started(), recruit(0, 'bottom-1', 'flamer')]);
     expect(s.defenders).toEqual([]);
     expect(s.diagnostics.map((d) => d.reason)).toEqual(['not enough coins']);
+  });
+});
+
+describe('the price of a defender', () => {
+  const rich = (coins: number): GameState => ({ ...reduce(started()), purses: { 'bottom-1': coins } });
+  const buy = (s: GameState, ...kinds: string[]): GameState => kinds.reduce((at, kind) => reduceOne(at, recruit(1, 'bottom-1', kind)), s);
+
+  it('rises by a fifth of the first with every one of that kind the seat recruits: swordsmen 5, 6, 7, archers 8, 10, 12', () => {
+    expect(DEARER).toEqual({ swordsman: 1, archer: 2, netter: 1, flamer: 2 });
+    let s = rich(100);
+    const paid: number[] = [];
+    for (const kind of ['swordsman', 'swordsman', 'swordsman', 'archer', 'archer', 'archer', 'netter', 'netter', 'flamer', 'flamer']) {
+      const before = s.purses['bottom-1'];
+      s = buy(s, kind);
+      paid.push(before - s.purses['bottom-1']);
+    }
+    expect(paid).toEqual([5, 6, 7, 8, 10, 12, 6, 7, 12, 14]);
+    expect(s.diagnostics).toEqual([]);
+    expect(s.bought['bottom-1']).toEqual({ swordsman: 3, archer: 3, netter: 2, flamer: 2 });
+  });
+
+  it('is each kind\'s own: three swordsmen leave the first archer at 8, so a mixed line is the cheaper one', () => {
+    const s = buy(rich(100), 'swordsman', 'swordsman', 'swordsman');
+    expect(price(s, 'bottom-1', 'swordsman')).toBe(8);
+    expect(price(s, 'bottom-1', 'archer')).toBe(8);
+    // Six swordsmen cost 45 and eight 68; four swordsmen and four net-throwers, the same eight posts, cost 56.
+    expect(100 - buy(rich(100), ...Array(6).fill('swordsman')).purses['bottom-1']).toBe(45);
+    expect(100 - buy(rich(100), ...Array(8).fill('swordsman')).purses['bottom-1']).toBe(68);
+    expect(100 - buy(rich(100), 'swordsman', 'swordsman', 'swordsman', 'swordsman', 'netter', 'netter', 'netter', 'netter').purses['bottom-1']).toBe(56);
+  });
+
+  it('is each seat\'s own: one seat\'s recruits leave another\'s prices where they were', () => {
+    const s = buy({ ...reduce([created(), event('seat/taken', { seat: 'bottom-1', uid: 'a' }), event('seat/taken', { seat: 'top-1', uid: 'b' }), event('game/started', { seat: 'bottom-1', tick: 0 })]), purses: { 'bottom-1': 50, 'top-1': 50 } }, 'swordsman', 'swordsman');
+    expect(price(s, 'bottom-1', 'swordsman')).toBe(7);
+    expect(price(s, 'top-1', 'swordsman')).toBe(5);
+  });
+
+  it('decides whether the purse is short', () => {
+    const s = buy(rich(11), 'swordsman');
+    expect(s.purses['bottom-1']).toBe(6);
+    expect(recruitBlocked(s, 'bottom-1', 'swordsman')).toBe(null);
+    expect(recruitBlocked(buy(s, 'swordsman'), 'bottom-1', 'swordsman')).toBe('coins');
+  });
+
+  it('falls back to the first price when the next wave begins', () => {
+    const s = buy(rich(100), 'swordsman', 'swordsman', 'archer');
+    expect(s.wave).toBe(1);
+    // Wave 2 begins at tick 570: one tick before it the prices still stand.
+    const before = advanceTo(s, 569);
+    expect([before.wave, price(before, 'bottom-1', 'swordsman'), price(before, 'bottom-1', 'archer')]).toEqual([1, 7, 10]);
+    const after = advanceTo(s, 570);
+    expect([after.wave, price(after, 'bottom-1', 'swordsman'), price(after, 'bottom-1', 'archer')]).toEqual([2, 5, 8]);
+    expect(after.bought).toEqual({});
+  });
+
+  it('stays the same in a battle created with flat prices, and nothing else is taken for prices', () => {
+    const flat = reduce([created('ABCDE', undefined, { prices: 'flat' }), ...started().slice(1)]);
+    expect(flat.flatPrices).toBe(true);
+    const s = buy({ ...flat, purses: { 'bottom-1': 100 } }, 'swordsman', 'swordsman', 'swordsman');
+    expect(s.purses['bottom-1']).toBe(85);
+    expect(price(s, 'bottom-1', 'swordsman')).toBe(5);
+    expect(reduce([created()]).flatPrices).toBe(false);
+    expect(reduce([created('ABCDE', undefined, { prices: 'cheap' })]).diagnostics.map((d) => d.reason)).toEqual(['prices rise with each recruit unless they are flat']);
   });
 });
