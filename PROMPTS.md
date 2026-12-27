@@ -105,3 +105,9 @@ upgrades can be bought by any player, but are applied to all of them.  upgrades 
 also, let's make the waves distinct, and when a new wave starts show "wave 3: Introducing the axe zombie <icon>", so that players know what the zombies are called.
 
 `OUTCOME: Slice 039 committed locally: for the first six seconds of every wave a banner beside the hole, one facing each seated side, names the wave and the zombie it introduces with its picture (shambler, runner, stalker, brute, digger, breaker, ladder zombie). 35 earlier baselines now show it. The order of kinds within a wave was left as it was.`
+
+## 18
+
+push and commit
+
+`OUTCOME: Nothing was uncommitted but this entry; committed it and pushed main (slices 036-039) to origin.`
