@@ -127,10 +127,12 @@ export interface GameState {
   seats: SeatState[];
   hqs: HqState[];
   generals: GeneralState[];
-  /** What each seat has learned to post or build, beyond what every seat knows from the start. */
-  research: Record<string, string[]>;
+  /** What the table has learned to post or build, beyond what is known from the start, and the improvements it has bought: whichever seat paid, every seat has them. */
+  research: string[];
   /** A battle without research: every seat knows every kind from the start. */
   researchOff: boolean;
+  /** The coins every seat starts with. */
+  startingPurse: number;
   /** A battle without hunger: zombies wander for as long as nothing takes their attention, and never march. */
   hungerOff: boolean;
   /** Coins per seat. */
@@ -178,8 +180,9 @@ export function initialState(): GameState {
     seats: [],
     hqs: [],
     generals: [],
-    research: {},
+    research: [],
     researchOff: false,
+    startingPurse: 10,
     hungerOff: false,
     purses: {},
     spoils: 0,

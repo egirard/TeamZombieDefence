@@ -15,22 +15,22 @@ export const isKind = (kind: unknown): kind is Kind => KINDS.includes(kind as Ki
  */
 export const LEARN: Record<Kind, { wave: number; cost: number }> = {
   swordsman: { wave: 1, cost: 0 },
-  archer: { wave: 2, cost: 10 },
-  ditch: { wave: 3, cost: 10 },
-  wall: { wave: 4, cost: 15 },
-  netter: { wave: 5, cost: 15 },
-  flamer: { wave: 6, cost: 25 }
+  archer: { wave: 2, cost: 30 },
+  ditch: { wave: 3, cost: 30 },
+  wall: { wave: 4, cost: 45 },
+  netter: { wave: 5, cost: 45 },
+  flamer: { wave: 6, cost: 75 }
 };
 
-/** Whether a seat can post or build this kind. In a battle without research every seat knows them all. */
+/** Whether a seat can post or build this kind: what one seat has learned every seat knows. In a battle without research they all know every kind. */
 export function knows(state: GameState, seat: string, kind: Kind): boolean {
-  return state.researchOff || LEARN[kind].cost === 0 || (state.research[seat] ?? []).includes(kind);
+  return state.researchOff || LEARN[kind].cost === 0 || state.research.includes(kind);
 }
 
 /** The numbers each kind starts with. */
 const BASE: Record<Kind, Record<string, number>> = { swordsman: SWORDSMAN, archer: ARCHER, netter: NETTER, flamer: FLAMER, ditch: DITCH, wall: WALL };
 
-/** Something a seat can buy to make a kind it knows better: one of the kind's numbers, raised (or an interval shortened) to `to`. */
+/** Something a seat can buy to make a kind better for the whole table: one of the kind's numbers, raised (or an interval shortened) to `to`. */
 export interface Improvement {
   id: string;
   kind: Kind;
@@ -41,26 +41,26 @@ export interface Improvement {
 }
 
 export const IMPROVEMENTS: readonly Improvement[] = [
-  { id: 'swordsman-armour', kind: 'swordsman', name: 'Armour', stat: 'health', to: 7, cost: 8 },
-  { id: 'swordsman-stamina', kind: 'swordsman', name: 'Stamina', stat: 'supply', to: 40, cost: 8 },
-  { id: 'swordsman-blades', kind: 'swordsman', name: 'Sharp blades', stat: 'damage', to: 2, cost: 12 },
-  { id: 'archer-quivers', kind: 'archer', name: 'Full quivers', stat: 'supply', to: 35, cost: 8 },
-  { id: 'archer-longbows', kind: 'archer', name: 'Longbows', stat: 'range', to: 240, cost: 10 },
-  { id: 'archer-quickdraw', kind: 'archer', name: 'Quick draw', stat: 'shootEvery', to: 10, cost: 12 },
-  { id: 'netter-bundles', kind: 'netter', name: 'More nets', stat: 'supply', to: 14, cost: 8 },
-  { id: 'netter-heavy', kind: 'netter', name: 'Heavy nets', stat: 'holdFor', to: 100, cost: 10 },
-  { id: 'flamer-tank', kind: 'flamer', name: 'Bigger tank', stat: 'supply', to: 50, cost: 12 },
-  { id: 'flamer-reach', kind: 'flamer', name: 'Longer flame', stat: 'range', to: 150, cost: 12 },
-  { id: 'ditch-deep', kind: 'ditch', name: 'Deep ditches', stat: 'slow', to: 0.25, cost: 8 },
-  { id: 'ditch-lined', kind: 'ditch', name: 'Lined banks', stat: 'health', to: 6, cost: 8 },
-  { id: 'wall-thick', kind: 'wall', name: 'Thick walls', stat: 'health', to: 10, cost: 10 },
-  { id: 'wall-long', kind: 'wall', name: 'Long walls', stat: 'maxLength', to: 300, cost: 10 }
+  { id: 'swordsman-armour', kind: 'swordsman', name: 'Armour', stat: 'health', to: 7, cost: 25 },
+  { id: 'swordsman-stamina', kind: 'swordsman', name: 'Stamina', stat: 'supply', to: 40, cost: 25 },
+  { id: 'swordsman-blades', kind: 'swordsman', name: 'Sharp blades', stat: 'damage', to: 2, cost: 35 },
+  { id: 'archer-quivers', kind: 'archer', name: 'Full quivers', stat: 'supply', to: 35, cost: 25 },
+  { id: 'archer-longbows', kind: 'archer', name: 'Longbows', stat: 'range', to: 240, cost: 30 },
+  { id: 'archer-quickdraw', kind: 'archer', name: 'Quick draw', stat: 'shootEvery', to: 10, cost: 35 },
+  { id: 'netter-bundles', kind: 'netter', name: 'More nets', stat: 'supply', to: 14, cost: 25 },
+  { id: 'netter-heavy', kind: 'netter', name: 'Heavy nets', stat: 'holdFor', to: 100, cost: 30 },
+  { id: 'flamer-tank', kind: 'flamer', name: 'Bigger tank', stat: 'supply', to: 50, cost: 35 },
+  { id: 'flamer-reach', kind: 'flamer', name: 'Longer flame', stat: 'range', to: 150, cost: 35 },
+  { id: 'ditch-deep', kind: 'ditch', name: 'Deep ditches', stat: 'slow', to: 0.25, cost: 25 },
+  { id: 'ditch-lined', kind: 'ditch', name: 'Lined banks', stat: 'health', to: 6, cost: 25 },
+  { id: 'wall-thick', kind: 'wall', name: 'Thick walls', stat: 'health', to: 10, cost: 30 },
+  { id: 'wall-long', kind: 'wall', name: 'Long walls', stat: 'maxLength', to: 300, cost: 30 }
 ];
 
 export const improvement = (id: unknown) => IMPROVEMENTS.find((i) => i.id === id) ?? null;
 export const improvementsOf = (kind: Kind) => IMPROVEMENTS.filter((i) => i.kind === kind);
 
-/** One of a kind's numbers as it stands for a seat that has researched `research`: the improved value if it has bought the improvement, otherwise the kind's own. */
+/** One of a kind's numbers as it stands for a table that has researched `research`: the improved value if the improvement has been bought, otherwise the kind's own. */
 export function stat(research: readonly string[] | undefined, kind: Kind, name: string): number {
   if (research && research.length) {
     for (const i of IMPROVEMENTS) if (i.kind === kind && i.stat === name && research.includes(i.id)) return i.to;
@@ -79,7 +79,7 @@ export function researchBlocked(state: GameState, seat: string, kind: Kind): Res
 }
 
 export function improvementBlocked(state: GameState, seat: string, i: Improvement): ResearchBlocked {
-  if ((state.research[seat] ?? []).includes(i.id)) return 'known';
+  if (state.research.includes(i.id)) return 'known';
   // A battle without research has no improvements either: every kind is as it was.
   if (state.researchOff || !knows(state, seat, i.kind)) return 'kind';
   if ((state.purses[seat] ?? 0) < i.cost) return 'coins';

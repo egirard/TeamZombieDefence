@@ -337,6 +337,13 @@ Slices 34 and 35 are the balance prompt 10 asked for. They were set from battles
 - Unit tests: the horde for one to six seats, a wave's size and pace, the seats counted when the battle starts and when a wave begins, the order of kinds in a larger wave; a bounty paid whole to a lone seat, shared in whole coins with the rest kept, and never lost; scripted battles lost by careless seats and won by careful ones.
 - The prices, supplies and bounties were tried against the scripted battles and left as they were (docs/rules.md, Balance).
 
+### Slice 36: Research is shared
+
+- Player-visible: what one seat learns or improves, every seat has; research costs about three times what it did.
+- Rules: RQ-28. `research` in the game state is one list for the table. A game can be created with a different starting purse (`?purse=n`, G-21).
+- Scenario 036: two seats, one pays for the archer and the other for longbows, and both have both. Scenarios 030, 032 and 033 start with larger purses at the new prices.
+- Unit tests: a kind learned by one seat is known and can be posted by another; an improvement reaches every seat's defenders and works; every price; the starting purse; scripted battles.
+
 ## Definition of complete
 
 Every slice above has landed with its scenario; four players can fight a full set of waves to a win or a loss on a 27" and a 55" table; every zombie tier, defender and work in [rules.md](rules.md) is implemented and none is marked planned; a reload at any moment restores the same battle.

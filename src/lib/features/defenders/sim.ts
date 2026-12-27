@@ -98,8 +98,8 @@ export function stepDefenders(state: GameState): GameState {
   const nets = new Map<string, number>();
 
   const defenders = state.defenders.map((d): DefenderState => {
-    // His numbers are his kind's, as improved by what his seat has researched.
-    const of = (name: string) => stat(state.research[d.seat], d.kind, name);
+    // His numbers are his kind's, as improved by what the table has researched.
+    const of = (name: string) => stat(state.research, d.kind, name);
     if (d.kind === 'netter') {
       // A net-thrower never leaves his post: he picks a zombie in range that is free and throws a net over it every interval.
       const mark = netTarget(d, state.zombies, state.tick, nets);

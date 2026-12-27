@@ -12,12 +12,12 @@ export function reduceWorks(state: GameState, event: GameEvent): GameState | str
       if (!general) return `no general for seat ${seat}`;
       if (!isWorkKind(kind)) return `no such work ${kind}`;
       if (typeof x !== 'number' || typeof y !== 'number' || !Number.isFinite(x) || !Number.isFinite(y) || !insideWorld({ x, y })) return 'work/started needs a point on the field';
-      if (!knows(state, general.seat, kind)) return `seat ${general.seat} has not learned the ${kind}`;
+      if (!knows(state, general.seat, kind)) return `the table has not learned the ${kind}`;
       const blocked = workBlocked(state, general.seat, kind);
       if (blocked === 'coins') return 'not enough coins';
       if (blocked === 'out') return 'the general is out of action';
       // The work runs from where the general stands at this tick towards the point given.
-      const mine = state.research[general.seat];
+      const mine = state.research;
       const end = workEnd(kind, general, { x, y }, stat(mine, kind, 'maxLength'));
       if (!end) return `a ${kind} is at least ${WORK[kind].minLength} units long`;
       const work = { id: `w${state.worksStarted + 1}`, seat: general.seat, kind, ax: general.x, ay: general.y, bx: end.x, by: end.y, startedAt: state.tick, doneAt: 0, health: stat(mine, kind, 'health') };

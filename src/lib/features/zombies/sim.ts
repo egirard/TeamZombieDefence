@@ -243,7 +243,7 @@ export function stepZombies(state: GameState): GameState {
     }
     const tier = TIERS[z.kind];
     // A zombie in a finished ditch is slowed, whatever it is doing.
-    const speed = tier.speed * paceAt(z, state.works, state.tick, (ditch) => stat(state.research[ditch.seat], 'ditch', 'slow'));
+    const speed = tier.speed * paceAt(z, state.works, state.tick, (ditch) => stat(state.research, 'ditch', 'slow'));
     const inField = (p: { x: number; y: number }) => ({ x: clamp(p.x, tier.radius, WORLD.width - tier.radius), y: clamp(p.y, tier.radius, WORLD.height - tier.radius) });
     /** The death sites this zombie will not go near: all of them for a stalker, none for the others. */
     const dread = tier.dreads ? graves : [];

@@ -7,7 +7,7 @@ test.describe('030 - Research', () => {
     const steps = new TestStepHelper(page, testInfo);
     steps.setMetadata(
       'Research',
-      'A seat knows only swordsmen when the battle starts. Each wave after the first brings one more kind on offer: archers with wave 2, then ditches, walls, net-throwers and flamethrowers. A seat learns a kind for coins from its research panel, which also says what each kind does; only then does its control appear at the seat. The battle goes on while the panel is open.'
+      'A seat knows only swordsmen when the battle starts. Each wave after the first brings one more kind on offer: archers with wave 2, then ditches, walls, net-throwers and flamethrowers. A seat learns a kind for coins (research is dear, so this seat starts with 30) from its research panel, which also says what each kind does; only then does its control appear at the seat. The battle goes on while the panel is open.'
     );
 
     const research = page.getByTestId('seat-research-bottom-1');
@@ -18,7 +18,8 @@ test.describe('030 - Research', () => {
     const archer = page.getByTestId('seat-recruit-archer-bottom-1');
     const tab = (kind: string) => page.getByTestId(`research-tab-${kind}-bottom-1`);
 
-    await openTable(page, 1234, undefined, undefined, true);
+    // Research is dear: the seat starts with 30 coins, not the usual 10.
+    await openTable(page, 1234, undefined, undefined, true, false, 30);
     await page.getByTestId('seat-join-bottom-1').click();
     await page.getByTestId('seat-start-bottom-1').click();
     await page.getByTestId('general-bottom-1').click();
@@ -33,10 +34,10 @@ test.describe('030 - Research', () => {
           for (const kind of ['archer', 'netter', 'flamer']) await expect(page.getByTestId(`seat-recruit-${kind}-bottom-1`)).toHaveCount(0);
           for (const kind of ['ditch', 'wall']) await expect(page.getByTestId(`seat-work-${kind}-bottom-1`)).toHaveCount(0);
         } },
-        { spec: 'The research control counts 2: the two improvements to the swordsman that 10 coins can buy (scenario 032). No kind can be learned yet', check: async () => {
+        { spec: 'The research control counts 2: the two improvements to the swordsman that 30 coins can buy (scenario 032). No kind can be learned yet', check: async () => {
           await expect(research).toHaveAttribute('data-ready', '2');
           await expect(research).toHaveAttribute('aria-pressed', 'false');
-          expect((await gameState(page)).research).toEqual({});
+          expect((await gameState(page)).research).toEqual([]);
         } }
       ]
     });
@@ -89,20 +90,20 @@ test.describe('030 - Research', () => {
     await advance(page, 550);
 
     await steps.step('archer-on-offer', {
-      description: 'Tick 570: the first zombie of wave 2 is out, and the general has cut one zombie down, so the purse holds 12. Where the wave stood on the archer tab there is now a control to learn him, for 10 coins',
+      description: 'Tick 570: the first zombie of wave 2 is out, and the general has cut one zombie down, so the purse holds 32. Where the wave stood on the archer tab there is now a control to learn him, for 30 coins',
       verifications: [
-        { spec: 'Wave 2 is out and the purse holds 12 coins', check: async () => {
+        { spec: 'Wave 2 is out and the purse holds 32 coins', check: async () => {
           await expect(page.getByTestId('seat-wave-bottom-1')).toHaveText('2/7');
-          await expect(purse).toHaveText('12');
+          await expect(purse).toHaveText('32');
         } },
-        { spec: 'The research control shows 4 (the archer and three improvements to the swordsman), and the archer tab is marked ready; the ditch still waits for wave 3', check: async () => {
-          await expect(research).toHaveAttribute('data-ready', '4');
-          await expect(research).toContainText('4');
+        { spec: 'The research control shows 3 (the archer and two improvements to the swordsman), and the archer tab is marked ready; the ditch still waits for wave 3', check: async () => {
+          await expect(research).toHaveAttribute('data-ready', '3');
+          await expect(research).toContainText('3');
           await expect(tab('archer')).toHaveAttribute('data-state', 'ready');
           await expect(tab('ditch')).toHaveAttribute('data-state', 'wave');
         } },
         { spec: 'The learn control shows its price and can be used', check: async () => {
-          await expect(learn).toContainText('10');
+          await expect(learn).toContainText('30');
           await expect(learn).toHaveAttribute('aria-disabled', 'false');
         } },
         { spec: 'The seat still has no archer control', check: async () => {
@@ -116,9 +117,9 @@ test.describe('030 - Research', () => {
     await steps.step('archer-learned', {
       description: 'The player learns the archer. The coins are spent and the archer control appears at the seat',
       verifications: [
-        { spec: 'The purse is down 10 coins, to 2, and the game records that this seat knows the archer', check: async () => {
+        { spec: 'The purse is down 30 coins, to 2, and the game records that the table knows the archer', check: async () => {
           await expect(purse).toHaveText('2');
-          expect((await gameState(page)).research).toEqual({ 'bottom-1': ['archer'] });
+          expect((await gameState(page)).research).toEqual(['archer']);
         } },
         { spec: 'The panel marks the archer known and now lists what would improve him; with 2 coins nothing can be had for now', check: async () => {
           await expect(tab('archer')).toHaveAttribute('data-state', 'known');

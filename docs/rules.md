@@ -143,40 +143,42 @@ An implementation-oriented summary of Team Zombie Defence. Sections marked **(pl
 
 ## Research
 
-- When the battle starts a seat knows how to post **swordsmen and nothing else**. Each wave after the first brings one more kind **on offer**, to every seat, from the moment its first zombie is due:
+- When the battle starts the table knows how to post **swordsmen and nothing else**. Each wave after the first brings one more kind **on offer**, from the moment its first zombie is due:
 
 | Kind | On offer from | Costs to learn |
 |---|---|---|
 | Swordsman | the start | nothing |
-| Archer | wave 2 | 10 coins |
-| Ditch | wave 3 | 10 coins |
-| Wall | wave 4 | 15 coins |
-| Net-thrower | wave 5 | 15 coins |
-| Flamethrower | wave 6 | 25 coins |
+| Archer | wave 2 | 30 coins |
+| Ditch | wave 3 | 30 coins |
+| Wall | wave 4 | 45 coins |
+| Net-thrower | wave 5 | 45 coins |
+| Flamethrower | wave 6 | 75 coins |
 
-- A seat **learns** a kind that is on offer by paying for it from its own purse, at any moment of the battle. What one seat has learned the others have not (RQ-23). Only then does that kind's control appear at the seat; the cost of each defender or work is still paid every time.
-- Each seat has a **research control**, which counts the kinds that seat could learn this moment. It opens a **panel** on the field in front of the seat, facing its player: a tab for every kind (known, ready to learn, or waiting for its wave), and for the tab chosen its name, what one costs, its properties, and either a tick, the control to learn it with its price, or the wave that will bring it. The battle does not stop while a panel is open. Pausing closes the panels, and nothing is learned while the battle is paused.
-- Once a seat knows a kind, the panel lists **improvements** to it, each bought once for coins:
+- Any seat **learns** a kind that is on offer by paying for it from its own purse, at any moment of the battle. Research is **shared**: what one seat has paid for, every seat knows (RQ-28). Only then does that kind's control appear, at every seat; the cost of each defender or work is still paid every time.
+- Research is **dear**: a kind costs three or more times the 10 coins a seat starts with, so a table chooses what to learn and who pays.
+- Each seat has a **research control**, which counts the kinds that seat could pay for this moment. It opens a **panel** on the field in front of the seat, facing its player: a tab for every kind (known, ready to learn, or waiting for its wave), and for the tab chosen its name, what one costs, its properties, and either a tick, the control to learn it with its price, or the wave that will bring it. The battle does not stop while a panel is open. Pausing closes the panels, and nothing is learned while the battle is paused.
+- Once the table knows a kind, the panel lists **improvements** to it, each bought once for coins, by any seat, for the whole table:
 
 | Kind | Improvement | Changes | Costs |
 |---|---|---|---|
-| Swordsman | Armour | health 4 to 7 | 8 |
-| Swordsman | Stamina | blows 24 to 40 | 8 |
-| Swordsman | Sharp blades | damage 1 to 2 a blow | 12 |
-| Archer | Full quivers | arrows 20 to 35 | 8 |
-| Archer | Longbows | range 180 to 240 | 10 |
-| Archer | Quick draw | an arrow every 15 ticks to every 10 | 12 |
-| Net-thrower | More nets | nets 8 to 14 | 8 |
-| Net-thrower | Heavy nets | a net holds 60 ticks to 100 | 10 |
-| Flamethrower | Bigger tank | bursts 30 to 50 | 12 |
-| Flamethrower | Longer flame | range 110 to 150 | 12 |
-| Ditch | Deep ditches | zombies in it move at 0.25 of their speed, not 0.4 | 8 |
-| Ditch | Lined banks | spadefuls to fill 3 to 6 | 8 |
-| Wall | Thick walls | blows to break 5 to 10 | 10 |
-| Wall | Long walls | greatest length 200 to 300 | 10 |
+| Swordsman | Armour | health 4 to 7 | 25 |
+| Swordsman | Stamina | blows 24 to 40 | 25 |
+| Swordsman | Sharp blades | damage 1 to 2 a blow | 35 |
+| Archer | Full quivers | arrows 20 to 35 | 25 |
+| Archer | Longbows | range 180 to 240 | 30 |
+| Archer | Quick draw | an arrow every 15 ticks to every 10 | 35 |
+| Net-thrower | More nets | nets 8 to 14 | 25 |
+| Net-thrower | Heavy nets | a net holds 60 ticks to 100 | 30 |
+| Flamethrower | Bigger tank | bursts 30 to 50 | 35 |
+| Flamethrower | Longer flame | range 110 to 150 | 35 |
+| Ditch | Deep ditches | zombies in it move at 0.25 of their speed, not 0.4 | 25 |
+| Ditch | Lined banks | spadefuls to fill 3 to 6 | 25 |
+| Wall | Thick walls | blows to break 5 to 10 | 30 |
+| Wall | Long walls | greatest length 200 to 300 | 30 |
 
-- An improvement is the seat's own, like the kinds it has learned, and **holds at once** for that seat's defenders already on the field as well as those posted later: a longer range is drawn and used from that tick, and more health or a larger supply is added to what each defender has left (RQ-25). It is the same for works: a deeper ditch slows more from that tick, lined banks and thick walls are added to what each of the seat's ditches and walls has left, and a longer wall is one started afterwards. The panel gives each kind's properties as they stand for that seat.
+- An improvement is the table's, like the kinds it has learned, and **holds at once** for every seat's defenders already on the field as well as those posted later: a longer range is drawn and used from that tick, and more health or a larger supply is added to what each defender has left (RQ-25). It is the same for works: a deeper ditch slows more from that tick, lined banks and thick walls are added to what every ditch and wall has left, and a longer wall is one started afterwards. The panel gives each kind's properties as they stand for the table.
 - The research control counts improvements the seat could buy this moment along with kinds it could learn.
+- A game can be created with **a different starting purse** (`?purse=60` on the table's address, 0 to 999): every seat starts with that many coins, and a new game after such a battle does too.
 - A game can be created **without research** (`?research=off` on the table's address): every seat knows every kind from the start, nothing can be improved, and there is no research control. A new game after such a battle is without research too.
 
 ## Defenders
@@ -245,11 +247,11 @@ An implementation-oriented summary of Team Zombie Defence. Sections marked **(pl
 
 - The numbers are checked by **scripted battles** (`src/lib/game/balance.ts`; run it with `nix develop --command bunx vite-node src/lib/game/balance.ts`): whole battles with research, played through the reducer by two kinds of seat over ten seeds, for one, two and four seats.
   - A **careless** seat leaves its general at home and keeps four swordsmen posted beside its headquarters.
-  - A **careful** seat stands its general 230 units out towards the hole, keeps two swordsmen there, learns each kind as it comes on offer, fills a line of eight defenders (swordsmen, archers, a net-thrower and a flamethrower), buys improvements with what is left over, and sends its general at any zombie that gets within 150 units of its headquarters.
-- What they are held to: **a careless team loses, and a careful one can win**, at every size of table. As the numbers stand the careless seats lose every battle during the fourth wave; the careful ones win 10 of 10 alone, 9 of 10 as a pair and 10 of 10 as four, the weakest headquarters ending with 16 to 19 of its 20 health.
+  - A **careful** seat stands its general 230 units out towards the hole, keeps two swordsmen there, learns each kind of defender as it comes on offer (it builds no works, so it pays for none), fills a line of eight defenders (swordsmen, archers, a net-thrower and a flamethrower), buys improvements with what is left over, and sends its general at any zombie that gets within 150 units of its headquarters.
+- What they are held to: **a careless team loses, and a careful one can win**, at every size of table. As the numbers stand the careless seats lose every battle during the fourth wave; the careful ones win 6 of 10 alone, 6 of 10 as a pair and 7 of 10 as four.
 - One battle on seed 1234 for each case is pinned by a unit test, so a change to a price, a supply or a wave that tips the balance fails there.
 - What made the difference, in order: hunger (before it no scripted battle ended), then the horde growing with the table and the bounty being shared (RQ-26, RQ-27). The prices of defenders, works, research and improvements, the supplies and the bounties were tried higher and lower and left as they were: with lower bounties a lone careful seat lost 8 battles in 10.
-- Known to be generous still: a lone careful seat ends a won battle with about 190 coins unspent, a seat at a table of four with about 30.
+- Research was then made the table's and about three times dearer (RQ-28). Before that a lone careful seat ended a won battle with about 190 coins unspent after buying everything; now it cannot buy everything, and the careful seats, which buy whatever they can afford in a fixed order, lose three or four battles in ten.
 
 ## Open decisions
 
@@ -283,4 +285,5 @@ Rules the original description left open. Each has the default this project took
 | RQ-25 | Does an improvement reach the defenders already posted? | Yes, at once. A player who buys longbows sees every range circle grow, which is the reward for buying; and since defenders are used up (RQ-24), holding an improvement back for the next recruit would mostly be a rule to explain. More health or supply is added to what a defender has left, not refilled to the new maximum, so buying it is not a way to heal. Accuracy is not improved because nobody misses: every arrow, net and burst hits what it is aimed at. |
 | RQ-26 | Played by scripted players, the battle put no pressure on anybody: zombies wandered at random, most never came near a headquarters, and no battle ended. What brings them on? | Hunger. A zombie wanders for 300 ticks and then marches on the nearest standing headquarters until something in its notice range takes its attention. The first half-minute still spreads each wave over the field, so they arrive from several sides and not in a file; after it every zombie is somebody's problem. Nearest, not weakest or richest, so a player can see whose it will be. An undefended headquarters now falls to the first wave (tick 961 on seed 1234, not 2239), and one swordsman holds it. A battle can still be created without hunger, as it can without research. |
 | RQ-27 | Should a full table face the horde a lone player faces? | No. Played by scripted players, a table of four with one seat's waves and a full bounty in every purse won without a headquarters being touched, each player meeting a quarter of 154 zombies with four times the coins for each. Paying full bounties for a horde four times the size left every purse overflowing; sharing the bounty over a horde four times the size was lost every time, since a headquarters that draws more than its share falls and takes the team with it. Half as large again for each seat after the first, with the bounty shared, is the middle that the scripted players can win and can lose at one, two and four seats. Each seat still pays for its own research (RQ-23), so at a larger table not everybody can learn everything: the players have to choose who learns what. |
+| RQ-28 | "Upgrades can be bought by any player, but are applied to all of them. Upgrades need to be quite expensive": what is shared, and how dear? | Everything in the research panel: the kinds a table learns and the improvements to them. Any seat pays from its own purse and every seat has it from that tick, on the defenders and works already out as well. This replaces each seat learning for itself (RQ-23, RQ-27). Prices are about three times what they were (a kind 30 to 75 coins, an improvement 25 to 35): the whole of research now costs 635 coins, more than the 585 or so a lone seat earns in a battle, so nobody buys everything. The price does not grow with the table: a larger table earns more between its purses and can afford more of it, which is what it gets for agreeing who pays. |
 | RQ-14 | How is a general caught, and for how long are they out? | A shambler that holds a general for 12 ticks carries them off; the general is out for 100 ticks (10 seconds) beside their HQ. While out they cannot be ordered and the seat cannot recruit. |

@@ -93,3 +93,11 @@ the last deploy seems to have failed.  see https://github.com/egirard/TeamZombie
 update the actions to node 24
 
 `OUTCOME: Workflows moved to actions that run on Node.js 24: checkout v7, upload-artifact v7, sticky-pull-request-comment v4; the other actions already did. Pushed; CI verify and deploy pass without the Node 20 warning.`
+
+## 16
+
+upgrades can be bought by any player, but are applied to all of them.  upgrades need to be quite expensive. purchasing units needs to scale up the cost for each purchase of the same type, to promote multiple types to be purchased.  The tech upgrade dialog shouldn't overlap other player's zones of play, but should overlap the player's own zone.
+
+## 17
+
+also, let's make the waves distinct, and when a new wave starts show "wave 3: Introducing the axe zombie <icon>", so that players know what the zombies are called.

@@ -10,13 +10,13 @@ export function reduceResearch(state: GameState, event: GameEvent): GameState | 
       if (!seat || !(seat in state.purses)) return `no purse for seat ${seat}`;
       if (!isKind(kind)) return `nothing to learn called ${kind}`;
       const blocked = researchBlocked(state, seat, kind);
-      if (blocked === 'known') return `seat ${seat} already knows the ${kind}`;
+      if (blocked === 'known') return `the table already knows the ${kind}`;
       if (blocked === 'wave') return `the ${kind} is on offer from wave ${LEARN[kind].wave}`;
       if (blocked === 'coins') return 'not enough coins';
       return {
         ...state,
         purses: { ...state.purses, [seat]: state.purses[seat] - LEARN[kind].cost },
-        research: { ...state.research, [seat]: [...(state.research[seat] ?? []), kind] }
+        research: [...state.research, kind]
       };
     }
     case 'improvement/bought': {
@@ -26,22 +26,22 @@ export function reduceResearch(state: GameState, event: GameEvent): GameState | 
       const bought = improvement(id);
       if (!bought) return `no improvement called ${id}`;
       const blocked = improvementBlocked(state, seat, bought);
-      if (blocked === 'known') return `seat ${seat} already has ${id}`;
-      if (blocked === 'kind') return `seat ${seat} has not learned the ${bought.kind}`;
+      if (blocked === 'known') return `the table already has ${id}`;
+      if (blocked === 'kind') return `the table has not learned the ${bought.kind}`;
       if (blocked === 'coins') return 'not enough coins';
-      const before = state.research[seat] ?? [];
+      const before = state.research;
       const research = [...before, bought.id];
-      // It holds at once for the seat's defenders already on the field: more health or a larger supply is added to what each has left.
+      // It holds at once for every seat's defenders already on the field: more health or a larger supply is added to what each has left.
       const more = bought.stat === 'health' || bought.stat === 'supply' ? stat(research, bought.kind, bought.stat) - stat(before, bought.kind, bought.stat) : 0;
       const pool = bought.stat as 'health' | 'supply';
       const work = bought.kind === 'ditch' || bought.kind === 'wall';
       return {
         ...state,
         purses: { ...state.purses, [seat]: state.purses[seat] - bought.cost },
-        research: { ...state.research, [seat]: research },
-        // And for its works: one already dug or raised, or being built, takes that many more spadefuls or blows.
-        works: more && work ? state.works.map((w) => (w.seat === seat && w.kind === bought.kind ? { ...w, health: w.health + more } : w)) : state.works,
-        defenders: more && !work ? state.defenders.map((d) => (d.seat === seat && d.kind === bought.kind ? { ...d, [pool]: d[pool] + more } : d)) : state.defenders
+        research,
+        // And for every work: one already dug or raised, or being built, takes that many more spadefuls or blows.
+        works: more && work ? state.works.map((w) => (w.kind === bought.kind ? { ...w, health: w.health + more } : w)) : state.works,
+        defenders: more && !work ? state.defenders.map((d) => (d.kind === bought.kind ? { ...d, [pool]: d[pool] + more } : d)) : state.defenders
       };
     }
     default:

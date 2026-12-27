@@ -7,7 +7,7 @@ test.describe('033 - Improve the works', () => {
     const steps = new TestStepHelper(page, testInfo);
     steps.setMetadata(
       'Improve the works',
-      'Ditches and walls can be improved like defenders. A seat that knows the ditch can deepen it (zombies in it move at a quarter of their speed, not 0.4) or line its banks (6 spadefuls to fill, not 3); one that knows the wall can thicken it (10 blows to break, not 5) or lengthen it (up to 300 units, not 200). Thicker walls and lined banks are added to that seat\'s works already on the field.'
+      'Ditches and walls can be improved like defenders. A seat that knows the ditch can deepen it (zombies in it move at a quarter of their speed, not 0.4) or line its banks (6 spadefuls to fill, not 3); one that knows the wall can thicken it (10 blows to break, not 5) or lengthen it (up to 300 units, not 200). Thicker walls and lined banks are added to the works already on the field. Research is dear: the seat starts with 60 coins.'
     );
 
     const research = page.getByTestId('seat-research-bottom-1');
@@ -16,8 +16,8 @@ test.describe('033 - Improve the works', () => {
     const wall = page.getByTestId('seat-work-wall-bottom-1');
     const row = (id: string) => page.getByTestId(`improvement-${id}-bottom-1`);
 
-    // A battle begun at the fifth wave, where the general's sword earns enough: both works are on offer from the start.
-    await openTable(page, 42, undefined, 5, true);
+    // A battle begun at the fifth wave with 60 coins in the purse: both works are on offer from the start, and research is dear.
+    await openTable(page, 42, undefined, 5, true, false, 60);
     await page.getByTestId('seat-join-bottom-1').click();
     await page.getByTestId('seat-start-bottom-1').click();
     await page.getByTestId('general-bottom-1').click();
@@ -27,13 +27,13 @@ test.describe('033 - Improve the works', () => {
     await page.getByTestId('research-tab-wall-bottom-1').click();
 
     await steps.step('wall-on-offer', {
-      description: 'Tick 940 of a battle begun at wave 5. The general has stood at (500, 600) and cut down the zombies that came for them; the purse holds 34. The wall tab of the panel offers the wall for 15 coins',
+      description: 'Tick 940 of a battle begun at wave 5. The general has stood at (500, 600) and cut down the zombies that came for them; the purse, 60 at the start, holds 84. The wall tab of the panel offers the wall for 45 coins',
       verifications: [
-        { spec: 'The purse holds 34 coins and the wall can be learned', check: async () => {
-          await expect(purse).toHaveText('34');
+        { spec: 'The purse holds 84 coins and the wall can be learned', check: async () => {
+          await expect(purse).toHaveText('84');
           await expect(detail).toHaveAttribute('data-kind', 'wall');
           await expect(detail).toHaveAttribute('data-state', 'ready');
-          await expect(page.getByTestId('research-learn-bottom-1')).toContainText('15');
+          await expect(page.getByTestId('research-learn-bottom-1')).toContainText('45');
         } },
         { spec: 'No improvement is offered for a work the seat does not know, and the seat has no wall control', check: async () => {
           await expect(page.locator('[data-testid^="improvement-wall-"]')).toHaveCount(0);
@@ -47,11 +47,11 @@ test.describe('033 - Improve the works', () => {
     await steps.step('wall-learned', {
       description: 'The player learns the wall. Its control appears at the seat and the panel lists two improvements',
       verifications: [
-        { spec: 'The purse is down to 19 and the seat has a wall control for 8 coins', check: async () => {
-          await expect(purse).toHaveText('19');
+        { spec: 'The purse is down to 39 and the seat has a wall control for 8 coins', check: async () => {
+          await expect(purse).toHaveText('39');
           await expect(wall).toContainText('8');
         } },
-        { spec: 'Thick walls (blows to break 5 to 10) and long walls (longest 200 to 300) are on offer for 10 coins each', check: async () => {
+        { spec: 'Thick walls (blows to break 5 to 10) and long walls (longest 200 to 300) are on offer for 30 coins each', check: async () => {
           await expect(row('wall-thick')).toHaveAttribute('data-state', 'ready');
           await expect(row('wall-thick')).toContainText(/Blows to break 5\s+10/);
           await expect(row('wall-long')).toHaveAttribute('data-state', 'ready');
@@ -69,7 +69,7 @@ test.describe('033 - Improve the works', () => {
           await expect(purse).toHaveText('9');
           await expect(row('wall-long')).toHaveAttribute('data-state', 'known');
           await expect(detail).toContainText('300');
-          expect((await gameState(page)).research).toEqual({ 'bottom-1': ['wall', 'wall-long'] });
+          expect((await gameState(page)).research).toEqual(['wall', 'wall-long']);
         } },
         { spec: 'Thick walls cannot be afforded as well', check: async () => {
           await expect(row('wall-thick')).toHaveAttribute('data-state', 'coins');

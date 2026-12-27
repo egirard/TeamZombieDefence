@@ -23,7 +23,7 @@
   import Flamer from '$features/defenders/Flamer.svelte';
   import Wounds from '$features/defenders/Wounds.svelte';
   import Supply from '$features/defenders/Supply.svelte';
-  import { COST, DEFENDER_KINDS, NO_POST_RADIUS, recruitBlocked } from '$features/defenders/rules';
+  import { COST, DEFENDER_KINDS, NO_POST_RADIUS, recruitBlocked, STARTING_PURSE } from '$features/defenders/rules';
   import { HOLE } from '$features/map/world';
   import Ditch from '$features/works/Ditch.svelte';
   import Wall from '$features/works/Wall.svelte';
@@ -63,6 +63,7 @@
     else query.set('seats', '6');
     if (gameState.researchOff) query.set('research', 'off');
     if (gameState.hungerOff) query.set('hunger', 'off');
+    if (gameState.startingPurse !== STARTING_PURSE) query.set('purse', String(gameState.startingPurse));
     query.set('new', '1');
     location.assign(`${base}/table/?${query}`);
   }
@@ -153,7 +154,7 @@
       staged = staged.slice(0, -1);
       return;
     }
-    if (!workEnd(last.what, general, to, stat(view.research[last.seat], last.what, 'maxLength'))) return;
+    if (!workEnd(last.what, general, to, stat(view.research, last.what, 'maxLength'))) return;
     staged = staged.slice(0, -1);
     command('work/started', { seat: last.seat, kind: last.what, ...to });
   }
@@ -192,7 +193,7 @@
       blocked: researchBlocked(view, seat.id, kind),
       cost: LEARN[kind].cost,
       wave: LEARN[kind].wave,
-      info: describe(kind, view.research[seat.id]),
+      info: describe(kind, view.research),
       improvements: IMPROVEMENTS.filter((i) => i.kind === kind).map((i) => ({ id: i.id, name: i.name, cost: i.cost, effect: effectOf(i), blocked: improvementBlocked(view, seat.id, i) }))
     })),
     ready: researchReady(view, seat.id),
@@ -217,6 +218,7 @@
     if (six) query.set('seats', '6');
     if (gameState.researchOff) query.set('research', 'off');
     if (gameState.hungerOff) query.set('hunger', 'off');
+    if (gameState.startingPurse !== STARTING_PURSE) query.set('purse', String(gameState.startingPurse));
     location.assign(`${base}/table/?${query}`);
   }
 
@@ -296,16 +298,16 @@
     {/each}
     {#each view.works as work (work.id)}
       {#if work.kind === 'wall'}
-        <Wall {work} tick={view.tick} full={stat(view.research[work.seat], 'wall', 'health')} />
+        <Wall {work} tick={view.tick} full={stat(view.research, 'wall', 'health')} />
       {:else}
-        <Ditch {work} tick={view.tick} full={stat(view.research[work.seat], 'ditch', 'health')} />
+        <Ditch {work} tick={view.tick} full={stat(view.research, 'ditch', 'health')} />
       {/if}
     {/each}
     {#each staged.filter((s) => s.what !== 'order') as s (s.seat)}
       {@const general = view.generals.find((g) => g.seat === s.seat)}
       {#if general && s.what !== 'order'}
         <!-- How far a work can reach from this seat's general: the next tap inside the field decides where it runs. -->
-        <circle class="reach" data-testid="work-reach-{s.seat}" cx={general.x.toFixed(1)} cy={general.y.toFixed(1)} r={stat(view.research[s.seat], s.what, 'maxLength')} />
+        <circle class="reach" data-testid="work-reach-{s.seat}" cx={general.x.toFixed(1)} cy={general.y.toFixed(1)} r={stat(view.research, s.what, 'maxLength')} />
       {/if}
     {/each}
     {#each view.graves as grave (grave.id)}
@@ -321,7 +323,7 @@
       <Zombie {zombie} held={view.tick < zombie.heldUntil} />
     {/each}
     {#each view.defenders as defender (defender.id)}
-      {@const mine = view.research[defender.seat]}
+      {@const mine = view.research}
       {#if defender.kind === 'archer'}
         <Archer {defender} mark={view.zombies.find((z) => z.id === defender.quarry) ?? null} range={stat(mine, 'archer', 'range')} />
       {:else if defender.kind === 'netter'}

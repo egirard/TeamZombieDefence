@@ -298,9 +298,9 @@ describe('supply', () => {
   });
 });
 
-describe('improvements a seat has bought', () => {
+describe('improvements the table has bought', () => {
   const still = (id: string, x: number, y: number, extra: Partial<ZombieState> = {}) => zombie(id, x, y, { dx: 0, dy: 0, ...extra });
-  const with_ = (research: string[], zombies: ZombieState[], defenders: DefenderState[]): GameState => ({ ...field(zombies, defenders), research: { 'bottom-1': research } });
+  const with_ = (research: string[], zombies: ZombieState[], defenders: DefenderState[]): GameState => ({ ...field(zombies, defenders), research });
 
   it('sharp blades: a swordsman cuts a shambler down with one blow where it took two', () => {
     // Pinned against the top edge so it cannot run; the first blow lands at tick 15.
@@ -329,8 +329,8 @@ describe('improvements a seat has bought', () => {
     expect(advanceTo(with_([], far, [swordsman(900, 300, { kind: 'flamer' })]), 9).zombies[0].health).toBe(3);
     expect(advanceTo(with_(['flamer-reach'], far, [swordsman(900, 300, { kind: 'flamer' })]), 9).zombies[0].health).toBe(2);
   });
-  it('are one seat\'s own: another seat\'s archer shoots no further', () => {
-    const s = advanceTo({ ...field([still('z', 300, 70)], [swordsman(300, 300, { kind: 'archer', seat: 'bottom-1' })]), research: { 'top-1': ['archer-longbows'] } }, 1);
-    expect(s.defenders[0].quarry).toBeNull();
+  it('are the whole table\'s: every seat\'s archer shoots further', () => {
+    const s = advanceTo({ ...field([still('z', 300, 70)], [swordsman(300, 300, { kind: 'archer', seat: 'top-1' })]), research: ['archer-longbows'] }, 1);
+    expect(s.defenders[0].quarry).toBe('z');
   });
 });

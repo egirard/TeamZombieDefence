@@ -12,7 +12,8 @@ describe('scripted battles on seed 1234', () => {
     for (const players of [1, 2, 4]) {
       const result = play(1234, players, true);
       expect(result).toMatchObject({ phase: 'won', left: 0, rejected: 0 });
-      expect(result.hq).toBeGreaterThan(10);
+      // Research is dear (slice 36): the weakest headquarters ends with 9 to 19 of its 20 health.
+      expect(result.hq).toBeGreaterThanOrEqual(9);
     }
   });
   it('face a horde sized for the table: 154 zombies alone, 231 for two, 385 for four', () => {

@@ -2,7 +2,7 @@
 // supplies and waves (docs/rules.md, "Balance"). Run it with:
 //   nix develop --command bunx vite-node src/lib/game/balance.ts
 // A careful seat keeps its general out in front of its headquarters with two swordsmen, learns
-// every kind as it comes on offer, fills its line there, buys improvements with what is left,
+// every kind of defender as it comes on offer (it builds no works, so it pays for none), fills its line there, buys improvements with what is left,
 // and sends its general at any zombie that gets to its headquarters. A careless seat leaves its
 // general at home and posts swordsmen only.
 import { createReducer } from '$lib/game/reduce';
@@ -12,6 +12,7 @@ import { COST, recruitBlocked } from '$features/defenders/rules';
 import { HOLE } from '$features/map/world';
 import { IMPROVEMENTS, improvementBlocked, KINDS, knows, researchBlocked } from '$features/research/rules';
 
+const isWork = (kind: string) => kind === 'ditch' || kind === 'wall';
 const SEATS = ['bottom-1', 'top-1', 'left-1', 'right-1'];
 const LIMIT = 9000;
 
@@ -61,13 +62,14 @@ export function play(seed: number, players: number, careful: boolean) {
       if (general.outUntil === 0 && (general.tx !== to.x || general.ty !== to.y)) add('general/ordered', { seat, ...to, tick });
       if (general.x !== home.x || general.y !== home.y) continue;
       if (post(['swordsman', 'swordsman'])) continue;
-      const kind = KINDS.find((k) => researchBlocked(state, seat, k) === null);
+      // It builds no works, so it learns none.
+      const kind = KINDS.find((k) => !isWork(k) && researchBlocked(state, seat, k) === null);
       if (kind) {
         add('kind/learned', { seat, kind, tick });
         continue;
       }
       if (post(['swordsman', 'archer', 'swordsman', 'archer', 'netter', 'flamer', 'archer', 'swordsman'])) continue;
-      const better = IMPROVEMENTS.find((i) => improvementBlocked(state, seat, i) === null && (state.purses[seat] ?? 0) >= i.cost + COST.swordsman);
+      const better = IMPROVEMENTS.find((i) => !isWork(i.kind) && improvementBlocked(state, seat, i) === null && (state.purses[seat] ?? 0) >= i.cost + COST.swordsman);
       if (better) add('improvement/bought', { seat, improvement: better.id, tick });
     }
   }

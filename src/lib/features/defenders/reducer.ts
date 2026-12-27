@@ -11,7 +11,7 @@ export function reduceDefenders(state: GameState, event: GameEvent): GameState |
       const general = state.generals.find((g) => g.seat === seat);
       if (!general) return `no general for seat ${seat}`;
       if (!isDefenderKind(kind)) return `no such defender ${kind}`;
-      if (!knows(state, general.seat, kind)) return `seat ${general.seat} has not learned the ${kind}`;
+      if (!knows(state, general.seat, kind)) return `the table has not learned the ${kind}`;
       const blocked = recruitBlocked(state, general.seat, kind);
       if (blocked === 'coins') return 'not enough coins';
       if (blocked === 'out') return 'the general is out of action';
@@ -21,7 +21,7 @@ export function reduceDefenders(state: GameState, event: GameEvent): GameState |
         ...state,
         purses: { ...state.purses, [general.seat]: state.purses[general.seat] - COST[kind] },
         recruited: state.recruited + 1,
-        defenders: [...state.defenders, { id: `d${state.recruited + 1}`, seat: general.seat, kind, px: general.x, py: general.y, x: general.x, y: general.y, strikesAt: 0, quarry: null, health: stat(state.research[general.seat], kind, 'health'), supply: stat(state.research[general.seat], kind, 'supply') }]
+        defenders: [...state.defenders, { id: `d${state.recruited + 1}`, seat: general.seat, kind, px: general.x, py: general.y, x: general.x, y: general.y, strikesAt: 0, quarry: null, health: stat(state.research, kind, 'health'), supply: stat(state.research, kind, 'supply') }]
       };
     }
     default:
