@@ -1,27 +1,48 @@
 import { describe, expect, it } from 'vitest';
 import type { WorkState } from '$lib/game/state';
-import { corner, nearestCorner, onField, RING0, RING_GAP, ringRadius, SECTORS, stretchFree, wholeRing } from './rings';
+import { closes, EDGE, onField, outward, RING_GAP, SECTORS, turn, worked, WORKED } from './rings';
 
-const stretch = (ring: number, sector: number, extra: Partial<WorkState> = {}): WorkState => {
-  const a = corner(ring, sector);
-  const b = corner(ring, sector + 1);
-  return { id: `w${ring}-${sector}`, seat: 'bottom-1', kind: 'ditch', ax: a.x, ay: a.y, bx: b.x, by: b.y, startedAt: 0, doneAt: 30, health: 3, ring, sector, ...extra };
+/** Stretch `k` of the circle from `start`, as a finished work. */
+const stretch = (start: { x: number; y: number }, k: number, extra: Partial<WorkState> = {}): WorkState => {
+  const a = turn(start, k);
+  const b = turn(start, k + 1);
+  return { id: `w${k}`, seat: 'bottom-1', kind: 'ditch', ax: a.x, ay: a.y, bx: b.x, by: b.y, startedAt: 0, doneAt: 30, health: 3, ...extra };
 };
+const EAST = { x: 1020, y: 450 };
 
-describe('the rings', () => {
-  it('begin 220 units from the hole, 70 apart, each cut into 24 stretches', () => {
-    expect([RING0, RING_GAP, SECTORS]).toEqual([220, 70, 24]);
-    expect([0, 1, 3].map(ringRadius)).toEqual([220, 290, 430]);
+describe('turn', () => {
+  it('turns a start point about the hole a twenty-fourth of the way round at a time, clockwise as the table is seen, to a tenth of a unit', () => {
+    expect([SECTORS, RING_GAP, EDGE, WORKED]).toEqual([24, 70, 20, 20]);
+    expect(turn(EAST, 0)).toEqual(EAST);
+    expect(turn(EAST, 1)).toEqual({ x: 1012.5, y: 506.9 });
+    expect(turn(EAST, 6)).toEqual({ x: 800, y: 670 });
+    expect(turn(EAST, 12)).toEqual({ x: 580, y: 450 });
+    expect(turn(EAST, 18)).toEqual({ x: 800, y: 230 });
   });
-  it('have their corners on whole units, clockwise as the table is seen, and come round again', () => {
-    expect(corner(0, 0)).toEqual({ x: 1020, y: 450 });
-    expect(corner(0, 1)).toEqual({ x: 1013, y: 507 });
-    expect(corner(0, 6)).toEqual({ x: 800, y: 670 });
-    expect(corner(0, 12)).toEqual({ x: 580, y: 450 });
-    expect(corner(1, 0)).toEqual({ x: 1090, y: 450 });
-    expect(corner(0, 24)).toEqual(corner(0, 0));
-    expect(corner(0, -1)).toEqual(corner(0, 23));
-    for (let j = 0; j < SECTORS; j++) expect(Math.abs(Math.hypot(corner(2, j).x - 800, corner(2, j).y - 450) - 360)).toBeLessThan(1);
+  it('comes round again after 24, and counts backwards too', () => {
+    expect(turn(EAST, 24)).toEqual(turn(EAST, 0));
+    expect(turn(EAST, 29)).toEqual(turn(EAST, 5));
+    expect(turn(EAST, -1)).toEqual(turn(EAST, 23));
+  });
+  it('keeps to the circle through the start point, whatever its radius and wherever on it the start is', () => {
+    const start = { x: 223.4, y: 660.8 };
+    const radius = Math.hypot(start.x - 800, start.y - 450);
+    for (let k = 0; k < SECTORS; k++) {
+      const p = turn(start, k);
+      expect(Math.abs(Math.hypot(p.x - 800, p.y - 450) - radius)).toBeLessThan(0.1);
+      expect(p.x * 10).toBeCloseTo(Math.round(p.x * 10), 9);
+    }
+    // Every corner is worked out from the start, not from the corner before: nothing drifts.
+    expect(turn(turn(start, 3), 0)).toEqual(turn(start, 3));
+  });
+});
+
+describe('outward', () => {
+  it('is 70 units further from the hole on the line from the hole', () => {
+    expect(outward(EAST)).toEqual({ x: 1090, y: 450 });
+    expect(outward({ x: 800, y: 230 })).toEqual({ x: 800, y: 160 });
+    expect(outward({ x: 500, y: 50 })).toEqual({ x: 458, y: -6 });
+    expect(outward({ x: 800, y: 450 }, 10)).toEqual({ x: 810, y: 450 });
   });
 });
 
@@ -33,57 +54,41 @@ describe('onField', () => {
   });
 });
 
-describe('wholeRing', () => {
-  it('is the four inner rings: the fifth leaves the field above and below', () => {
-    expect([0, 1, 2, 3, 4, 5].map(wholeRing)).toEqual([true, true, true, true, false, false]);
-    expect(onField(corner(3, 18))).toBe(true);
-    expect(onField(corner(4, 6))).toBe(false);
+describe('worked', () => {
+  const a = turn(EAST, 0);
+  const b = turn(EAST, 1);
+  it('is a stretch whose middle and far end lie within 20 units of a work of that kind, built or being built', () => {
+    expect(worked([], 'ditch', a, b)).toBe(false);
+    expect(worked([stretch(EAST, 0)], 'ditch', a, b)).toBe(true);
+    expect(worked([stretch(EAST, 0, { doneAt: 9999 })], 'ditch', a, b)).toBe(true);
+    expect(worked([stretch(EAST, 0)], 'wall', a, b)).toBe(false);
+    expect(worked([stretch(EAST, 1)], 'ditch', a, b)).toBe(false);
+  });
+  it('is not one a work only reaches part of the way along', () => {
+    // Cut short at half: the far end is 28 units beyond it.
+    const half = stretch(EAST, 0, { bx: (a.x + b.x) / 2, by: (a.y + b.y) / 2 });
+    expect(worked([half], 'ditch', a, b)).toBe(false);
+  });
+  it('takes works begun from another start, or a little off the circle, for what they are', () => {
+    // A circle from 7 degrees further round, 10 units wider: its stretches straddle this one's corners.
+    const other = { x: 1028.3, y: 478 };
+    expect(worked([stretch(other, 23), stretch(other, 0)], 'ditch', a, b)).toBe(true);
+    expect(worked([stretch(other, 23)], 'ditch', a, b)).toBe(false);
+    // A circle 70 units out is other ground.
+    expect(worked([stretch(outward(EAST), 0)], 'ditch', a, b)).toBe(false);
   });
 });
 
-describe('nearestCorner', () => {
-  it('is on the nearest ring, the corner nearest in direction', () => {
-    expect(nearestCorner({ x: 1020, y: 450 })).toEqual({ ring: 0, sector: 0 });
-    expect(nearestCorner({ x: 223, y: 660 })).toEqual({ ring: 6, sector: 11 });
-    expect(nearestCorner({ x: 800, y: 880 })).toEqual({ ring: 3, sector: 6 });
-    // Halfway between two corners in direction: the lower-numbered one.
-    expect(nearestCorner({ x: 1011, y: 478 })).toEqual({ ring: 0, sector: 1 });
+describe('closes', () => {
+  const all = Array.from({ length: SECTORS }, (_, k) => stretch(EAST, k));
+  it('is true for the one open stretch of a circle otherwise worked all round', () => {
+    expect(closes(all.slice(0, 23), 'ditch', EAST, 23)).toBe(true);
+    expect(closes(all.filter((_, k) => k !== 7), 'ditch', EAST, 7)).toBe(true);
   });
-  it('is never inside the innermost ring, and a ring further in where the nearest corner is off the field', () => {
-    expect(nearestCorner({ x: 800, y: 450 })).toEqual({ ring: 0, sector: 0 });
-    expect(nearestCorner({ x: 880, y: 450 })).toEqual({ ring: 0, sector: 0 });
-    // The corner of the field: ring 10 would be nearest, and its corner is beyond the edge.
-    expect(onField(corner(10, 2))).toBe(false);
-    expect(nearestCorner({ x: 1590, y: 890 })).toEqual({ ring: 9, sector: 2 });
-    expect(onField(corner(9, 2))).toBe(true);
-  });
-});
-
-describe('stretchFree', () => {
-  it('is false where a work of that kind lies or is being built, and true beside it and for the other kind', () => {
-    const works = [stretch(0, 5), stretch(1, 7, { doneAt: 9999 })];
-    expect(stretchFree([], 'ditch', 0, 5)).toBe(true);
-    expect(stretchFree(works, 'ditch', 0, 5)).toBe(false);
-    expect(stretchFree(works, 'ditch', 0, 29)).toBe(false);
-    expect(stretchFree(works, 'ditch', 1, 7)).toBe(false);
-    expect(stretchFree(works, 'ditch', 0, 6)).toBe(true);
-    expect(stretchFree(works, 'ditch', 1, 5)).toBe(true);
-    expect(stretchFree(works, 'wall', 0, 5)).toBe(true);
-  });
-  it('takes no notice of works that are on no ring', () => {
-    const tapped: WorkState = { id: 'w1', seat: 'bottom-1', kind: 'ditch', ax: 1020, ay: 450, bx: 1013, by: 507, startedAt: 0, doneAt: 30, health: 3 };
-    expect(stretchFree([tapped], 'ditch', 0, 0)).toBe(true);
-  });
-  it('is false for the last open stretch of a whole ring: a circle is never closed', () => {
-    const all = Array.from({ length: SECTORS - 1 }, (_, j) => stretch(0, j));
-    expect(stretchFree(all.slice(0, 22), 'ditch', 0, 22)).toBe(true);
-    expect(stretchFree(all.slice(0, 22), 'ditch', 0, 23)).toBe(true);
-    expect(stretchFree(all, 'ditch', 0, 23)).toBe(false);
-    // Walls on the same ring do not close it for ditches.
-    expect(stretchFree(all.map((w, j) => (j ? { ...w, kind: 'wall' as const } : w)), 'ditch', 0, 23)).toBe(true);
-  });
-  it('is true for every open stretch of a ring that leaves the field, however many are built: it cannot be closed', () => {
-    const built = Array.from({ length: SECTORS }, (_, j) => j).filter((j) => j !== 3 && onField(corner(4, j)) && onField(corner(4, j + 1))).map((j) => stretch(4, j));
-    expect(stretchFree(built, 'ditch', 4, 3)).toBe(true);
+  it('is false while another stretch is open, and for works of the other kind', () => {
+    expect(closes(all.slice(0, 22), 'ditch', EAST, 22)).toBe(false);
+    expect(closes(all.slice(0, 22), 'ditch', EAST, 23)).toBe(false);
+    expect(closes([], 'ditch', EAST, 0)).toBe(false);
+    expect(closes(all.slice(0, 23).map((w, k) => (k ? w : { ...w, kind: 'wall' as const })), 'ditch', EAST, 23)).toBe(false);
   });
 });

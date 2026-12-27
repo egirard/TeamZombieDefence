@@ -46,10 +46,17 @@ export interface DefenderState {
   health: number;
   /** The blows, arrows, nets or bursts it has left (a builder: stretches); each use takes one, and at 0 it leaves the field. */
   supply: number;
-  /** A builder only: the corner of the rings it is walking to, or began the stretch it is building from. */
-  ring?: number;
-  sector?: number;
+  /** A builder only: where its circle round the hole starts, to a tenth of a unit (see `turn` in works/rings.ts). */
+  sx?: number;
+  sy?: number;
+  /** A builder only: how many stretches of its circle it has behind it, and how many of the last of them in a row it walked over ground already worked. */
+  turned?: number;
+  lap?: number;
+  /** A builder only: building the stretch ahead, walking it (it is worked already), or on its way out to the start of a new circle. */
+  doing?: BuilderTask;
 }
+
+export type BuilderTask = 'stretch' | 'walk' | 'out';
 
 /** What can be built on the field. */
 export type WorkKind = 'ditch' | 'wall';
@@ -63,14 +70,11 @@ export interface WorkState {
   ay: number;
   bx: number;
   by: number;
-  /** The tick it was started on and the tick the last of it is built; it does nothing before then. */
+  /** The tick it was started on and the tick the last of it is built. A wall does nothing before then; a ditch works as far as it is dug. */
   startedAt: number;
   doneAt: number;
   /** What the zombies that undo works have left of it; at 0 it is gone. */
   health: number;
-  /** A builder's work only: the stretch of the rings it lies on. */
-  ring?: number;
-  sector?: number;
 }
 
 /** Where a wall fell (crumbled as it was finished, or broken down by breakers), and the tick it did. */

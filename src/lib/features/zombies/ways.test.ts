@@ -2,7 +2,12 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { advanceTo } from '$lib/game/sim';
 import type { DefenderState, GameState, GeneralState, WorkState, ZombieState } from '$lib/game/state';
 import { battle, resetSequence } from '$lib/game/test-fixtures';
-import { corner } from '$features/works/rings';
+import { turn } from '$features/works/rings';
+/** Corner `sector` of the circle 220 + 70 x `ring` units from the hole that starts due right of it, on whole units. */
+const corner = (ring: number, sector: number) => {
+  const p = turn({ x: 1020 + 70 * ring, y: 450 }, sector);
+  return { x: Math.round(p.x), y: Math.round(p.y) };
+};
 import { WALL } from '$features/works/rules';
 
 beforeEach(resetSequence);
@@ -14,9 +19,9 @@ const wall = (id: string, ax: number, ay: number, bx: number, by: number, extra:
 const stretch = (ring: number, sector: number): WorkState => {
   const a = corner(ring, sector);
   const b = corner(ring, sector + 1);
-  return wall(`r${ring}-${sector}`, a.x, a.y, b.x, b.y, { ring, sector });
+  return wall(`r${ring}-${sector}`, a.x, a.y, b.x, b.y);
 };
-const round = (ring: number, open: number[] = []) => Array.from({ length: 24 }, (_, j) => stretch(ring, j)).filter((w) => !open.includes(w.sector!));
+const round = (ring: number, open: number[] = []) => Array.from({ length: 24 }, (_, j) => j).filter((j) => !open.includes(j)).map((j) => stretch(ring, j));
 const field = (zombies: ZombieState[], works: WorkState[], extra: Partial<GameState> = {}): GameState => ({ ...battle(), nextEmergence: Infinity, generals: [], zombies, works, ...extra });
 /** How near the zombie comes to the line of any of the walls. */
 const nearest = (z: { x: number; y: number }, walls: WorkState[]) =>
@@ -78,7 +83,7 @@ describe('zombies find their way', () => {
 describe('a wall hides what is behind it', () => {
   const across = wall('w1', 650, 200, 650, 400);
   const general = (x: number, y: number): GeneralState => ({ seat: 'bottom-1', x, y, tx: x, ty: y, strikesAt: 0, outUntil: 0 });
-  const defender = (kind: DefenderState['kind'], x: number, y: number): DefenderState => ({ id: 'd1', seat: 'bottom-1', kind, px: x, py: y, x, y, strikesAt: 0, quarry: null, health: 2, supply: 12, ...(kind === 'ditcher' ? { ring: 9, sector: 0 } : {}) });
+  const defender = (kind: DefenderState['kind'], x: number, y: number): DefenderState => ({ id: 'd1', seat: 'bottom-1', kind, px: x, py: y, x, y, strikesAt: 0, quarry: null, health: 2, supply: 12, ...(kind === 'ditcher' ? { sx: x, sy: y, turned: 0, lap: 0, doing: 'stretch' as const } : {}) });
   const mood = (s: GameState) => advanceTo(s, 1).zombies[0].mood;
   const bare = (zombies: ZombieState[], works: WorkState[], extra: Partial<GameState> = {}) => field(zombies, works, { hqs: [], ...extra });
 

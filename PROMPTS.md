@@ -124,3 +124,11 @@ Let's allow for ai players in the tabletop game. I think you currently have two 
 ## 21
 
 When all of this has landed, please push and commit and provide a url to test both of the ai players.
+
+## 22
+
+Diggers should start digging immediately when created. Their dig should be effective immediately so they will make progress even if killed. Digging in a place that was already dug should happen without exhausting the diggers capacity.
+
+## 23
+
+Both ditch diggers and wall builders start when created, but immediately start a new circle at the current radius.

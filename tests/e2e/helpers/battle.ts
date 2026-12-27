@@ -38,3 +38,18 @@ export async function sendGeneral(page: Page, seat: string, x: number, y: number
   await tapField(page, x, y);
   await advance(page, ticks);
 }
+
+/**
+ * Chooses a seat's general and orders him to a point in world units (the field is 1600 by 900), exactly.
+ * A tap lands on a whole pixel, and a pixel is less than a world unit, so the tap goes to the pixel nearest
+ * the point and the table rounds it back to the point. For stories in which every tick follows from where the general stands.
+ */
+export async function orderGeneral(page: Page, seat: string, x: number, y: number) {
+  await page.getByTestId(`general-${seat}`).click();
+  const box = (await page.getByTestId('board').boundingBox())!;
+  await page.mouse.click(Math.round(box.x + (x / 1600) * box.width), Math.round(box.y + (y / 900) * box.height));
+  await expect.poll(async () => {
+    const general = (await gameState(page)).generals.find((g) => g.seat === seat)!;
+    return [general.tx, general.ty];
+  }).toEqual([x, y]);
+}

@@ -50,13 +50,28 @@ export function nearestOnSegment(p: Point, a: Point, b: Point): Point {
   return { x: a.x + vx * t, y: a.y + vy * t };
 }
 
-/** The nearest finished work of `kind` whose line is within `notice` of `p`, if any: what a digger makes for. */
+/**
+ * The part of a work that is in being at `tick`, from its near end to where its builder has got
+ * to. A ditch works as far as it is dug, from the tick it is dug; a wall only once the whole
+ * stretch stands. Null while there is nothing of it yet.
+ */
+export function builtPart(w: WorkState, tick: number): { a: Point; b: Point } | null {
+  if (isDone(w, tick)) return { a: { x: w.ax, y: w.ay }, b: { x: w.bx, y: w.by } };
+  if (w.kind !== 'ditch') return null;
+  const built = builtFraction(w, tick);
+  if (!(built > 0)) return null;
+  return { a: { x: w.ax, y: w.ay }, b: { x: w.ax + (w.bx - w.ax) * built, y: w.ay + (w.by - w.ay) * built } };
+}
+
+/** The nearest work of `kind` with a part in being (`builtPart`) within `notice` of `p`, if any: what a digger makes for. */
 export function noticedWork(p: Point, works: readonly WorkState[], kind: WorkKind, tick: number, notice: number): WorkState | null {
   let best: WorkState | null = null;
   let bestDistance = Infinity;
   for (const w of works) {
-    if (w.kind !== kind || !isDone(w, tick)) continue;
-    const d = distanceToSegment(p, { x: w.ax, y: w.ay }, { x: w.bx, y: w.by });
+    if (w.kind !== kind) continue;
+    const part = builtPart(w, tick);
+    if (!part) continue;
+    const d = distanceToSegment(p, part.a, part.b);
     if (d <= notice && d < bestDistance) {
       best = w;
       bestDistance = d;
@@ -68,20 +83,33 @@ export function noticedWork(p: Point, works: readonly WorkState[], kind: WorkKin
 /** How near its line a zombie must be to undo a work: a digger stands in the ditch. */
 export const RAZE_REACH: Record<WorkKind, number> = { ditch: DITCH.width / 2, wall: WALL.clearance + 1 };
 
-/** The fraction of its speed a zombie standing at `p` moves at: slowed in a finished ditch (by `slowOf` it, when its seat has deepened its ditches), otherwise 1. */
+/** The fraction of its speed a zombie standing at `p` moves at: slowed in the dug part of a ditch (by `slowOf` it, when its seat has deepened its ditches), otherwise 1. */
 export function paceAt(p: Point, works: readonly WorkState[], tick: number, slowOf: (ditch: WorkState) => number = () => DITCH.slow): number {
   for (const w of works) {
-    if (w.kind === 'ditch' && isDone(w, tick) && distanceToSegment(p, { x: w.ax, y: w.ay }, { x: w.bx, y: w.by }) <= DITCH.width / 2) return slowOf(w);
+    if (w.kind !== 'ditch') continue;
+    const part = builtPart(w, tick);
+    if (part && distanceToSegment(p, part.a, part.b) <= DITCH.width / 2) return slowOf(w);
   }
   return 1;
 }
 
 /**
- * The works without the stretches left unfinished by a builder who is gone: one that is being
- * built and that no builder on the field is building. Works that were not built by builders stay.
+ * The works once builders have gone from the field: of a stretch left unfinished with no builder
+ * at it, a ditch stays as far as it was dug, finished there and then, and a wall goes, since a
+ * wall stops nothing until the whole stretch stands. Finished works and those still being built
+ * are as they were.
  */
-export function withoutOrphans(works: readonly WorkState[], defenders: readonly DefenderState[], tick: number): WorkState[] {
-  return works.filter((w) => w.ring === undefined || isDone(w, tick) || defenders.some((d) => d.ring !== undefined && d.quarry === w.id));
+export function withoutBuilders(works: readonly WorkState[], defenders: readonly DefenderState[], tick: number): WorkState[] {
+  const left: WorkState[] = [];
+  for (const w of works) {
+    if (isDone(w, tick) || defenders.some((d) => (d.kind === 'ditcher' || d.kind === 'waller') && d.quarry === w.id)) {
+      left.push(w);
+      continue;
+    }
+    const part = builtPart(w, tick);
+    if (part) left.push({ ...w, bx: Math.round(part.b.x * 10) / 10, by: Math.round(part.b.y * 10) / 10, doneAt: tick });
+  }
+  return left;
 }
 
 const ends = (w: WorkState) => ({ a: { x: w.ax, y: w.ay }, b: { x: w.bx, y: w.by } });

@@ -1,11 +1,11 @@
 import { HOLE, WORLD } from '$features/map/world';
 import { draw } from '$lib/game/random';
-import type { DefenderState, GameState, GeneralState, HqState, WorkKind, ZombieKind, ZombieState } from '$lib/game/state';
+import type { DefenderState, GameState, GeneralState, HqState, WorkKind, WorkState, ZombieKind, ZombieState } from '$lib/game/state';
 import { GENERAL, generalStart } from '$features/generals/rules';
 import { parseSeatId } from '$lib/tabletop/seats';
 import { HQ_RADIUS } from '$features/hq/placement';
 import { DEFENDER_RADIUS, isBuilder } from '$features/defenders/rules';
-import { nearestOnSegment, noticedWork, paceAt, RAZE_REACH, slideAlong, standingWalls, wallStopping, withoutOrphans } from '$features/works/rules';
+import { builtPart, nearestOnSegment, noticedWork, paceAt, RAZE_REACH, slideAlong, standingWalls, wallStopping, withoutBuilders } from '$features/works/rules';
 import { stat } from '$features/research/rules';
 import { graveStopping, remembered, skirt } from './graves';
 import { atLadder, climb, crosses, LADDER_REACH, ladderOver, laddersUp } from './ladders';
@@ -280,7 +280,7 @@ export function stepZombies(state: GameState): GameState {
       z = { ...z, heldUntil: 0 };
     }
     const tier = TIERS[z.kind];
-    // A zombie in a finished ditch is slowed, whatever it is doing.
+    // A zombie in a ditch, as far as it is dug, is slowed, whatever it is doing.
     const speed = tier.speed * paceAt(z, state.works, state.tick, (ditch) => stat(state.research, 'ditcher', 'slow'));
     const inField = (p: { x: number; y: number }) => ({ x: clamp(p.x, tier.radius, WORLD.width - tier.radius), y: clamp(p.y, tier.radius, WORLD.height - tier.radius) });
     /** The death sites this zombie will not go near: all of them for a stalker, none for the others. */
@@ -355,12 +355,17 @@ export function stepZombies(state: GameState): GameState {
 
     const seeks = tier.razes ?? (tier.bridges ? 'wall' : null);
     // A digger does not make for a ditch that lies behind a wall.
-    const dug = ways && seeks === 'ditch' ? state.works.filter((w) => w.kind !== 'ditch' || !hidden(z, nearestOnSegment(z, { x: w.ax, y: w.ay }, { x: w.bx, y: w.by }))) : state.works;
+    /** The point of a work nearest to it: of a ditch, of the part that is dug. */
+    const nearestOf = (w: WorkState) => {
+      const part = builtPart(w, state.tick) ?? { a: { x: w.ax, y: w.ay }, b: { x: w.bx, y: w.by } };
+      return nearestOnSegment(z, part.a, part.b);
+    };
+    const dug = ways && seeks === 'ditch' ? state.works.filter((w) => w.kind !== 'ditch' || !hidden(z, nearestOf(w))) : state.works;
     const work = seeks ? noticedWork(z, dug, seeks, state.tick, tier.notice) : null;
     if (work && seeks) {
       // A work of the kind it undoes comes before a headquarters or a general: to its nearest point, then a blow every interval.
       // A ladder zombie walks up to a wall the same way and then only stands there.
-      const at = nearestOnSegment(z, { x: work.ax, y: work.ay }, { x: work.bx, y: work.by });
+      const at = nearestOf(work);
       const reach = RAZE_REACH[seeks];
       const d = Math.hypot(at.x - z.x, at.y - z.y);
       if (d > reach + 1e-9) {
@@ -487,8 +492,8 @@ export function stepZombies(state: GameState): GameState {
   // A work undone is gone: a ditch filled in leaves nothing behind, a wall broken down leaves its rubble for a while.
   const struck = razed.size ? state.works.map((w) => (razed.has(w.id) ? { ...w, health: w.health - razed.get(w.id)! } : w)) : state.works;
   const left = razed.size ? struck.filter((w) => w.health > 0) : state.works;
-  // And the stretch a builder was at work on when it was struck down goes with it.
-  const works = defenders.length < state.defenders.length ? withoutOrphans(left, defenders, state.tick) : left;
+  // Of the stretch a builder was at work on when it was struck down, a ditch stays as far as it was dug and a wall goes.
+  const works = defenders.length < state.defenders.length ? withoutBuilders(left, defenders, state.tick) : left;
   const broken = struck.filter((w) => w.health <= 0 && w.kind === 'wall');
   const rubble = broken.length ? [...state.rubble, ...broken.map((w) => ({ id: w.id, seat: w.seat, ax: w.ax, ay: w.ay, bx: w.bx, by: w.by, at: state.tick }))] : state.rubble;
 

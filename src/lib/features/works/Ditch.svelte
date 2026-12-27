@@ -3,7 +3,7 @@
   import { seatColour } from '$features/seats/colours';
   import { builtFraction, DITCH } from './rules';
 
-  /** `tick` is the tick being shown: a ditch is dug from its near end to its far end. */
+  /** `tick` is the tick being shown: a ditch is dug from its near end to its far end, and is a ditch as far as it is dug. */
   /** `full` is the health a new work of this kind and seat has. */
   let { work, tick, full = DITCH.health }: { work: WorkState; tick: number; full?: number } = $props();
 
@@ -24,8 +24,6 @@
   data-seat={work.seat}
   data-done={built === 1}
   data-health={work.health}
-  data-ring={work.ring}
-  data-sector={work.sector}
   role="img"
   aria-label={built === 1 ? 'Ditch' : `Ditch being dug, ${Math.round(built * 100)}% done`}
 >
@@ -66,9 +64,5 @@
   .fill {
     stroke: #8a6a48;
     stroke-linecap: round;
-  }
-  /* Still being dug: paler, so a finished ditch reads as the one that works. */
-  .ditch[data-done='false'] .bank {
-    stroke: #5d4a36;
   }
 </style>

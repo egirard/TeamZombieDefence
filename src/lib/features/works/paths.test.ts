@@ -2,7 +2,12 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { advanceTo } from '$lib/game/sim';
 import { battle, resetSequence } from '$lib/game/test-fixtures';
 import type { GameState, WorkState } from '$lib/game/state';
-import { corner } from './rings';
+import { turn } from './rings';
+/** Corner `sector` of the circle 220 + 70 x `ring` units from the hole that starts due right of it, on whole units. */
+const corner = (ring: number, sector: number) => {
+  const p = turn({ x: 1020 + 70 * ring, y: 450 }, sector);
+  return { x: Math.round(p.x), y: Math.round(p.y) };
+};
 import { BERTH, CELL, centreOf, cutOff, distances, DOOR, openSquares, RUBBLE_TICKS, squareAt, stepWorks, wayPoint, waysOver, wayTo } from './paths';
 
 beforeEach(resetSequence);
@@ -74,9 +79,9 @@ describe('a wall that seals the zombies off', () => {
 const stretch = (ring: number, sector: number): WorkState => {
   const a = corner(ring, sector);
   const b = corner(ring, sector + 1);
-  return { ...wall(`r${ring}-${sector}`, a.x, a.y, b.x, b.y), ring, sector };
+  return wall(`r${ring}-${sector}`, a.x, a.y, b.x, b.y);
 };
-const round = (ring: number, open: number[] = []) => Array.from({ length: 24 }, (_, j) => stretch(ring, j)).filter((w) => !open.includes(w.sector!));
+const round = (ring: number, open: number[] = []) => Array.from({ length: 24 }, (_, j) => j).filter((j) => !open.includes(j)).map((j) => stretch(ring, j));
 
 describe('openSquares', () => {
   const across = wall('w1', 600, 300, 600, 500);

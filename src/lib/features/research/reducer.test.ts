@@ -234,11 +234,11 @@ describe('improvements to works', () => {
     expect(reduceOne(builder(), recruit(1, 'waller')).defenders[0].supply).toBe(12);
     expect(reduceOne(builder(['wall-long']), recruit(1, 'waller')).defenders[0].supply).toBe(18);
     let s = reduceOne(builder(), recruit(1, 'waller'));
-    s = { ...s, defenders: [{ ...s.defenders[0], supply: 4 }], works: [ditch] };
+    s = { ...s, defenders: [{ ...s.defenders[0], supply: 4 }], works: [...s.works, ditch] };
     s = reduceOne(s, buy('wall-long', 2));
     expect(s.diagnostics).toEqual([]);
     expect(s.defenders[0].supply).toBe(10);
-    expect(s.works[0].health).toBe(3);
+    expect(s.works.find((w) => w.id === 'w7')!.health).toBe(3);
   });
 
   it('thick walls and lined banks: a new work takes twice the blows or spadefuls', () => {

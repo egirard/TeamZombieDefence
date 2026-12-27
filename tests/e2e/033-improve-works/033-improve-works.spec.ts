@@ -81,10 +81,10 @@ test.describe('033 - Improve the works', () => {
     await wall.click();
 
     await steps.step('builder-recruited', {
-      description: 'The player closes the panel and recruits a wall builder where the general stands. He has 18 stretches in him, where he would have had 12',
+      description: 'The player closes the panel and recruits a wall builder where the general stands. He has 18 stretches in him, where he would have had 12, and begins the first there and then',
       verifications: [
-        { spec: 'A wall builder stands at (500, 600) with 18 stretches, bound for corner 10 of the third ring', check: async () => {
-          expect((await gameState(page)).defenders).toMatchObject([{ id: 'd1', kind: 'waller', x: 500, y: 600, supply: 18, health: 2, ring: 2, sector: 10, quarry: null }]);
+        { spec: 'A wall builder stands at (500, 600) with 18 stretches, at work on the first stretch of the circle through that spot', check: async () => {
+          expect((await gameState(page)).defenders).toMatchObject([{ id: 'd1', kind: 'waller', x: 500, y: 600, supply: 18, health: 2, sx: 500, sy: 600, turned: 0, doing: 'stretch', quarry: 'w1' }]);
           await expect(page.getByTestId('defender-d1')).toHaveAttribute('data-kind', 'waller');
         } },
         { spec: 'He cost 8 coins like any wall builder, which leaves 1', check: async () => {
@@ -96,12 +96,12 @@ test.describe('033 - Improve the works', () => {
     await advance(page, 15);
 
     await steps.step('long-wall-begun', {
-      description: 'At tick 955 he has walked to his corner and begun the first of his 18 stretches',
+      description: 'At tick 955 he is fifteen units along the first of his 18 stretches, out from under the general',
       verifications: [
-        { spec: 'A wall is going up from (488, 630) to (452, 543), begun at tick 953 and taking 95 ticks', check: async () => {
+        { spec: 'A wall is going up from (500, 600) to (471.4, 517.2), begun at tick 940 and taking 88 ticks; 17% of it stands', check: async () => {
           const s = await gameState(page);
-          expect(s.works).toMatchObject([{ id: 'w1', kind: 'wall', ax: 488, ay: 630, bx: 452, by: 543, startedAt: 953, doneAt: 1048, health: 5, ring: 2, sector: 10 }]);
-          await expect(page.getByTestId('work-w1')).toHaveAttribute('data-done', 'false');
+          expect(s.works).toMatchObject([{ id: 'w1', kind: 'wall', ax: 500, ay: 600, bx: 471.4, by: 517.2, startedAt: 940, doneAt: 1028, health: 5 }]);
+          await expect(page.getByTestId('work-w1')).toHaveAttribute('aria-label', 'Wall being built, 17% done');
         } },
         { spec: 'The builder is at work on it with all 18 stretches still in him', check: async () => {
           expect((await gameState(page)).defenders[0]).toMatchObject({ quarry: 'w1', supply: 18 });

@@ -15,8 +15,8 @@
   data-kind="waller"
   data-building={defender.quarry !== null}
   data-work={defender.quarry ?? ''}
-  data-ring={defender.ring}
-  data-sector={defender.sector}
+  data-doing={defender.doing}
+  data-turned={defender.turned}
   role="img"
   aria-label={`Wall builder of seat ${defender.seat}`}
 >

@@ -13,8 +13,8 @@ test.describe('023 - Breakers break walls', () => {
     const wall = page.getByTestId('work-w1');
     const stretch = async (id: string) => (await gameState(page)).works.find((w) => w.id === id);
     const zombie = async (id: string) => (await gameState(page)).zombies.find((z) => z.id === id)!;
-    // The first stretch runs from (488, 630) to (452, 543): how far a point is from its line.
-    const fromLine = (p: { x: number; y: number }) => Math.abs((452 - 488) * (p.y - 630) - (543 - 630) * (p.x - 488)) / Math.hypot(36, 87);
+    // The first stretch runs from (488, 630) to (452, 543.1): how far a point is from its line.
+    const fromLine = (p: { x: number; y: number }) => Math.abs((452 - 488) * (p.y - 630) - (543.1 - 630) * (p.x - 488)) / Math.hypot(36, 86.9);
 
     await openTable(page, 1234, undefined, 6);
     await page.getByTestId('seat-join-bottom-1').click();
@@ -23,14 +23,14 @@ test.describe('023 - Breakers break walls', () => {
     await page.getByTestId('seat-recruit-waller-bottom-1').click();
     await page.getByTestId('general-bottom-1').click();
     await tapField(page, 223, 660);
-    await advance(page, 96);
+    await advance(page, 95);
 
     await steps.step('wall-finished', {
-      description: 'A battle begun at the sixth wave. The player recruited a wall builder at (488, 630) at tick 100 and sent the general home; at tick 196 his first stretch stands and he has begun the second',
+      description: 'A battle begun at the sixth wave. The player recruited a wall builder at (488, 630) at tick 100 and sent the general home; he began his wall there on that tick, at tick 195 his first stretch stands and he has begun the second',
       verifications: [
-        { spec: 'The first stretch, from (488, 630) to (452, 543), is done and takes 5 blows; the second is going up', check: async () => {
+        { spec: 'The first stretch, from (488, 630) to (452, 543.1), is done and takes 5 blows; the second is going up', check: async () => {
           const s = await gameState(page);
-          expect(s.works).toMatchObject([{ id: 'w1', kind: 'wall', ax: 488, ay: 630, bx: 452, by: 543, doneAt: 196, health: 5 }, { id: 'w2', kind: 'wall', startedAt: 196, doneAt: 290 }]);
+          expect(s.works).toMatchObject([{ id: 'w1', kind: 'wall', ax: 488, ay: 630, bx: 452, by: 543.1, startedAt: 100, doneAt: 195, health: 5 }, { id: 'w2', kind: 'wall', startedAt: 195, doneAt: 289 }]);
           await expect(wall).toHaveAttribute('data-done', 'true');
           await expect(wall).toHaveAttribute('data-health', '5');
         } },
@@ -41,7 +41,7 @@ test.describe('023 - Breakers break walls', () => {
       ]
     });
 
-    await advance(page, 239);
+    await advance(page, 240);
 
     await steps.step('breaker-notices-the-wall', {
       description: 'At tick 435 breaker z6 has wandered within 140 units of the first stretch and turns towards it',
@@ -98,7 +98,7 @@ test.describe('023 - Breakers break walls', () => {
         { spec: 'The stretch is gone and its rubble lies where it stood', check: async () => {
           const s = await gameState(page);
           expect(s.works.find((w) => w.id === 'w1')).toBeUndefined();
-          expect(s.rubble).toEqual([{ id: 'w1', seat: 'bottom-1', ax: 488, ay: 630, bx: 452, by: 543, at: 587 }]);
+          expect(s.rubble).toEqual([{ id: 'w1', seat: 'bottom-1', ax: 488, ay: 630, bx: 452, by: 543.1, at: 587 }]);
           await expect(wall).toHaveCount(0);
           await expect(page.getByTestId('rubble-w1')).toBeVisible();
         } },

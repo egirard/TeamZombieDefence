@@ -15,8 +15,8 @@
   data-kind="ditcher"
   data-digging={defender.quarry !== null}
   data-work={defender.quarry ?? ''}
-  data-ring={defender.ring}
-  data-sector={defender.sector}
+  data-doing={defender.doing}
+  data-turned={defender.turned}
   role="img"
   aria-label={`Ditch digger of seat ${defender.seat}`}
 >

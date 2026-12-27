@@ -37,8 +37,11 @@ describe('noticedWork', () => {
   it('is the nearest finished work of the kind whose line is within range', () => {
     const near = ditch({ id: 'near', ax: 700, bx: 700 });
     const works = [ditch({ id: 'far' }), near, ditch({ id: 'wall', kind: 'wall', ax: 760, bx: 760 }), ditch({ id: 'unfinished', ax: 790, bx: 790, doneAt: 50 })];
-    expect(noticedWork({ x: 800, y: 400 }, works, 'ditch', 10, 140)?.id).toBe('near');
-    expect(noticedWork({ x: 800, y: 400 }, works, 'ditch', 50, 140)?.id).toBe('unfinished');
+    // Of one still being dug, only the part that is dug counts: nothing of it at tick 0, 20 units by tick 5, all of it at tick 50.
+    expect(noticedWork({ x: 800, y: 400 }, works, 'ditch', 0, 140)?.id).toBe('near');
+    expect(noticedWork({ x: 800, y: 400 }, works, 'ditch', 5, 140)?.id).toBe('unfinished');
+    expect(noticedWork({ x: 800, y: 400 }, works, 'ditch', 5, 80)).toBeNull();
+    expect(noticedWork({ x: 800, y: 400 }, works, 'ditch', 50, 80)?.id).toBe('unfinished');
     expect(noticedWork({ x: 841, y: 400 }, [near], 'ditch', 10, 140)).toBeNull();
   });
 });
@@ -64,7 +67,9 @@ describe('diggers', () => {
   });
   it('take no notice of one further off, of one unfinished, or of a wall', () => {
     expect(advanceTo(field([digger(741, 400)], [ditch()]), 1).zombies[0].mood).toBe('wander');
-    expect(advanceTo(field([digger(700, 400)], [ditch({ doneAt: 99 })]), 1).zombies[0].mood).toBe('wander');
+    // One still being dug is a ditch as far as it is dug: 2 units at tick 1, out of notice from here, and 50 units by tick 25.
+    expect(advanceTo(field([digger(700, 400)], [ditch({ doneAt: 100 })]), 1).zombies[0].mood).toBe('wander');
+    expect(advanceTo({ ...field([digger(700, 400)], [ditch({ doneAt: 100 })]), tick: 24 }, 25).zombies[0].mood).toBe('approach');
     expect(advanceTo(field([digger(700, 400)], [ditch({ kind: 'wall', health: 5 })]), 1).zombies[0].mood).toBe('wander');
   });
   it('fill it in with three spadefuls, one every 20 ticks, and it is gone', () => {

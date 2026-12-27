@@ -1,115 +1,105 @@
 import { test, expect } from '@playwright/test';
 import { TestStepHelper } from '../helpers/test-step-helper';
-import { advance, gameState, openTable, sendGeneral, tapField } from '../helpers/battle';
+import { advance, gameState, openTable, orderGeneral } from '../helpers/battle';
 
 test.describe('042 - Wall builders', () => {
-  test('wall builders ring the hole with wall, never closing it, and the zombies find their way out by the gap', async ({ page }, testInfo) => {
+  test('wall builders start where they are made, walk walled ground for nothing, never close a circle, and the zombies find their way out by the gap', async ({ page }, testInfo) => {
     const steps = new TestStepHelper(page, testInfo);
     steps.setMetadata(
       'Wall builders, and zombies find their way',
-      'A wall is no longer tapped onto the field: the wall\'s control recruits a wall builder, for 8 coins and 2 more each time. Like the ditch digger he walks to the nearest corner of the rings round the hole and builds clockwise, a stretch at a time; where a wall already stands ahead, or the stretch ahead is the last that would close the ring, he moves out a ring; after 12 stretches, half the way round, he leaves. Zombies do not run from him but go for him, and two blows kill him. Three builders ring the hole here, all but one stretch, and half ring it again outside that. The zombies are not trapped: a hungry one walks to the gap, out through it and round the end of the outer wall to the headquarters. (Every kind is known from the start in this battle, so that the builders can work in the quiet of the first wave; zombies are hungry and prices rise as in any battle; the seat starts with 60 coins.)'
+      'The wall\'s control recruits a wall builder, for 8 coins and 2 more each time in a wave. Like the ditch digger he starts on the spot where he is made, on the tick he is recruited, and builds clockwise round the circle through that spot, a stretch of 15 degrees at a time, at 1 unit a tick. A wall stops nothing until its stretch is finished. Ground that is walled already he walks, building nothing and spending nothing. He never closes a circle: at the last open stretch he walks 70 units outward, building nothing on the way so that the way out stays open, and starts a new circle. After 12 stretches he leaves. Zombies do not run from him but go for him, two blows kill him, and his unfinished stretch goes with him. Four builders wall the hole in here, all but one stretch, and begin a second circle outside it. Since slice 42 a zombie going to a headquarters finds its way round walls: one that turns hungry inside the circle walks out by the gap, round the end of the outer wall and across the field to the headquarters.'
     );
 
     const control = page.getByTestId('seat-recruit-waller-bottom-1');
     const purse = page.getByTestId('seat-purse-bottom-1');
     const state = () => gameState(page);
     const builder = async (id: string) => (await state()).defenders.find((d) => d.id === id);
+    const wall = async (id: string) => (await state()).works.find((w) => w.id === id);
     const zombie = async (id: string) => (await state()).zombies.find((z) => z.id === id)!;
     /** How far a point is from the hole. */
     const out = (p: { x: number; y: number }) => Math.hypot(p.x - 800, p.y - 450);
-    /** The stretches of wall of a ring that stand, in order. */
-    const standing = async (ring: number) => {
+    /** The stretches of wall of the inner circle (215 units from the hole) that stand. */
+    const inner = async () => {
       const s = await state();
-      return s.works.filter((w) => w.kind === 'wall' && w.ring === ring && w.doneAt <= s.tick).map((w) => w.sector!).sort((a, b) => a - b);
+      return s.works.filter((w) => w.kind === 'wall' && w.doneAt <= s.tick && Math.abs(out({ x: w.ax, y: w.ay }) - 215) < 1 && Math.abs(out({ x: w.bx, y: w.by }) - 215) < 1);
     };
-    const all = (but: number[]) => Array.from({ length: 24 }, (_, j) => j).filter((j) => !but.includes(j));
+    /** Lets the battle run to a tick. */
+    const until = async (tick: number) => advance(page, tick - (await state()).tick);
+    const order = (x: number, y: number) => orderGeneral(page, 'bottom-1', x, y);
 
     await openTable(page, 10, 2, undefined, false, true, 60, true);
     await page.getByTestId('seat-join-bottom-1').click();
     await page.getByTestId('seat-start-bottom-1').click();
     await page.getByTestId('seat-recruit-sentry-bottom-1').click();
     await page.getByTestId('seat-recruit-sentry-bottom-1').click();
-    await sendGeneral(page, 'bottom-1', 587, 507, 132);
-    await control.click();
+    await order(614, 558);
+    await until(135);
     await control.click();
 
-    await steps.step('two-builders-recruited', {
-      description: 'The player posted two sentries at home and walked the general out to (587, 507), a corner of the innermost ring, 220 units from the hole. There, at tick 132, the player recruits two wall builders, one after the other; they stand under the general until the next tick',
+    await steps.step('builder-recruited', {
+      description: 'The player posted two sentries at home and walked the general out to (614, 558), 215 units from the hole. There, at tick 135, the player recruits a wall builder (he is beneath the general\'s token). He walks nowhere: his first stretch is marked out from that spot on the same tick, clockwise round the hole at the general\'s own distance from it',
       verifications: [
-        { spec: 'The first cost 8 coins and the second 10; the purse, 60 less 11 for the sentries, holds 31, and a third will cost 12', check: async () => {
-          await expect(purse).toHaveText('31');
-          await expect(control).toContainText('12');
+        { spec: 'He cost 8 coins: the purse, 60 less 11 for the sentries, holds 41, and the next will cost 10', check: async () => {
+          await expect(purse).toHaveText('41');
+          await expect(control).toContainText('10');
         } },
-        { spec: 'Both stand where the general stands, on corner 11 of ring 0, with 12 stretches and 2 health each', check: async () => {
+        { spec: 'Builder d3 stands where the general stands with 12 stretches and 2 health, at work on stretch w1 of the circle that starts there', check: async () => {
           const s = await state();
-          expect(s.defenders.slice(2)).toEqual([3, 4].map((n) => ({ id: `d${n}`, seat: 'bottom-1', kind: 'waller', px: 587, py: 507, x: 587, y: 507, strikesAt: 0, quarry: null, health: 2, supply: 12, ring: 0, sector: 11 })));
+          expect(s.tick).toBe(135);
+          expect(s.defenders[2]).toEqual({ id: 'd3', seat: 'bottom-1', kind: 'waller', px: 614, py: 558, x: 614, y: 558, strikesAt: 0, quarry: 'w1', health: 2, supply: 12, sx: 614, sy: 558, turned: 0, lap: 0, doing: 'stretch' });
           await expect(page.getByTestId('defender-d3')).toHaveAttribute('data-kind', 'waller');
-        } },
-        { spec: 'The wall control is where the wall\'s control always was, after the ditch digger\'s, and no wall is on the field', check: async () => {
-          await expect(page.locator('[data-testid^="seat-recruit-"][data-testid$="-bottom-1"]').last()).toHaveAttribute('data-testid', 'seat-recruit-waller-bottom-1');
-          await expect(page.getByTestId(/^work-w/)).toHaveCount(0);
-        } }
-      ]
-    });
-
-    await page.getByTestId('general-bottom-1').click();
-    await tapField(page, 1013, 393);
-    await advance(page, 15);
-
-    await steps.step('second-builder-moves-outward', {
-      description: 'The general walks on, across the field. At tick 147 the first builder is raising the stretch ahead of the corner. The second found that stretch taken and is walking out to the next ring, 70 units further from the hole',
-      verifications: [
-        { spec: 'The first builder is at work on stretch 11 of ring 0, begun at tick 133 and due at tick 191', check: async () => {
-          const s = await state();
-          expect(s.works).toEqual([{ id: 'w1', seat: 'bottom-1', kind: 'wall', ax: 587, ay: 507, bx: 580, by: 450, startedAt: 133, doneAt: 191, health: 5, ring: 0, sector: 11 }]);
-          expect(await builder('d3')).toMatchObject({ quarry: 'w1', ring: 0, sector: 11 });
           await expect(page.getByTestId('defender-d3')).toHaveAttribute('data-building', 'true');
         } },
-        { spec: 'The second is bound for corner 11 of ring 1, between the rings, building nothing and with all 12 stretches in him', check: async () => {
-          const d = (await builder('d4'))!;
-          expect(d).toMatchObject({ quarry: null, ring: 1, sector: 11, supply: 12 });
-          expect(out(d)).toBeGreaterThan(220);
-          expect(out(d)).toBeLessThan(290);
-          await expect(page.getByTestId('defender-d4')).toHaveAttribute('data-building', 'false');
+        { spec: 'The stretch runs from (614, 558) to (592.4, 506.2), both 215 units from the hole, begun at tick 135 and due at tick 192', check: async () => {
+          expect((await state()).works).toEqual([{ id: 'w1', seat: 'bottom-1', kind: 'wall', ax: 614, ay: 558, bx: 592.4, by: 506.2, startedAt: 135, doneAt: 192, health: 5 }]);
+          expect(out({ x: 614, y: 558 })).toBeCloseTo(215, 0);
+          expect(out({ x: 592.4, y: 506.2 })).toBeCloseTo(215, 0);
+          await expect(page.getByTestId('work-w1')).toHaveAttribute('data-done', 'false');
+        } },
+        { spec: 'The wall control is where the wall\'s control always was, last on the rail', check: async () => {
+          await expect(page.locator('[data-testid^="seat-recruit-"][data-testid$="-bottom-1"]').last()).toHaveAttribute('data-testid', 'seat-recruit-waller-bottom-1');
         } }
       ]
     });
 
-    await advance(page, 132);
+    await order(986, 342);
+    await until(279);
     await control.click();
-    await page.getByTestId('general-bottom-1').click();
-    await tapField(page, 223, 660);
+    await order(693, 637);
 
-    await steps.step('third-builder-opposite', {
-      description: 'At tick 279 the general, who cut down a zombie on the way past the hole, is at (1013, 393), the opposite corner of the innermost ring. The player recruits a third builder there for 12 coins and sends the general home',
+    await steps.step('second-builder-opposite', {
+      description: 'The general walked on across the field, cutting down a zombie on the way past the hole. At tick 279 they are at (986, 342), the point of the same circle opposite the first. The player recruits a second builder there for 10 coins and sends the general on. The first has raised two stretches and is on his third',
       verifications: [
-        { spec: 'The third builder stands on corner 23 of ring 0, half the ring away from where the first began; the purse holds 21', check: async () => {
-          expect(await builder('d5')).toMatchObject({ kind: 'waller', x: 1013, y: 393, ring: 0, sector: 23, supply: 12, quarry: null });
-          await expect(purse).toHaveText('21');
+        { spec: 'Builder d4 begins at (986, 342), 215 units from the hole on the far side, with stretch w4; the purse holds 33', check: async () => {
+          expect(await builder('d4')).toMatchObject({ kind: 'waller', x: 986, y: 342, sx: 986, sy: 342, doing: 'stretch', quarry: 'w4', supply: 12 });
+          expect(await wall('w4')).toMatchObject({ ax: 986, ay: 342, bx: 1007.6, by: 393.8, startedAt: 279, doneAt: 336 });
+          expect([1600 - 614, 900 - 558]).toEqual([986, 342]);
+          await expect(purse).toHaveText('33');
         } },
-        { spec: 'The first builder has raised two stretches of ring 0 and the second one of ring 1; each is at work on his next', check: async () => {
-          expect(await standing(0)).toEqual([11, 12]);
-          expect(await standing(1)).toEqual([11]);
-          expect(await builder('d3')).toMatchObject({ supply: 10, ring: 0, sector: 13 });
-          expect(await builder('d4')).toMatchObject({ supply: 11, ring: 1, sector: 12 });
+        { spec: 'Builder d3 has 10 stretches left and stands at the end of what is built of his third, 53% of it', check: async () => {
+          expect(await builder('d3')).toMatchObject({ supply: 10, turned: 2, quarry: 'w3' });
+          expect(await inner()).toHaveLength(2);
+          await expect(page.getByTestId('work-w3')).toHaveAttribute('aria-label', 'Wall being built, 53% done');
+          await expect(page.getByTestId('supply-d3')).toHaveAttribute('data-supply', '10');
         } }
       ]
     });
 
-    await advance(page, 551);
+    await until(817);
 
-    await steps.step('first-builder-leaves', {
-      description: 'At tick 830 the first builder has raised his 12 stretches, half the ring, and has left the field: he finished the last a tick ago, at the corner where the third began. The second wave has begun',
+    await steps.step('builder-struck', {
+      description: 'Tick 817: the second wave is out. The first builder is two ticks from finishing his twelfth stretch when a shambler that walked up to him lands a blow: he has 1 health left and wears a red ring. Zombies do not run from a builder. The general has been standing at (693, 637), on the line the second builder\'s wall will take, cutting down what came for them',
       verifications: [
-        { spec: 'The first builder is gone; stretches 11 to 22 of ring 0 are his', check: async () => {
-          const s = await state();
-          expect(s.defenders.map((d) => d.id)).toEqual(['d1', 'd2', 'd4', 'd5']);
-          expect(s.works.filter((w) => w.ring === 0 && w.sector! >= 11 && w.sector! <= 22 && w.doneAt <= 829)).toHaveLength(12);
+        { spec: 'Builder d3 has 1 health of 2 and 1 stretch left; his last stretch, w21, is 96% built', check: async () => {
+          expect(await builder('d3')).toMatchObject({ health: 1, supply: 1, turned: 11, quarry: 'w21' });
+          await expect(page.getByTestId('wounds-d3')).toBeVisible();
+          await expect(page.getByTestId('work-w21')).toHaveAttribute('aria-label', 'Wall being built, 96% done');
         } },
-        { spec: 'The third has raised nine from the far side and has 3 stretches left; two stretches of ring 0 are still open besides the one he is at', check: async () => {
-          expect(await standing(0)).toEqual(all([8, 9, 10]));
-          expect(await builder('d5')).toMatchObject({ supply: 3, ring: 0, sector: 8 });
-          await expect(page.getByTestId('supply-d5')).toHaveAttribute('data-supply', '3');
+        { spec: 'Shambler z12 is at him, attacking', check: async () => {
+          const z = await zombie('z12');
+          const d = (await builder('d3'))!;
+          expect(z).toMatchObject({ kind: 'shambler', mood: 'attack' });
+          expect(Math.hypot(z.x - d.x, z.y - d.y)).toBeLessThanOrEqual(12 + 16 + 1);
         } },
         { spec: 'The battle is in its second wave and the headquarters is whole', check: async () => {
           await expect(page.getByTestId('seat-wave-bottom-1')).toContainText('2');
@@ -118,124 +108,239 @@ test.describe('042 - Wall builders', () => {
       ]
     });
 
-    await advance(page, 88);
+    await until(819);
 
-    await steps.step('ring-is-not-closed', {
-      description: 'At tick 918 the third builder has come to the corner at (609, 560) with one stretch left in him. The stretch ahead is the last one open: it would close the ring. He does not build it; he moves out to the next ring. A runner, z16, is already at him',
+    await steps.step('first-builder-leaves', {
+      description: 'Tick 819: he finishes the stretch before the next blow and leaves the field, spent. His twelve stretches stand, half the circle, from where he was made to where the second builder was made',
       verifications: [
-        { spec: 'Ring 0 stands all the way round but for stretch 10, from (609, 560) to (587, 507): 23 stretches of 24', check: async () => {
-          expect(await standing(0)).toEqual(all([10]));
-          expect((await state()).works.filter((w) => w.ring === 0)).toHaveLength(23);
+        { spec: 'Builder d3 is gone; his twelfth stretch ends at (986, 342), where d4 began', check: async () => {
+          expect((await state()).defenders.map((d) => d.id)).toEqual(['d1', 'd2', 'd4']);
+          expect(await wall('w21')).toMatchObject({ bx: 986, by: 342, doneAt: 819 });
+          await expect(page.getByTestId('work-w21')).toHaveAttribute('data-done', 'true');
         } },
-        { spec: 'The builder is bound for corner 10 of ring 1, building nothing, his last stretch still in him', check: async () => {
-          expect(await builder('d5')).toMatchObject({ x: 609, y: 560, ring: 1, sector: 10, supply: 1, quarry: null });
+        { spec: 'Of the circle 21 stretches stand: his twelve and nine of d4\'s, who is on his tenth with 3 left', check: async () => {
+          expect(await inner()).toHaveLength(21);
+          expect(await builder('d4')).toMatchObject({ supply: 3, turned: 9, quarry: 'w22' });
+        } }
+      ]
+    });
+
+    await until(869);
+    await control.click();
+    await order(900, 720);
+
+    await steps.step('recruited-on-the-wall', {
+      description: 'Tick 869: the second builder is raising his eleventh stretch, which starts where the general stands. The player recruits a third builder there, for 8 coins: the price starts again with each wave. The stretch ahead of him is walled already, or going up, so he builds nothing: he walks it, behind the second builder. The general is sent on to (900, 720)',
+      verifications: [
+        { spec: 'Builder d5 stands at (693, 637) with 12 stretches, walking, with no work of his own', check: async () => {
+          expect(await builder('d5')).toMatchObject({ kind: 'waller', x: 693, y: 637, sx: 693, sy: 637, doing: 'walk', quarry: null, supply: 12, turned: 0 });
+          await expect(page.getByTestId('defender-d5')).toHaveAttribute('data-doing', 'walk');
+          await expect(page.getByTestId('defender-d5')).toHaveAttribute('data-building', 'false');
+        } },
+        { spec: 'No stretch was begun for him: the last on the field is still w23, d4\'s, from (692.9, 636.5), 35% built', check: async () => {
+          const s = await state();
+          expect(s.worksStarted).toBe(23);
+          expect(await wall('w23')).toMatchObject({ ax: 692.9, ay: 636.5, bx: 648.3, by: 602.5, startedAt: 849, doneAt: 906 });
+          expect(await builder('d4')).toMatchObject({ quarry: 'w23', supply: 2 });
+        } },
+        { spec: 'The purse, 49 with the bounties of nine zombies, holds 41', check: async () => {
+          expect((await state()).defeated).toBe(9);
+          await expect(purse).toHaveText('41');
+        } }
+      ]
+    });
+
+    await until(906);
+
+    await steps.step('circle-is-not-closed', {
+      description: 'Tick 906: the second builder has finished his eleventh stretch, at (648.3, 602.5), with one stretch left in him. The stretch ahead, to where the first builder began, is the last one open: it would close the circle. He does not build it; he turns outward. The third builder is walking the stretch behind him',
+      verifications: [
+        { spec: 'The circle stands all the way round but for the stretch from (648.3, 602.5) to (614, 558): 23 stretches of 24', check: async () => {
+          const walls = await inner();
+          expect(walls).toHaveLength(23);
+          expect((await state()).works).toHaveLength(23);
+          expect(walls.some((w) => Math.hypot(w.ax - 648.3, w.ay - 602.5) < 1)).toBe(false);
+          expect(walls.some((w) => Math.hypot(w.bx - 648.3, w.by - 602.5) < 1)).toBe(true);
+          expect(walls.some((w) => w.ax === 614 && w.ay === 558)).toBe(true);
+        } },
+        { spec: 'Builder d4 is bound outward for (598.9, 652.1), 285 units from the hole, building nothing, his last stretch still in him', check: async () => {
+          expect(await builder('d4')).toMatchObject({ x: 648.3, y: 602.5, doing: 'out', quarry: null, supply: 1, sx: 598.9, sy: 652.1, turned: 0 });
+          expect(out({ x: 598.9, y: 652.1 })).toBeCloseTo(285, 0);
+          await expect(page.getByTestId('defender-d4')).toHaveAttribute('data-doing', 'out');
+        } },
+        { spec: 'Builder d5 is 20 units behind on the walled stretch, with all 12 stretches in him and no supply ring', check: async () => {
+          const d = (await builder('d5'))!;
+          expect(d).toMatchObject({ doing: 'walk', quarry: null, supply: 12 });
+          expect(Math.hypot(d.x - 648.3, d.y - 602.5)).toBeCloseTo(19.5, 0);
+          await expect(page.getByTestId('supply-d5')).toHaveCount(0);
         } },
         { spec: 'Nothing crumbled: no rubble lies', check: async () => {
           expect((await state()).rubble).toEqual([]);
-        } },
-        { spec: 'Runner z16 is within reach of him, winding up its blow', check: async () => {
-          const z = await zombie('z16');
-          const d = (await builder('d5'))!;
-          expect(z).toMatchObject({ kind: 'runner', mood: 'attack' });
-          expect(Math.hypot(z.x - d.x, z.y - d.y)).toBeLessThanOrEqual(12 + 16 + 1e-6);
         } }
       ]
     });
 
-    await advance(page, 71);
+    await until(935);
 
-    await steps.step('builder-struck', {
-      description: 'He outwalked the runner on his way out and began a stretch on ring 1, beside the second builder\'s wall. The runner caught him up at work on it: at tick 989 it lands its first blow',
+    await steps.step('outward-without-a-wall', {
+      description: 'Tick 935: the second builder walked the 70 units out at 2.5 units a tick and built nothing on the way: a wall there would shut the way out. At (598.9, 652.1) he begins the first stretch of a new circle, 285 units from the hole. The third builder came to the gap at tick 926, would not close the circle either, and is following him out',
       verifications: [
-        { spec: 'The builder has 1 health left of 2, and his wounds show', check: async () => {
-          expect(await builder('d5')).toMatchObject({ health: 1, ring: 1, sector: 10, quarry: 'w35' });
-          await expect(page.getByTestId('wounds-d5')).toBeVisible();
+        { spec: 'Builder d4 is at work on w24, from (598.9, 652.1) to (553.4, 593.2), due at tick 1010', check: async () => {
+          expect(await builder('d4')).toMatchObject({ x: 598.9, y: 652.1, doing: 'stretch', quarry: 'w24', supply: 1 });
+          expect(await wall('w24')).toMatchObject({ ax: 598.9, ay: 652.1, bx: 553.4, by: 593.2, startedAt: 935, doneAt: 1010 });
         } },
-        { spec: 'His stretch, from (549, 595) to (520, 525), is going up', check: async () => {
+        { spec: 'No wall joins the circles: w24 is the 24th work begun, and the 23 before it are the inner circle', check: async () => {
           const s = await state();
-          expect(s.works.find((w) => w.id === 'w35')).toMatchObject({ kind: 'wall', ring: 1, sector: 10, ax: 549, ay: 595, bx: 520, by: 525 });
-          await expect(page.getByTestId('work-w35')).toHaveAttribute('data-done', 'false');
+          expect(s.worksStarted).toBe(24);
+          expect(s.works).toHaveLength(24);
+          expect(await inner()).toHaveLength(23);
         } },
-        { spec: 'The runner\'s next blow is due at tick 1009', check: async () => {
-          expect(await zombie('z16')).toMatchObject({ mood: 'attack', strikesAt: 1009 });
+        { spec: 'Builder d5 is on his way out between the circles, building nothing, with 12 stretches', check: async () => {
+          const d = (await builder('d5'))!;
+          expect(d).toMatchObject({ doing: 'out', quarry: null, supply: 12 });
+          expect(out(d)).toBeGreaterThan(215);
+          expect(out(d)).toBeLessThan(285);
         } }
       ]
     });
 
-    await advance(page, 20);
+    await until(960);
+    await control.click();
+    await order(223, 660);
+
+    await steps.step('fourth-builder', {
+      description: 'Tick 960: the general reached (900, 720) at tick 944, below the hole and 288 units from it. The player recruits a fourth builder there for 10 coins and sends the general home. This one is on open ground and builds from the first tick',
+      verifications: [
+        { spec: 'Builder d6 begins at (900, 720) with stretch w25, to (826.7, 736.7); the purse holds 31', check: async () => {
+          expect(await builder('d6')).toMatchObject({ x: 900, y: 720, sx: 900, sy: 720, doing: 'stretch', quarry: 'w25', supply: 12 });
+          expect(await wall('w25')).toMatchObject({ ax: 900, ay: 720, bx: 826.7, by: 736.7, startedAt: 960, doneAt: 1036 });
+          await expect(purse).toHaveText('31');
+        } },
+        { spec: 'Builder d5 has come to the new circle and walks the stretch d4 is raising, still with 12 stretches', check: async () => {
+          expect(await builder('d5')).toMatchObject({ doing: 'walk', quarry: null, supply: 12, sx: 598.9, sy: 652.6 });
+        } }
+      ]
+    });
+
+    await until(1030);
+
+    await steps.step('builds-on-beyond', {
+      description: 'Tick 1030: the second builder finished his twelfth stretch at tick 1010 and left. The third walked it to its end and, where the wall stops, begins to build, his 12 stretches untouched',
+      verifications: [
+        { spec: 'Builder d4 is gone and his stretch of the new circle stands', check: async () => {
+          expect((await state()).defenders.map((d) => d.id)).toEqual(['d1', 'd2', 'd5', 'd6']);
+          await expect(page.getByTestId('work-w24')).toHaveAttribute('data-done', 'true');
+        } },
+        { spec: 'Builder d5 raises his first stretch, w26, from (553.3, 593.6), with 12 stretches', check: async () => {
+          expect(await builder('d5')).toMatchObject({ x: 553.3, y: 593.6, doing: 'stretch', quarry: 'w26', supply: 12, turned: 1 });
+          expect(await wall('w26')).toMatchObject({ ax: 553.3, ay: 593.6, bx: 524.5, by: 524.9, startedAt: 1030, doneAt: 1105 });
+          await expect(page.getByTestId('supply-d5')).toHaveCount(0);
+        } }
+      ]
+    });
+
+    await until(1090);
+
+    await steps.step('zombie-in-the-gap', {
+      description: 'Shambler z14 turned hungry at tick 966 inside the circle, with the wall across its straight way to the headquarters. It did not stand at the wall: at tick 1090 it is walking out through the gap',
+      verifications: [
+        { spec: 'z14 is marching on the headquarters and is in the gap: 216 units from the hole, between the wall ends at (648.3, 602.5) and (614, 558), at least 19 units from each', check: async () => {
+          const z = await zombie('z14');
+          expect(z).toMatchObject({ kind: 'shambler', mood: 'hunt' });
+          expect(out(z)).toBeGreaterThan(210);
+          expect(out(z)).toBeLessThan(220);
+          expect(Math.hypot(z.x - 648.3, z.y - 602.5)).toBeGreaterThanOrEqual(19);
+          expect(Math.hypot(z.x - 614, z.y - 558)).toBeGreaterThanOrEqual(19);
+          expect(Math.hypot(z.x - 648.3, z.y - 602.5) + Math.hypot(z.x - 614, z.y - 558)).toBeLessThan(60);
+        } },
+        { spec: 'The inner circle still stands for 23 stretches of 24', check: async () => {
+          expect(await inner()).toHaveLength(23);
+        } }
+      ]
+    });
+
+    await until(1170);
+
+    await steps.step('out-between-the-walls', {
+      description: 'Tick 1170: it turned along the inside of the outer wall and has come out past its end at (598.9, 652.1), with open field between it and the headquarters. The fourth builder is raising his fourth stretch a little way off',
+      verifications: [
+        { spec: 'z14 is 273 units from the hole, outside the inner circle, still marching', check: async () => {
+          const z = await zombie('z14');
+          expect(z.mood).toBe('hunt');
+          expect(out(z)).toBeGreaterThan(268);
+          expect(out(z)).toBeLessThan(278);
+        } },
+        { spec: 'It passed the end of the outer wall at (598.9, 652.1) no nearer than 19 units, and is beyond it', check: async () => {
+          const z = await zombie('z14');
+          expect(Math.hypot(z.x - 598.9, z.y - 652.1)).toBeGreaterThan(19);
+          expect(z.y).toBeGreaterThan(652.1);
+        } },
+        { spec: 'Builder d6 has raised two stretches and is 76% through his third, w29, with 10 left', check: async () => {
+          expect(await builder('d6')).toMatchObject({ supply: 10, turned: 2, quarry: 'w29' });
+          await expect(page.getByTestId('work-w29')).toHaveAttribute('aria-label', 'Wall being built, 76% done');
+        } }
+      ]
+    });
+
+    await until(1222);
+
+    await steps.step('zombies-at-the-builder', {
+      description: 'It noticed the fourth builder at tick 1174 and went for him, and so did shambler z11 behind it. Both reached him at tick 1203. At tick 1222 he is still building towards them, unhurt, his fourth stretch 45% up; both blows are due on the next tick',
+      verifications: [
+        { spec: 'Builder d6 has 2 health and 9 stretches left, at work on w31 from (679.8, 711.6)', check: async () => {
+          expect(await builder('d6')).toMatchObject({ health: 2, supply: 9, turned: 3, quarry: 'w31' });
+          expect(await wall('w31')).toMatchObject({ ax: 679.8, ay: 711.6, bx: 616.2, by: 671.6, startedAt: 1188, doneAt: 1264 });
+          await expect(page.getByTestId('work-w31')).toHaveAttribute('aria-label', 'Wall being built, 45% done');
+        } },
+        { spec: 'Shamblers z11 and z14 are attacking, each with a blow due at tick 1223', check: async () => {
+          expect(await zombie('z11')).toMatchObject({ kind: 'shambler', mood: 'attack', strikesAt: 1223 });
+          expect(await zombie('z14')).toMatchObject({ kind: 'shambler', mood: 'attack', strikesAt: 1223 });
+        } }
+      ]
+    });
+
+    await until(1223);
 
     await steps.step('builder-killed', {
-      description: 'At tick 1009 the second blow kills him, and the stretch he had not finished goes with him. What was finished stands',
+      description: 'Tick 1223: the two blows land together and kill him, and the stretch he had not finished goes with him: a wall is nothing until its stretch is finished. What was finished stands',
       verifications: [
         { spec: 'The builder is gone and so is his unfinished stretch, leaving no rubble', check: async () => {
           const s = await state();
-          expect(s.defenders.map((d) => d.id)).toEqual(['d1', 'd2', 'd4']);
-          expect(s.works.find((w) => w.id === 'w35')).toBeUndefined();
+          expect(s.defenders.map((d) => d.id)).toEqual(['d1', 'd2', 'd5']);
+          expect(s.works.find((w) => w.id === 'w31')).toBeUndefined();
           expect(s.rubble).toEqual([]);
-          await expect(page.getByTestId('defender-d5')).toHaveCount(0);
-          await expect(page.getByTestId('work-w35')).toHaveCount(0);
+          await expect(page.getByTestId('defender-d6')).toHaveCount(0);
+          await expect(page.getByTestId('work-w31')).toHaveCount(0);
         } },
-        { spec: 'Ring 0 still stands for 23 stretches of 24', check: async () => {
-          expect(await standing(0)).toEqual(all([10]));
+        { spec: 'His three finished stretches stand, from (900, 720) to (679.8, 711.6)', check: async () => {
+          for (const id of ['w25', 'w27', 'w29']) await expect(page.getByTestId(`work-${id}`)).toHaveAttribute('data-done', 'true');
+          expect(await wall('w29')).toMatchObject({ bx: 679.8, by: 711.6 });
+        } },
+        { spec: 'The inner circle still stands for 23 stretches of 24', check: async () => {
+          expect(await inner()).toHaveLength(23);
         } }
       ]
     });
 
-    await advance(page, 113);
-
-    await steps.step('zombie-in-the-gap', {
-      description: 'The second builder raised his 12 stretches of ring 1 and left at tick 1073. Zombie z11 turned hungry at tick 870 on the far side of the hole from the headquarters, with the wall across its straight way there. It did not stand at the wall: at tick 1122 it is walking out through the gap',
-      verifications: [
-        { spec: 'Ring 1 stands from stretch 11 to stretch 22, outside the wall of ring 0, and no builder is left', check: async () => {
-          expect(await standing(1)).toEqual([11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]);
-          expect((await state()).defenders.map((d) => d.kind)).toEqual(['sentry', 'sentry']);
-        } },
-        { spec: 'z11 is marching on the headquarters and is in the gap: on the ring, 220 units from the hole, between the corners at (609, 560) and (587, 507), at least 19 units from each', check: async () => {
-          const z = await zombie('z11');
-          expect(z.mood).toBe('hunt');
-          expect(out(z)).toBeGreaterThan(215);
-          expect(out(z)).toBeLessThan(225);
-          expect(Math.hypot(z.x - 609, z.y - 560)).toBeGreaterThanOrEqual(19);
-          expect(Math.hypot(z.x - 587, z.y - 507)).toBeGreaterThanOrEqual(19);
-          expect(Math.hypot(z.x - 609, z.y - 560) + Math.hypot(z.x - 587, z.y - 507)).toBeLessThan(60);
-        } }
-      ]
-    });
-
-    await advance(page, 62);
-
-    await steps.step('out-between-the-walls', {
-      description: 'At tick 1184 it has come out between the walls: past the end of the outer wall at (520, 525) and beyond the second ring, with open field between it and the headquarters',
-      verifications: [
-        { spec: 'z11 is 290 units from the hole, outside both rings, still marching', check: async () => {
-          const z = await zombie('z11');
-          expect(z.mood).toBe('hunt');
-          expect(out(z)).toBeGreaterThanOrEqual(290);
-          expect(out(z)).toBeLessThan(293);
-        } },
-        { spec: 'It passed the end of the outer wall at (520, 525) no nearer than 19 units', check: async () => {
-          const z = await zombie('z11');
-          expect(Math.hypot(z.x - 520, z.y - 525)).toBeGreaterThan(19);
-          expect(z.y).toBeGreaterThan(525);
-        } }
-      ]
-    });
-
-    await advance(page, 195);
+    await until(1462);
 
     await steps.step('zombie-reaches-the-defence', {
-      description: 'At tick 1379 it has crossed the field to the headquarters, where the sentries are waiting: it turns and runs from them.',
+      description: 'With nobody left to go for, z14 marched on. At tick 1462 it has crossed the field to the headquarters, where the sentries are waiting: it turns and runs from them. The third builder is still at work on the outer circle, with 7 stretches left',
       verifications: [
-        { spec: 'z11 is within 140 units of the headquarters at (223, 750), running from a sentry', check: async () => {
-          const z = await zombie('z11');
+        { spec: 'z14 is within 160 units of the headquarters at (223, 750), running from a sentry', check: async () => {
+          const z = await zombie('z14');
           expect(z.mood).toBe('flee');
-          expect(Math.hypot(z.x - 223, z.y - 750)).toBeLessThan(140);
-          await expect(page.getByTestId('zombie-z11')).toHaveAttribute('data-mood', 'flee');
+          expect(Math.hypot(z.x - 223, z.y - 750)).toBeLessThan(160);
+          await expect(page.getByTestId('zombie-z14')).toHaveAttribute('data-mood', 'flee');
+        } },
+        { spec: 'Builder d5 has raised five stretches of the outer circle and has 7 left', check: async () => {
+          expect(await builder('d5')).toMatchObject({ supply: 7, doing: 'stretch', quarry: 'w34' });
+          await expect(page.getByTestId('supply-d5')).toHaveAttribute('data-supply', '7');
         } },
         { spec: 'The headquarters has not been touched, both sentries stand, and no event was rejected', check: async () => {
           const s = await state();
           expect(s.hqs[0].health).toBe(20);
-          expect(s.defenders.map((d) => d.kind)).toEqual(['sentry', 'sentry']);
+          expect(s.defenders.map((d) => d.kind)).toEqual(['sentry', 'sentry', 'waller']);
           expect(s.diagnostics).toEqual([]);
         } }
       ]
