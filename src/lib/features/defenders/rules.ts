@@ -2,7 +2,7 @@ import { HOLE, type Point } from '$features/map/world';
 import type { DefenderKind, GameState } from '$lib/game/state';
 
 export const STARTING_PURSE = 10;
-export const SWORDSMAN = {
+export const SENTRY = {
   cost: 5,
   radius: 16,
   /** A brute's blows he can take. */
@@ -62,10 +62,10 @@ export const FLAMER = {
   spread: 0.866
 } as const;
 
-export const DEFENDER_KINDS: readonly DefenderKind[] = ['swordsman', 'archer', 'netter', 'flamer'];
-export const COST: Record<DefenderKind, number> = { swordsman: SWORDSMAN.cost, archer: ARCHER.cost, netter: NETTER.cost, flamer: FLAMER.cost };
+export const DEFENDER_KINDS: readonly DefenderKind[] = ['sentry', 'archer', 'netter', 'flamer'];
+export const COST: Record<DefenderKind, number> = { sentry: SENTRY.cost, archer: ARCHER.cost, netter: NETTER.cost, flamer: FLAMER.cost };
 /** What each recruit of a kind adds to the price of the seat's next one of that kind: a fifth of what the first costs, to the nearest coin. */
-export const DEARER: Record<DefenderKind, number> = { swordsman: 1, archer: 2, netter: 1, flamer: 2 };
+export const DEARER: Record<DefenderKind, number> = { sentry: 1, archer: 2, netter: 1, flamer: 2 };
 
 /**
  * What a seat pays for its next defender of a kind: the kind's cost, and more for every one of
@@ -77,9 +77,9 @@ export function price(state: GameState, seat: string, kind: DefenderKind): numbe
 }
 
 /** How many of a brute's blows each kind can take. */
-export const HEALTH: Record<DefenderKind, number> = { swordsman: SWORDSMAN.health, archer: ARCHER.health, netter: NETTER.health, flamer: FLAMER.health };
-/** What each kind can do before it is spent: a swordsman's blows, an archer's arrows, a net-thrower's nets, a flamethrower's bursts. */
-export const SUPPLY: Record<DefenderKind, number> = { swordsman: SWORDSMAN.supply, archer: ARCHER.supply, netter: NETTER.supply, flamer: FLAMER.supply };
+export const HEALTH: Record<DefenderKind, number> = { sentry: SENTRY.health, archer: ARCHER.health, netter: NETTER.health, flamer: FLAMER.health };
+/** What each kind can do before it is spent: a sentry's blows, an archer's arrows, a net-thrower's nets, a flamethrower's bursts. */
+export const SUPPLY: Record<DefenderKind, number> = { sentry: SENTRY.supply, archer: ARCHER.supply, netter: NETTER.supply, flamer: FLAMER.supply };
 /** Every defender is this big: a brute strikes one from its own radius plus this. */
 export const DEFENDER_RADIUS = 16;
 export const isDefenderKind = (kind: unknown): kind is DefenderKind => DEFENDER_KINDS.includes(kind as DefenderKind);
@@ -92,7 +92,7 @@ export const tooNearHole = (p: Point) => Math.hypot(p.x - HOLE.x, p.y - HOLE.y) 
 /** Why a seat cannot recruit a defender of some kind right now: not enough coins, its general is out of action, or its general stands too near the hole. Null when it can. */
 export type Blocked = 'coins' | 'out' | 'hole' | null;
 
-export function recruitBlocked(state: GameState, seat: string, kind: DefenderKind = 'swordsman'): Blocked {
+export function recruitBlocked(state: GameState, seat: string, kind: DefenderKind = 'sentry'): Blocked {
   if ((state.purses[seat] ?? 0) < price(state, seat, kind)) return 'coins';
   const general = state.generals.find((g) => g.seat === seat);
   if (general && general.outUntil > 0) return 'out';

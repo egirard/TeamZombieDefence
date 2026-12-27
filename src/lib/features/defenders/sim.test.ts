@@ -10,8 +10,8 @@ beforeEach(resetSequence);
 const zombie = (id: string, x: number, y: number, extra: Partial<ZombieState> = {}): ZombieState => ({
   id, kind: 'shambler', x, y, dx: 1, dy: 0, legEnds: 99999, mood: 'wander', health: 2, born: 99999, strikesAt: 0, heldUntil: 0, ...extra
 });
-const swordsman = (x: number, y: number, extra: Partial<DefenderState> = {}): DefenderState => ({
-  id: 'd1', seat: 'bottom-1', kind: 'swordsman', px: x, py: y, x, y, strikesAt: 0, quarry: null, health: 4, supply: 99, ...extra
+const sentry = (x: number, y: number, extra: Partial<DefenderState> = {}): DefenderState => ({
+  id: 'd1', seat: 'bottom-1', kind: 'sentry', px: x, py: y, x, y, strikesAt: 0, quarry: null, health: 4, supply: 99, ...extra
 });
 /** A battle with the hole silenced and the given units placed by hand, far from the bottom headquarters. */
 const field = (zombies: ZombieState[], defenders: DefenderState[], seats = ['bottom-1']): GameState => ({
@@ -22,40 +22,40 @@ const field = (zombies: ZombieState[], defenders: DefenderState[], seats = ['bot
 });
 
 describe('guardTarget', () => {
-  it('is the zombie nearest the swordsman among those within 150 units of his post', () => {
-    const d = swordsman(300, 300, { x: 400, y: 300 });
+  it('is the zombie nearest the sentry among those within 150 units of his post', () => {
+    const d = sentry(300, 300, { x: 400, y: 300 });
     expect(guardTarget(d, [zombie('far', 451, 300), zombie('a', 200, 300), zombie('b', 440, 300)])?.id).toBe('b');
   });
   it('is nobody when the circle is clear', () => {
-    expect(guardTarget(swordsman(300, 300), [zombie('far', 451, 300)])).toBeNull();
+    expect(guardTarget(sentry(300, 300), [zombie('far', 451, 300)])).toBeNull();
   });
 });
 
 describe('quarryOf', () => {
   it('keeps the zombie he is after while it is within 220 units of his post, even when another is nearer', () => {
-    const d = swordsman(300, 300, { quarry: 'a' });
+    const d = sentry(300, 300, { quarry: 'a' });
     expect(quarryOf(d, [zombie('a', 520, 300), zombie('b', 310, 300)])?.id).toBe('a');
   });
   it('gives it up beyond that and takes the nearest in his circle, if any', () => {
-    const d = swordsman(300, 300, { quarry: 'a' });
+    const d = sentry(300, 300, { quarry: 'a' });
     expect(quarryOf(d, [zombie('a', 521, 300), zombie('b', 310, 300)])?.id).toBe('b');
     expect(quarryOf(d, [zombie('a', 521, 300)])).toBeNull();
   });
 });
 
-describe('a swordsman', () => {
+describe('a sentry', () => {
   it('stands at his post while his circle is clear', () => {
-    const s = advanceTo(field([zombie('z', 300, 100)], [swordsman(300, 300)]), 30);
+    const s = advanceTo(field([zombie('z', 300, 100)], [sentry(300, 300)]), 30);
     expect(s.defenders[0]).toMatchObject({ x: 300, y: 300, quarry: null });
   });
   it('runs 2.5 units a tick at a zombie in his circle', () => {
-    const s = advanceTo(field([zombie('z', 300, 180, { dx: 0, dy: 0 })], [swordsman(300, 300)]), 1);
+    const s = advanceTo(field([zombie('z', 300, 180, { dx: 0, dy: 0 })], [sentry(300, 300)]), 1);
     expect(s.defenders[0]).toMatchObject({ x: 300, quarry: 'z' });
     expect(s.defenders[0].y).toBeCloseTo(297.5, 9);
   });
   it('stops 25 units short, strikes 5 ticks after getting there and again 5 later, and the zombie is gone', () => {
     // The zombie is pinned against the top edge so it cannot run.
-    let s = field([zombie('z', 300, 12)], [swordsman(300, 60)]);
+    let s = field([zombie('z', 300, 12)], [sentry(300, 60)]);
     s = advanceTo(s, 10);
     expect(s.defenders[0].y).toBeCloseTo(37, 6);
     expect(s.defenders[0].strikesAt).toBe(15);
@@ -67,7 +67,7 @@ describe('a swordsman', () => {
     expect(s.defeated).toBe(1);
   });
   it('walks back to his post when there is nothing left to chase', () => {
-    let s = advanceTo(field([zombie('z', 300, 12)], [swordsman(300, 60)]), 20);
+    let s = advanceTo(field([zombie('z', 300, 12)], [sentry(300, 60)]), 20);
     expect(s.defenders[0].y).toBeLessThan(60);
     s = advanceTo(s, 40);
     expect(s.defenders[0]).toMatchObject({ x: 300, y: 60, quarry: null, strikesAt: 0 });
@@ -76,30 +76,30 @@ describe('a swordsman', () => {
 
 describe('bounty', () => {
   it('shares the 2 coins for a shambler between the purses', () => {
-    const s = advanceTo(field([zombie('z', 300, 12)], [swordsman(300, 60)], ['bottom-1', 'right-1']), 20);
+    const s = advanceTo(field([zombie('z', 300, 12)], [sentry(300, 60)], ['bottom-1', 'right-1']), 20);
     expect(s.purses).toEqual({ 'bottom-1': 11, 'right-1': 11 });
   });
 });
 
-describe('a shambler that notices a swordsman', () => {
+describe('a shambler that notices a sentry', () => {
   it('runs straight away from him at its own speed', () => {
-    const s = advanceTo(field([zombie('z', 390, 300)], [swordsman(300, 300)]), 1);
+    const s = advanceTo(field([zombie('z', 390, 300)], [sentry(300, 300)]), 1);
     expect(s.zombies[0].mood).toBe('flee');
     expect(s.zombies[0].x).toBeCloseTo(391.2, 9);
     expect(s.zombies[0].y).toBeCloseTo(300, 9);
   });
   it('does not notice one more than 90 units away', () => {
-    const s = advanceTo(field([zombie('z', 300, 100, { dx: 0, dy: -1 })], [swordsman(300, 300, { px: 900, py: 800 })]), 1);
+    const s = advanceTo(field([zombie('z', 300, 100, { dx: 0, dy: -1 })], [sentry(300, 300, { px: 900, py: 800 })]), 1);
     expect(s.zombies[0].mood).toBe('wander');
   });
   it('flees even when a headquarters is in sight', () => {
-    const s = advanceTo(field([zombie('z', 223, 640)], [swordsman(223, 600)]), 1);
+    const s = advanceTo(field([zombie('z', 223, 640)], [sentry(223, 600)]), 1);
     expect(s.zombies[0].mood).toBe('flee');
     expect(s.zombies[0].y).toBeGreaterThan(640);
   });
   it('goes back to wandering on a new heading once he is out of sight', () => {
-    // The swordsman's post is far away on the other side, so he walks off and the zombie is left alone.
-    let s = field([zombie('z', 380, 300)], [swordsman(300, 300, { px: 30, py: 300 })]);
+    // The sentry's post is far away on the other side, so he walks off and the zombie is left alone.
+    let s = field([zombie('z', 380, 300)], [sentry(300, 300, { px: 30, py: 300 })]);
     s = advanceTo(s, 1);
     expect(s.zombies[0].mood).toBe('flee');
     s = advanceTo(s, 60);
@@ -108,10 +108,10 @@ describe('a shambler that notices a swordsman', () => {
   });
 });
 
-describe('the seeded battle with one swordsman in front of the headquarters', () => {
+describe('the seeded battle with one sentry in front of the headquarters', () => {
   it('wins a one-wave battle at tick 1474, where the undefended one had fallen at 961', () => {
     let s = battle(1234, ['bottom-1'], { waves: 1 });
-    s = { ...s, defenders: [swordsman(223, 660)], purses: { 'bottom-1': 5 } };
+    s = { ...s, defenders: [sentry(223, 660)], purses: { 'bottom-1': 5 } };
     s = advanceTo(s, 2250);
     expect(s).toMatchObject({ phase: 'won', defeated: 10, purses: { 'bottom-1': 25 } });
     expect(s.tick).toBe(1474);
@@ -120,7 +120,7 @@ describe('the seeded battle with one swordsman in front of the headquarters', ()
 });
 
 describe('an archer', () => {
-  const archer = (x: number, y: number, extra: Partial<DefenderState> = {}): DefenderState => swordsman(x, y, { kind: 'archer', ...extra });
+  const archer = (x: number, y: number, extra: Partial<DefenderState> = {}): DefenderState => sentry(x, y, { kind: 'archer', ...extra });
   const still = (id: string, x: number, y: number) => zombie(id, x, y, { dx: 0, dy: 0 });
 
   it('aims at the nearest zombie within 180 units of his post, and keeps to the one he is aiming at', () => {
@@ -154,7 +154,7 @@ describe('an archer', () => {
 });
 
 describe('a net-thrower', () => {
-  const netter = (x: number, y: number, extra: Partial<DefenderState> = {}): DefenderState => swordsman(x, y, { kind: 'netter', ...extra });
+  const netter = (x: number, y: number, extra: Partial<DefenderState> = {}): DefenderState => sentry(x, y, { kind: 'netter', ...extra });
   // Zombies that stand still, out of his sight (beyond 90 units) so that they do not run.
   const still = (id: string, x: number, y: number, extra: Partial<ZombieState> = {}) => zombie(id, x, y, { dx: 0, dy: 0, ...extra });
 
@@ -202,7 +202,7 @@ describe('a net-thrower', () => {
 });
 
 describe('a flamethrower', () => {
-  const flamer = (x: number, y: number, extra: Partial<DefenderState> = {}): DefenderState => swordsman(x, y, { kind: 'flamer', ...extra });
+  const flamer = (x: number, y: number, extra: Partial<DefenderState> = {}): DefenderState => sentry(x, y, { kind: 'flamer', ...extra });
   // Netted for the whole test, so that they stand in the flame and do not run.
   const pinned = (id: string, x: number, y: number, extra: Partial<ZombieState> = {}) => zombie(id, x, y, { heldUntil: 9999, ...extra });
 
@@ -257,39 +257,39 @@ describe('a flamethrower', () => {
 describe('supply', () => {
   const still = (id: string, x: number, y: number, extra: Partial<ZombieState> = {}) => zombie(id, x, y, { dx: 0, dy: 0, ...extra });
 
-  it('is 24 blows for a swordsman, 20 arrows for an archer, 8 nets for a net-thrower and 30 bursts for a flamethrower', () => {
-    expect(SUPPLY).toEqual({ swordsman: 24, archer: 20, netter: 8, flamer: 30 });
+  it('is 24 blows for a sentry, 20 arrows for an archer, 8 nets for a net-thrower and 30 bursts for a flamethrower', () => {
+    expect(SUPPLY).toEqual({ sentry: 24, archer: 20, netter: 8, flamer: 30 });
   });
-  it('goes down by one with every blow of a swordsman, and not while he only runs', () => {
+  it('goes down by one with every blow of a sentry, and not while he only runs', () => {
     // The zombie is pinned against the top edge so it cannot run: the blows land at ticks 15 and 20.
-    let s = advanceTo(field([zombie('z', 300, 12)], [swordsman(300, 60, { supply: 24 })]), 14);
+    let s = advanceTo(field([zombie('z', 300, 12)], [sentry(300, 60, { supply: 24 })]), 14);
     expect(s.defenders[0].supply).toBe(24);
     s = advanceTo(s, 15);
     expect(s.defenders[0].supply).toBe(23);
     expect(advanceTo(s, 20).defenders[0].supply).toBe(22);
   });
-  it('sends a swordsman from the field with his last blow, which still lands', () => {
-    let s = advanceTo(field([zombie('z', 300, 12)], [swordsman(300, 60, { supply: 1 })]), 14);
+  it('sends a sentry from the field with his last blow, which still lands', () => {
+    let s = advanceTo(field([zombie('z', 300, 12)], [sentry(300, 60, { supply: 1 })]), 14);
     expect(s.defenders).toHaveLength(1);
     s = advanceTo(s, 15);
     expect(s.defenders).toEqual([]);
     expect(s.zombies[0].health).toBe(1);
   });
   it('goes down by one with every arrow, and the archer leaves when the quiver is empty', () => {
-    let s = advanceTo(field([still('z', 300, 150, { health: 9 })], [swordsman(300, 300, { kind: 'archer', supply: 2 })]), 16);
+    let s = advanceTo(field([still('z', 300, 150, { health: 9 })], [sentry(300, 300, { kind: 'archer', supply: 2 })]), 16);
     expect(s.defenders[0].supply).toBe(1);
     s = advanceTo(s, 31);
     expect(s.defenders).toEqual([]);
     expect(s.zombies[0].health).toBe(7);
   });
   it('goes down by one with every net thrown, and the last one still holds its zombie', () => {
-    const s = advanceTo(field([still('z', 300, 420)], [swordsman(300, 300, { kind: 'netter', supply: 1 })]), 31);
+    const s = advanceTo(field([still('z', 300, 420)], [sentry(300, 300, { kind: 'netter', supply: 1 })]), 31);
     expect(s.defenders).toEqual([]);
     expect(s.zombies[0].heldUntil).toBe(91);
   });
   it('goes down by one with every burst of a flamethrower, however many it burns', () => {
     const zs = [still('a', 980, 300, { health: 9 }), still('b', 990, 320, { health: 9 })];
-    let s = advanceTo(field(zs, [swordsman(900, 300, { kind: 'flamer', supply: 2 })]), 9);
+    let s = advanceTo(field(zs, [sentry(900, 300, { kind: 'flamer', supply: 2 })]), 9);
     expect(s.defenders[0].supply).toBe(1);
     expect(s.zombies.map((z) => z.health)).toEqual([8, 8]);
     s = advanceTo(s, 17);
@@ -302,35 +302,35 @@ describe('improvements the table has bought', () => {
   const still = (id: string, x: number, y: number, extra: Partial<ZombieState> = {}) => zombie(id, x, y, { dx: 0, dy: 0, ...extra });
   const with_ = (research: string[], zombies: ZombieState[], defenders: DefenderState[]): GameState => ({ ...field(zombies, defenders), research });
 
-  it('sharp blades: a swordsman cuts a shambler down with one blow where it took two', () => {
+  it('sharp blades: a sentry cuts a shambler down with one blow where it took two', () => {
     // Pinned against the top edge so it cannot run; the first blow lands at tick 15.
-    expect(advanceTo(with_([], [zombie('z', 300, 12)], [swordsman(300, 60)]), 15).zombies[0].health).toBe(1);
-    const s = advanceTo(with_(['swordsman-blades'], [zombie('z', 300, 12)], [swordsman(300, 60)]), 15);
+    expect(advanceTo(with_([], [zombie('z', 300, 12)], [sentry(300, 60)]), 15).zombies[0].health).toBe(1);
+    const s = advanceTo(with_(['sentry-blades'], [zombie('z', 300, 12)], [sentry(300, 60)]), 15);
     expect(s.zombies).toEqual([]);
     expect(s.defenders[0].supply).toBe(98);
   });
   it('longbows: an archer aims at a zombie 240 units off, which he could not at 180', () => {
     const far = [still('z', 300, 70)];
-    expect(advanceTo(with_([], far, [swordsman(300, 300, { kind: 'archer' })]), 1).defenders[0].quarry).toBeNull();
-    expect(advanceTo(with_(['archer-longbows'], far, [swordsman(300, 300, { kind: 'archer' })]), 1).defenders[0]).toMatchObject({ quarry: 'z', strikesAt: 16 });
+    expect(advanceTo(with_([], far, [sentry(300, 300, { kind: 'archer' })]), 1).defenders[0].quarry).toBeNull();
+    expect(advanceTo(with_(['archer-longbows'], far, [sentry(300, 300, { kind: 'archer' })]), 1).defenders[0]).toMatchObject({ quarry: 'z', strikesAt: 16 });
   });
   it('quick draw: an archer looses every 10 ticks where it was 15', () => {
-    let s = advanceTo(with_(['archer-quickdraw'], [still('z', 300, 150, { health: 9 })], [swordsman(300, 300, { kind: 'archer' })]), 1);
+    let s = advanceTo(with_(['archer-quickdraw'], [still('z', 300, 150, { health: 9 })], [sentry(300, 300, { kind: 'archer' })]), 1);
     expect(s.defenders[0].strikesAt).toBe(11);
     s = advanceTo(s, 21);
     expect(s.zombies[0].health).toBe(7);
   });
   it('heavy nets: a net holds for 100 ticks where it held for 60', () => {
-    const s = advanceTo(with_(['netter-heavy'], [still('z', 300, 420)], [swordsman(300, 300, { kind: 'netter' })]), 31);
+    const s = advanceTo(with_(['netter-heavy'], [still('z', 300, 420)], [sentry(300, 300, { kind: 'netter' })]), 31);
     expect(s.zombies[0].heldUntil).toBe(131);
   });
   it('longer flame: a flamethrower burns a zombie 150 units off, which he could not at 110', () => {
     const far = [still('z', 1040, 300, { health: 3 })];
-    expect(advanceTo(with_([], far, [swordsman(900, 300, { kind: 'flamer' })]), 9).zombies[0].health).toBe(3);
-    expect(advanceTo(with_(['flamer-reach'], far, [swordsman(900, 300, { kind: 'flamer' })]), 9).zombies[0].health).toBe(2);
+    expect(advanceTo(with_([], far, [sentry(900, 300, { kind: 'flamer' })]), 9).zombies[0].health).toBe(3);
+    expect(advanceTo(with_(['flamer-reach'], far, [sentry(900, 300, { kind: 'flamer' })]), 9).zombies[0].health).toBe(2);
   });
   it('are the whole table\'s: every seat\'s archer shoots further', () => {
-    const s = advanceTo({ ...field([still('z', 300, 70)], [swordsman(300, 300, { kind: 'archer', seat: 'top-1' })]), research: ['archer-longbows'] }, 1);
+    const s = advanceTo({ ...field([still('z', 300, 70)], [sentry(300, 300, { kind: 'archer', seat: 'top-1' })]), research: ['archer-longbows'] }, 1);
     expect(s.defenders[0].quarry).toBe('z');
   });
 });

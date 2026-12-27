@@ -72,7 +72,7 @@ test.describe('028 - Six seats', () => {
     for (const seat of SIX) await page.getByTestId(`seat-join-${seat}`).click();
     await page.getByTestId('seat-start-bottom-2').click();
     await advance(page, 100);
-    await page.getByTestId('seat-recruit-swordsman-bottom-2').click();
+    await page.getByTestId('seat-recruit-sentry-bottom-2').click();
     await page.getByTestId('seat-recruit-archer-top-2').click();
 
     await steps.step('battle-for-six', {
@@ -84,9 +84,9 @@ test.describe('028 - Six seats', () => {
           expect(s.generals.map((g) => g.seat)).toEqual(SIX);
           expect(Object.keys(s.purses)).toEqual(SIX);
         } },
-        { spec: 'The swordsman of bottom-2 and the archer of top-2 are posted at their own generals and paid from their own purses', check: async () => {
+        { spec: 'The sentry of bottom-2 and the archer of top-2 are posted at their own generals and paid from their own purses', check: async () => {
           const s = await gameState(page);
-          expect(s.defenders).toMatchObject([{ seat: 'bottom-2', kind: 'swordsman', px: 1377, py: 660 }, { seat: 'top-2', kind: 'archer', px: 223, py: 240 }]);
+          expect(s.defenders).toMatchObject([{ seat: 'bottom-2', kind: 'sentry', px: 1377, py: 660 }, { seat: 'top-2', kind: 'archer', px: 223, py: 240 }]);
           await expect(page.getByTestId('seat-purse-bottom-2')).toHaveText('5');
           await expect(page.getByTestId('seat-purse-top-2')).toHaveText('2');
           await expect(page.getByTestId('seat-purse-bottom-1')).toHaveText('10');

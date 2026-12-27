@@ -19,7 +19,7 @@
   import General from '$features/generals/General.svelte';
   import { dragAim } from '$features/generals/drag';
   import { insideField } from '$features/generals/sim';
-  import Swordsman from '$features/defenders/Swordsman.svelte';
+  import Sentry from '$features/defenders/Sentry.svelte';
   import Archer from '$features/defenders/Archer.svelte';
   import Netter from '$features/defenders/Netter.svelte';
   import Flamer from '$features/defenders/Flamer.svelte';
@@ -351,7 +351,7 @@
       {:else if defender.kind === 'flamer'}
         <Flamer {defender} mark={view.zombies.find((z) => z.id === defender.quarry) ?? null} range={stat(mine, 'flamer', 'range')} />
       {:else}
-        <Swordsman {defender} />
+        <Sentry {defender} />
       {/if}
       {#if defender.supply < stat(mine, defender.kind, 'supply')}
         <Supply {defender} full={stat(mine, defender.kind, 'supply')} />

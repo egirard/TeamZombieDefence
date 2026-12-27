@@ -2,15 +2,15 @@ import { test, expect } from '@playwright/test';
 import { TestStepHelper } from '../helpers/test-step-helper';
 import { gameState, openTable, sendGeneral } from '../helpers/battle';
 
-test.describe('006 - Recruit a swordsman', () => {
-  test('a player spends coins from their purse to post swordsmen where their general stands', async ({ page }, testInfo) => {
+test.describe('006 - Recruit a sentry', () => {
+  test('a player spends coins from their purse to post sentries where their general stands', async ({ page }, testInfo) => {
     const steps = new TestStepHelper(page, testInfo);
     steps.setMetadata(
-      'Recruit a swordsman',
-      'Each seat has a purse of coins. During the battle the recruit control at the seat posts a swordsman where that player\'s general is standing, for 5 coins. The control is dimmed, and says why, when the general is too near the hole or the purse is short.'
+      'Recruit a sentry',
+      'Each seat has a purse of coins. During the battle the recruit control at the seat posts a sentry where that player\'s general is standing, for 5 coins. The control is dimmed, and says why, when the general is too near the hole or the purse is short.'
     );
 
-    const recruit = page.getByTestId('seat-recruit-swordsman-bottom-1');
+    const recruit = page.getByTestId('seat-recruit-sentry-bottom-1');
     const purse = page.getByTestId('seat-purse-bottom-1');
 
     await openTable(page);
@@ -31,12 +31,12 @@ test.describe('006 - Recruit a swordsman', () => {
     await page.getByTestId('seat-start-bottom-1').click();
     await recruit.click();
 
-    await steps.step('swordsman-posted', {
-      description: 'The battle starts and the player recruits: a swordsman is posted where the general stands',
+    await steps.step('sentry-posted', {
+      description: 'The battle starts and the player recruits: a sentry is posted where the general stands',
       verifications: [
-        { spec: 'One swordsman in the seat\'s colour is posted at the general\'s position (223, 660)', check: async () => {
+        { spec: 'One sentry in the seat\'s colour is posted at the general\'s position (223, 660)', check: async () => {
           await expect(page.getByTestId('defender-d1')).toHaveAttribute('data-seat', 'bottom-1');
-          expect((await gameState(page)).defenders).toMatchObject([{ id: 'd1', seat: 'bottom-1', kind: 'swordsman', px: 223, py: 660 }]);
+          expect((await gameState(page)).defenders).toMatchObject([{ id: 'd1', seat: 'bottom-1', kind: 'sentry', px: 223, py: 660 }]);
         } },
         { spec: 'It cost 5 coins: the purse shows 5', check: async () => {
           await expect(purse).toHaveText('5');
@@ -64,7 +64,7 @@ test.describe('006 - Recruit a swordsman', () => {
           await expect(page.getByTestId('seat-recruit-barred-bottom-1')).toBeVisible();
           await expect(purse).not.toHaveClass(/short/);
         } },
-        { spec: 'Tapping it did nothing: still one swordsman and 5 coins', check: async () => {
+        { spec: 'Tapping it did nothing: still one sentry and 5 coins', check: async () => {
           await expect(page.locator('[data-testid^="defender-"]')).toHaveCount(1);
           await expect(purse).toHaveText('5');
         } }
@@ -77,10 +77,10 @@ test.describe('006 - Recruit a swordsman', () => {
     await sendGeneral(page, 'bottom-1', 650, 640, 60);
 
     await steps.step('purse-empty', {
-      description: 'The general walks out to the left, the player recruits a second swordsman with their last coins, and the general steps aside',
+      description: 'The general walks out to the left, the player recruits a second sentry with their last coins, and the general steps aside',
       verifications: [
-        { spec: 'A second swordsman is posted where the general stood (500, 600)', check: async () => {
-          expect((await gameState(page)).defenders[1]).toMatchObject({ id: 'd2', seat: 'bottom-1', kind: 'swordsman', px: 500, py: 600 });
+        { spec: 'A second sentry is posted where the general stood (500, 600)', check: async () => {
+          expect((await gameState(page)).defenders[1]).toMatchObject({ id: 'd2', seat: 'bottom-1', kind: 'sentry', px: 500, py: 600 });
         } },
         { spec: 'The purse is empty and shown in red', check: async () => {
           await expect(purse).toHaveText('0');

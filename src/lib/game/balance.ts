@@ -1,10 +1,10 @@
 // Plays whole battles with scripted players and prints how they end, for setting prices,
 // supplies and waves (docs/rules.md, "Balance"). Run it with:
 //   nix develop --command bunx vite-node src/lib/game/balance.ts
-// A careful seat keeps its general out in front of its headquarters with two swordsmen, learns
+// A careful seat keeps its general out in front of its headquarters with two sentries, learns
 // every kind of defender as it comes on offer (it builds no works, so it pays for none), fills its line there, buys improvements with what is left,
 // and sends its general at any zombie that gets to its headquarters. A careless seat leaves its
-// general at home and posts swordsmen only.
+// general at home and posts sentries only.
 import { createReducer } from '$lib/game/reduce';
 import { eventId, REDUCER_VERSION, SCHEMA_VERSION, type GameEvent, type GameEventType } from '$lib/game/events';
 import type { DefenderKind, GameState } from '$lib/game/state';
@@ -42,15 +42,15 @@ export function play(seed: number, players: number, careful: boolean) {
       if (state.phase !== 'playing') break;
       const mine = state.defenders.filter((d) => d.seat === seat);
       const count = (kind: DefenderKind) => mine.filter((d) => d.kind === kind).length;
-      // A careful seat first keeps two swordsmen out, then learns what is on offer, then fills its line, then improves it.
+      // A careful seat first keeps two sentries out, then learns what is on offer, then fills its line, then improves it.
       const post = (wanted: DefenderKind[]) => {
-        const have = { swordsman: 0, archer: 0, netter: 0, flamer: 0 };
+        const have = { sentry: 0, archer: 0, netter: 0, flamer: 0 };
         const next = wanted.find((k) => knows(state, seat, k) && ++have[k] > count(k));
         if (next && recruitBlocked(state, seat, next) === null) add('defender/recruited', { seat, kind: next, tick });
         return next !== undefined;
       };
       if (!careful) {
-        post(['swordsman', 'swordsman', 'swordsman', 'swordsman']);
+        post(['sentry', 'sentry', 'sentry', 'sentry']);
         continue;
       }
       // It sends its general at a zombie that has got to its headquarters, and back to the post afterwards; it recruits only at the post.
@@ -61,15 +61,15 @@ export function play(seed: number, players: number, careful: boolean) {
       const to = raider ? { x: Math.round(raider.x), y: Math.round(raider.y) } : home;
       if (general.outUntil === 0 && (general.tx !== to.x || general.ty !== to.y)) add('general/ordered', { seat, ...to, tick });
       if (general.x !== home.x || general.y !== home.y) continue;
-      if (post(['swordsman', 'swordsman'])) continue;
+      if (post(['sentry', 'sentry'])) continue;
       // It builds no works, so it learns none.
       const kind = KINDS.find((k) => !isWork(k) && researchBlocked(state, seat, k) === null);
       if (kind) {
         add('kind/learned', { seat, kind, tick });
         continue;
       }
-      if (post(['swordsman', 'archer', 'swordsman', 'archer', 'netter', 'flamer', 'archer', 'swordsman'])) continue;
-      const better = IMPROVEMENTS.find((i) => !isWork(i.kind) && improvementBlocked(state, seat, i) === null && (state.purses[seat] ?? 0) >= i.cost + COST.swordsman);
+      if (post(['sentry', 'archer', 'sentry', 'archer', 'netter', 'flamer', 'archer', 'sentry'])) continue;
+      const better = IMPROVEMENTS.find((i) => !isWork(i.kind) && improvementBlocked(state, seat, i) === null && (state.purses[seat] ?? 0) >= i.cost + COST.sentry);
       if (better) add('improvement/bought', { seat, improvement: better.id, tick });
     }
   }

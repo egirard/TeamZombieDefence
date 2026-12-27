@@ -7,10 +7,10 @@ test.describe('012 - Archers', () => {
     const steps = new TestStepHelper(page, testInfo);
     steps.setMetadata(
       'Archers',
-      'A second defender. An archer costs 8 coins, never leaves his post, and shoots at a zombie within 180 units of it: one arrow every 15 ticks, the first 15 ticks after taking aim. He is slower than a swordsman but reaches further, and the zombies he shoots never get near him.'
+      'A second defender. An archer costs 8 coins, never leaves his post, and shoots at a zombie within 180 units of it: one arrow every 15 ticks, the first 15 ticks after taking aim. He is slower than a sentry but reaches further, and the zombies he shoots never get near him.'
     );
 
-    const swordsman = page.getByTestId('seat-recruit-swordsman-bottom-1');
+    const sentry = page.getByTestId('seat-recruit-sentry-bottom-1');
     const archer = page.getByTestId('seat-recruit-archer-bottom-1');
     const purse = page.getByTestId('seat-purse-bottom-1');
     const posted = page.getByTestId('defender-d1');
@@ -23,12 +23,12 @@ test.describe('012 - Archers', () => {
     await advance(page, 140);
 
     await steps.step('archer-on-offer', {
-      description: 'The general has walked out towards the hole. The seat offers two defenders: a swordsman for 5 and an archer for 8',
+      description: 'The general has walked out towards the hole. The seat offers two defenders: a sentry for 5 and an archer for 8',
       verifications: [
         { spec: 'Both controls are shown with their prices and can be used', check: async () => {
-          await expect(swordsman).toContainText('5');
+          await expect(sentry).toContainText('5');
           await expect(archer).toContainText('8');
-          await expect(swordsman).toHaveAttribute('aria-disabled', 'false');
+          await expect(sentry).toHaveAttribute('aria-disabled', 'false');
           await expect(archer).toHaveAttribute('aria-disabled', 'false');
         } },
         { spec: 'The general stands at (620, 640), outside the ring around the hole', check: async () => {
@@ -52,7 +52,7 @@ test.describe('012 - Archers', () => {
         { spec: 'He cost 8 coins: the purse shows 2 in red, and neither defender can be afforded', check: async () => {
           await expect(purse).toHaveText('2');
           await expect(purse).toHaveClass(/short/);
-          await expect(swordsman).toHaveAttribute('data-blocked', 'coins');
+          await expect(sentry).toHaveAttribute('data-blocked', 'coins');
           await expect(archer).toHaveAttribute('data-blocked', 'coins');
         } }
       ]

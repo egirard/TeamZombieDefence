@@ -26,7 +26,7 @@ export interface GeneralState {
   outUntil: number;
 }
 
-export type DefenderKind = 'swordsman' | 'archer' | 'netter' | 'flamer';
+export type DefenderKind = 'sentry' | 'archer' | 'netter' | 'flamer';
 
 export interface DefenderState {
   id: string;

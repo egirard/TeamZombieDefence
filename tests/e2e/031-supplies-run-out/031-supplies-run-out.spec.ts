@@ -7,7 +7,7 @@ test.describe('031 - Supplies run out', () => {
     const steps = new TestStepHelper(page, testInfo);
     steps.setMetadata(
       'Supplies run out',
-      'No defender lasts for ever. Each has a supply that every use takes one from: a swordsman 24 blows, an archer 20 arrows, a net-thrower 8 nets, a flamethrower 30 bursts. Once he has used some, a pale ring close about him shows what is left. With the last of it he leaves the field, and the player must post another.'
+      'No defender lasts for ever. Each has a supply that every use takes one from: a sentry 24 blows, an archer 20 arrows, a net-thrower 8 nets, a flamethrower 30 bursts. Once he has used some, a pale ring close about him shows what is left. With the last of it he leaves the field, and the player must post another.'
     );
 
     const netter = page.getByTestId('defender-d1');

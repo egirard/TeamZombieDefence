@@ -29,7 +29,7 @@ See [commit-contract.md](commit-contract.md).
 | `game/started` | `tick` (0) | 3 |
 | `time/advanced` | `tick` | 3 |
 | `general/ordered` | `seat`, `x`, `y`, `tick` | 5 |
-| `defender/recruited` | `seat`, `kind` (`swordsman`, from 12 `archer`, from 18 `netter`, from 19 `flamer`), `tick` | 6 |
+| `defender/recruited` | `seat`, `kind` (`sentry`, from 12 `archer`, from 18 `netter`, from 19 `flamer`), `tick` | 6 |
 | `work/started` | `seat`, `kind` (`ditch`, from 16 `wall`), `x`, `y`, `tick` | 15 |
 | `game/paused`, `game/resumed`, `game/abandoned` | `seat`, `tick` | 26 |
 | `kind/learned` | `seat`, `kind` (`archer`, `ditch`, `wall`, `netter`, `flamer`), `tick` | 30 |
@@ -45,8 +45,8 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 003-zombies-emerge
 004-headquarters-falls
 005-general-moves
-006-recruit-swordsman
-007-swordsman-defeats-zombies
+006-recruit-sentry
+007-sentry-defeats-zombies
 008-equal-distances
 009-general-strikes
 010-bounty-for-every-seat
@@ -114,18 +114,18 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 - Scenario 005: general chosen, ordered, on the way, arrived.
 - Unit tests: movement per tick, arrival, orders outside the field or for an empty seat rejected.
 
-### 6. A player recruits a swordsman where their general stands
+### 6. A player recruits a sentry where their general stands
 
-- Each seat shows its purse. Recruiting costs coins and posts a swordsman at the general's position; the control is dimmed when it cannot be used.
+- Each seat shows its purse. Recruiting costs coins and posts a sentry at the general's position; the control is dimmed when it cannot be used.
 - Introduces: `purses`, `defenders[]`, `defender/recruited`, the no-post zone around the hole.
-- Scenario 006: purse shown, swordsman posted, purse spent, control dimmed when broke and when the general is too near the hole.
+- Scenario 006: purse shown, sentry posted, purse spent, control dimmed when broke and when the general is too near the hole.
 - Unit tests: cost, insufficient coins, no-post zone, post position.
 
-### 7. Swordsmen defeat zombies and the bounty fills every purse
+### 7. Sentries defeat zombies and the bounty fills every purse
 
-- A swordsman runs down zombies in his circle and kills them; shamblers that notice him flee; every kill pays every purse and adds to the tally at each seat.
+- A sentry runs down zombies in his circle and kills them; shamblers that notice him flee; every kill pays every purse and adds to the tally at each seat.
 - Introduces: defender behaviour, zombie health, the `flee` mood, bounty, `defeated`.
-- Scenario 007: a zombie flees, the swordsman catches it, purses and tally grow.
+- Scenario 007: a zombie flees, the sentry catches it, purses and tally grow.
 - Unit tests: guard circle, chase and return, strike cadence, flee direction, bounty to every purse.
 
 **The smallest playable loop ends here.**
@@ -139,7 +139,7 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 
 ### 9. A general strikes zombies within reach
 
-- A general fights like a swordsman: a zombie within 25 units is struck for 1 damage every 5 ticks. The general does not chase; shamblers do not notice a general. A red blaze marks a general in a fight.
+- A general fights like a sentry: a zombie within 25 units is struck for 1 damage every 5 ticks. The general does not chase; shamblers do not notice a general. A red blaze marks a general in a fight.
 - Introduces: `strikesAt` on generals; `woundZombies`, shared by generals and defenders.
 - Scenario 009: the general is sent towards the hole, a zombie walks into reach, two blows later it is gone and the bounty is paid.
 - Unit tests: reach, strike cadence, kill and bounty, no chase, striking on the march, not noticed by shamblers.
@@ -148,7 +148,7 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 
 - With two players, every zombie defeated pays both purses, and both can recruit again. A seat whose general stands inside the ring around the hole shows a red hole-and-ring sign beside its dimmed recruit control, so a full purse that cannot be spent explains itself.
 - Introduces: the `hole` icon and the sign at the seat. No new state.
-- Scenario 010: two seats spend their purses, three kills pay both, both are barred by the hole with the sign showing, both step out and recruit a third swordsman. Scenario 006 gains the sign in its hole step.
+- Scenario 010: two seats spend their purses, three kills pay both, both are barred by the hole with the sign showing, both step out and recruit a third sentry. Scenario 006 gains the sign in its hole step.
 - Unit tests: none new (bounty to every purse is covered in slices 7 and 9; the sign is drawn from `recruitBlocked`, covered in slice 6).
 
 ### 11. Zombies hunt the general
@@ -223,10 +223,10 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 
 ### 21. Brutes attack defenders
 
-- Tier 4, the brute (10 health, 1.3 units a tick, notices at 140, bounty 6, rust-red and big), walks up to a defender it notices and strikes him every 20 ticks. Defenders have health (swordsman 4, flamethrower 3, archer and net-thrower 2), shown as a red ring once hurt, and are gone at 0. A full battle is now seven waves, one new tier a wave; brutes are every fourth zombie of wave 4.
+- Tier 4, the brute (10 health, 1.3 units a tick, notices at 140, bounty 6, rust-red and big), walks up to a defender it notices and strikes him every 20 ticks. Defenders have health (sentry 4, flamethrower 3, archer and net-thrower 2), shown as a red ring once hurt, and are gone at 0. A full battle is now seven waves, one new tier a wave; brutes are every fourth zombie of wave 4.
 - Introduces: `kind: 'brute'`, `fights` on a tier, `health` on defenders, `recruited` in state (defender ids no longer come from how many stand), waves 6 and 7, the wounds ring.
-- Scenario 021: a battle from wave 4; a brute comes for a swordsman, hurts him twice and is cut down for 6 coins; a second brute finishes him; the next recruit is d2. Baselines of 003, 005, 006, 009-012, 014 and 020 change: the wave marker reads `n/7`.
-- Unit tests: the brute's numbers and place in the waves, approaching where a shambler runs, the reach and cadence of its blows, a defender struck down, defender before headquarters and general, the duel with a swordsman and with an archer, defender health by kind, ids after a death, seven waves.
+- Scenario 021: a battle from wave 4; a brute comes for a sentry, hurts him twice and is cut down for 6 coins; a second brute finishes him; the next recruit is d2. Baselines of 003, 005, 006, 009-012, 014 and 020 change: the wave marker reads `n/7`.
+- Unit tests: the brute's numbers and place in the waves, approaching where a shambler runs, the reach and cadence of its blows, a defender struck down, defender before headquarters and general, the duel with a sentry and with an archer, defender health by kind, ids after a death, seven waves.
 
 ### 22. Diggers fill ditches
 
@@ -267,7 +267,7 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 
 - The disruption scenario: a reload during a busy battle with every kind of defender and work on the field brings back exactly the same battle, running or paused.
 - Introduces: nothing. The battle has been replayed from its events since slice 3; this slice is the proof that it still is, now that there are seven tiers, four defenders, two works, death sites, rubble and a pause. Had the scenario found a difference, the fix would have landed with it.
-- Scenario 027: four seats, a battle from wave 6; by tick 300 a swordsman, an archer (hurt), a net-thrower, a flamethrower, a ditch and a wall, 21 zombies of five kinds, four death sites, a general on the march. Reload: the whole state is equal and the field is drawn element for element as it was. On to tick 465, paused, reloaded again: paused, equal. Carried on to tick 480: the wall's breaches and the purses are those of the uninterrupted battle. What a seat had chosen but not placed is staging and is not kept.
+- Scenario 027: four seats, a battle from wave 6; by tick 300 a sentry, an archer (hurt), a net-thrower, a flamethrower, a ditch and a wall, 21 zombies of five kinds, four death sites, a general on the march. Reload: the whole state is equal and the field is drawn element for element as it was. On to tick 465, paused, reloaded again: paused, equal. Carried on to tick 480: the wall's breaches and the purses are those of the uninterrupted battle. What a seat had chosen but not placed is staging and is not kept.
 - Unit tests: none new (`createReducer` against `reduce`, and a battle paused and resumed against one never stopped, are already pinned).
 
 ### 28. Six seats
@@ -289,9 +289,9 @@ Derived by replay, never stored: every zombie (position, heading, mood, health),
 
 Slices 30 to 34 answer prompt 10: make the battle more balanced, challenging and fun by letting the players earn what they field.
 
-- A seat starts with swordsmen alone. Archers come on offer with wave 2, ditches with wave 3, walls with wave 4, net-throwers with wave 5 and flamethrowers with wave 6; a seat learns one for coins from a research panel in front of it, which also names each kind and lists its properties. A kind's control is at the seat only once it is learned.
+- A seat starts with sentries alone. Archers come on offer with wave 2, ditches with wave 3, walls with wave 4, net-throwers with wave 5 and flamethrowers with wave 6; a seat learns one for coins from a research panel in front of it, which also names each kind and lists its properties. A kind's control is at the seat only once it is learned.
 - Introduces: the `research` feature (`KINDS`, `LEARN`, `INFO`, `knows`, `researchBlocked`, `researchReady`, `reduceResearch`, `ResearchPanel.svelte`), event `kind/learned`, state `research` and `researchOff`, the `research` option read when a game is created, the `research` and `lock` icons.
-- Scenario 030: swordsmen alone at the start; the panel opens on the archer, waiting for wave 2; the swordsman's tab; wave 2 brings the archer on offer and the control counts it; learned for 10 coins, the archer control appears; an archer is posted.
+- Scenario 030: sentries alone at the start; the panel opens on the archer, waiting for wave 2; the sentry's tab; wave 2 brings the archer on offer and the control counts it; learned for 10 coins, the archer control appears; an archer is posted.
 - Scenarios 001 to 029 are about the rules they were written for, so they are battles without research (`openTable` asks for `research=off` unless told otherwise) and their baselines do not change.
 - Unit tests: what a seat knows with and without research, the order kinds come on offer, every reason research is blocked or refused, that a kind cannot be recruited or built before it is learned, one seat's research being its own.
 
@@ -308,7 +308,7 @@ Slices 30 to 34 answer prompt 10: make the battle more balanced, challenging and
 - Once a seat knows a kind of defender, its panel offers improvements to it for coins: more health, a larger supply, harder or faster blows, longer range or a longer hold (ten in all, two or three a kind). Each changes one property and says from what to what; it holds at once for the seat's defenders on the field.
 - Introduces: `IMPROVEMENTS`, `stat` (a kind's number as it stands for a seat), `improvementBlocked`, `describe`, `effect`, event `improvement/bought`, the `up` icon, `--text` (text sized for the screen). The panel is laid out in two columns so that it stays clear of the neighbouring seat. The defender simulation, the recruit reducer and the range, supply and wound drawings take their numbers from `stat`.
 - Scenario 032: an archer posted; the archer tab lists three improvements; longbows bought, the range circle grows and he aims at a zombie more than 180 units off; full quivers bought, and the archer on the field goes from 4 arrows to 19 of 35.
-- Scenario 030 changes: its control counts the improvements a fresh purse can buy, and the panel opens on the swordsman.
+- Scenario 030 changes: its control counts the improvements a fresh purse can buy, and the panel opens on the sentry.
 - Unit tests: every improvement changes a number its kind has; each one's effect in the simulation; one seat's improvements not reaching another's defenders; the top-up of defenders on the field; every reason a purchase is blocked or refused.
 
 ### 33. Improve the works
@@ -320,7 +320,7 @@ Slices 30 to 34 answer prompt 10: make the battle more balanced, challenging and
 
 ### 34. Hungry zombies
 
-Slices 34 and 35 are the balance prompt 10 asked for. They were set from battles played by scripted players (`src/lib/game/balance.ts`, landed with slice 35): a careless seat that leaves its general at home and posts swordsmen only, and a careful one that keeps a line in front of its headquarters, learns each kind as it comes, and sends its general at raiders. Before these slices no battle ended: zombies wandered, most never met a defender, and nobody earned anything.
+Slices 34 and 35 are the balance prompt 10 asked for. They were set from battles played by scripted players (`src/lib/game/balance.ts`, landed with slice 35): a careless seat that leaves its general at home and posts sentries only, and a careful one that keeps a line in front of its headquarters, learns each kind as it comes, and sends its general at raiders. Before these slices no battle ended: zombies wandered, most never met a defender, and nobody earned anything.
 
 - A zombie wanders for 300 ticks after it comes out, then marches on the nearest standing headquarters until something in its notice range takes its attention; its eyes are amber while it marches.
 - Introduces: `born` on a zombie, the mood `hunt`, `HUNGER`, `nearestHq`, the `hunger` option read when a game is created (`hungerOff` in state).
@@ -333,7 +333,7 @@ Slices 34 and 35 are the balance prompt 10 asked for. They were set from battles
 - Each wave is half as large again for every seat taken after the first, and comes as much faster; a bounty is shared equally between the purses in whole coins, what does not go round being kept for the next. So each headquarters has as much to do at a full table as a lone player has, and no table is richer than another for the zombies it meets.
 - Introduces: `horde`, `waveSize`, `waveEvery`, `waveSize` and `spoils` in state; the scripted battles `src/lib/game/balance.ts` (`play`), with one seed pinned by `balance.test.ts`.
 - Scenario 035 (three seats, one wave, with hunger): twenty zombies, the third out at tick 50; the first bounty of 2 kept because it does not go round three purses; the second shared, 1 each and 1 kept; the third leaving nothing over; the whole wave out at tick 390 with every purse at 16.
-- Scenarios changed, each a battle with more than one seat: 010 (fifteen zombies for two seats; six fall by tick 320 and their 12 coins are shared, 6 each; the bottom general stands at (740, 600), where the larger wave does not catch them), 027 (rewritten: 75 zombies for four seats; a shared bounty does not buy every kind at once, so the battle has a swordsman, an archer and a net-thrower, then a flamethrower, with generals caught and defenders killed), 029 (nine zombies out at tick 100 for six seats, not three), and baselines only in 017, 025, 026 and 028 (more zombies on the field).
+- Scenarios changed, each a battle with more than one seat: 010 (fifteen zombies for two seats; six fall by tick 320 and their 12 coins are shared, 6 each; the bottom general stands at (740, 600), where the larger wave does not catch them), 027 (rewritten: 75 zombies for four seats; a shared bounty does not buy every kind at once, so the battle has a sentry, an archer and a net-thrower, then a flamethrower, with generals caught and defenders killed), 029 (nine zombies out at tick 100 for six seats, not three), and baselines only in 017, 025, 026 and 028 (more zombies on the field).
 - Unit tests: the horde for one to six seats, a wave's size and pace, the seats counted when the battle starts and when a wave begins, the order of kinds in a larger wave; a bounty paid whole to a lone seat, shared in whole coins with the rest kept, and never lost; scripted battles lost by careless seats and won by careful ones.
 - The prices, supplies and bounties were tried against the scripted battles and left as they were (docs/rules.md, Balance).
 
@@ -346,9 +346,9 @@ Slices 34 and 35 are the balance prompt 10 asked for. They were set from battles
 
 ### Slice 37: Each recruit costs more
 
-- Player-visible: a seat's second swordsman costs 6 coins and its third 7, while its first archer still costs 8; the next wave brings the prices back.
+- Player-visible: a seat's second sentry costs 6 coins and its third 7, while its first archer still costs 8; the next wave brings the prices back.
 - Rules: RQ-29. The game state counts each seat's recruits of each kind in the current wave. A game can be created with flat prices (`?prices=flat`, G-22).
-- Scenario 037: two swordsmen and two archers at rising prices, the other seat's prices untouched, and the first prices again at wave 2.
+- Scenario 037: two sentries and two archers at rising prices, the other seat's prices untouched, and the first prices again at wave 2.
 - Unit tests: the price of each kind as it rises, by kind and by seat; a mixed line cheaper than a line of one kind; the purse short at the risen price; the fall at the next wave; flat prices; scripted battles.
 
 ### Slice 38: The research panel keeps to its own zone
@@ -365,6 +365,12 @@ Slices 34 and 35 are the balance prompt 10 asked for. They were set from battles
 - Scenario 039: wave 1 and the shambler for two seated edges, the banner gone after 60 ticks, wave 2 and the runner at tick 588.
 - Baselines changed: every earlier step taken in the first 60 ticks of a wave now shows the banner (35 images in scenarios 003, 005, 006, 010, 016, 023, 025, 030 to 032 and 035 to 038).
 - Unit tests: the newcomer of every wave; a name for every kind; the 60 ticks of the first wave and of a later one; nothing before or after the battle; a battle begun at a later wave.
+
+### Slice 40: The swordsman is a sentry
+
+- Player-visible: the defender who guards a post is called a sentry, in the research panel and on his controls. Nothing about him changes.
+- Rules: the kind is `sentry` in events and state; a battle saved before this slice no longer replays its recruits.
+- Scenario 030 (changed: the panel names the sentry); the scenarios, baselines and tests that said swordsman say sentry.
 
 ## Definition of complete
 

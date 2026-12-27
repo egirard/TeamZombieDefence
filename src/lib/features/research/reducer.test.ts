@@ -14,9 +14,9 @@ const rich = (from: number, coins: number, ...more: ReturnType<typeof event>[]) 
 const said = (s: { diagnostics: { reason: string }[] }) => s.diagnostics.map((d) => d.reason);
 
 describe('what a seat knows', () => {
-  it('is swordsmen alone at the start of a battle with research', () => {
+  it('is sentries alone at the start of a battle with research', () => {
     const s = reduce(started());
-    expect(KINDS.filter((kind) => knows(s, 'bottom-1', kind))).toEqual(['swordsman']);
+    expect(KINDS.filter((kind) => knows(s, 'bottom-1', kind))).toEqual(['sentry']);
   });
 
   it('is every kind in a battle without research, where nothing can be learned', () => {
@@ -28,7 +28,7 @@ describe('what a seat knows', () => {
 
   it('comes on offer one kind a wave, in the order archer, ditch, wall, net-thrower, flamethrower', () => {
     expect(KINDS.map((kind) => LEARN[kind].wave)).toEqual([1, 2, 3, 4, 5, 6]);
-    expect(KINDS).toEqual(['swordsman', 'archer', 'ditch', 'wall', 'netter', 'flamer']);
+    expect(KINDS).toEqual(['sentry', 'archer', 'ditch', 'wall', 'netter', 'flamer']);
   });
 
   it('is described for every kind', () => {
@@ -51,7 +51,7 @@ describe('researchBlocked', () => {
     const saved = { ...second, purses: { 'bottom-1': 30 } };
     expect(researchBlocked(saved, 'bottom-1', 'archer')).toBe(null);
     expect(researchBlocked(saved, 'bottom-1', 'ditch')).toBe('wave');
-    // The archer, and either of the swordsman's two cheaper improvements.
+    // The archer, and either of the sentry's two cheaper improvements.
     expect(researchReady(saved, 'bottom-1')).toBe(3);
     expect(researchBlocked({ ...second, purses: { 'bottom-1': 29 } }, 'bottom-1', 'archer')).toBe('coins');
   });
@@ -95,7 +95,7 @@ describe('kind/learned', () => {
     expect(reasons([...started(), learn('archer', 5)])).toEqual(['the archer is on offer from wave 2']);
     expect(reasons([...started(2), learn('archer', 5)])).toEqual(['not enough coins']);
     expect(said(rich(2, 90, learn('archer', 5), learn('archer', 6)))).toEqual(['the table already knows the archer']);
-    expect(reasons([...started(2), learn('swordsman', 5)])).toEqual(['the table already knows the swordsman']);
+    expect(reasons([...started(2), learn('sentry', 5)])).toEqual(['the table already knows the sentry']);
     expect(reasons([...started(2), learn('catapult', 5)])).toEqual(['nothing to learn called catapult']);
     expect(reasons([...started(2), learn('archer', 5, 'top-1')])).toEqual(['no purse for seat top-1']);
     expect(reasons([created('ABCDE', undefined, { research: undefined }), event('seat/taken', { seat: 'bottom-1', uid: 'a' }), event('kind/learned', { seat: 'bottom-1', kind: 'archer' })])).toEqual(['research is done only during the battle']);
@@ -124,7 +124,7 @@ describe('improvements', () => {
   const recruit = (kind: string, tick: number) => event('defender/recruited', { seat: 'bottom-1', kind, tick });
 
   it('are two or three to each kind of defender, each changing one number that the kind has', () => {
-    for (const kind of ['swordsman', 'archer', 'netter', 'flamer'] as const) expect(IMPROVEMENTS.filter((i) => i.kind === kind).length).toBeGreaterThanOrEqual(2);
+    for (const kind of ['sentry', 'archer', 'netter', 'flamer'] as const) expect(IMPROVEMENTS.filter((i) => i.kind === kind).length).toBeGreaterThanOrEqual(2);
     for (const i of IMPROVEMENTS) {
       expect(stat([], i.kind, i.stat)).toEqual(expect.any(Number));
       expect(stat([i.id], i.kind, i.stat)).toBe(i.to);
@@ -141,8 +141,8 @@ describe('improvements', () => {
   });
 
   it('show in what the seat is told about the kind', () => {
-    expect(tell('swordsman').properties).toContainEqual(['Health', '4']);
-    expect(tell('swordsman', ['swordsman-armour']).properties).toContainEqual(['Health', '7']);
+    expect(tell('sentry').properties).toContainEqual(['Health', '4']);
+    expect(tell('sentry', ['sentry-armour']).properties).toContainEqual(['Health', '7']);
     expect(tell('archer', ['archer-quickdraw']).properties).toContainEqual(['Shoots every', '1 s']);
     expect(effect(IMPROVEMENTS.find((i) => i.id === 'netter-heavy')!)).toEqual({ label: 'Net holds', from: '6 s', to: '10 s' });
   });
@@ -153,31 +153,31 @@ describe('improvements', () => {
 
   it('can be bought for a kind the table knows, with the coins, once', () => {
     const s = { ...reduce(started()), purses: { 'bottom-1': 30 } };
-    const armour = IMPROVEMENTS.find((i) => i.id === 'swordsman-armour')!;
+    const armour = IMPROVEMENTS.find((i) => i.id === 'sentry-armour')!;
     const longbows = IMPROVEMENTS.find((i) => i.id === 'archer-longbows')!;
     expect(improvementBlocked(s, 'bottom-1', armour)).toBe(null);
     expect(improvementBlocked(s, 'bottom-1', longbows)).toBe('kind');
     expect(improvementBlocked({ ...s, purses: { 'bottom-1': 24 } }, 'bottom-1', armour)).toBe('coins');
-    expect(improvementBlocked({ ...s, research: ['swordsman-armour'] }, 'bottom-1', armour)).toBe('known');
+    expect(improvementBlocked({ ...s, research: ['sentry-armour'] }, 'bottom-1', armour)).toBe('known');
     // Armour (25) and stamina (25) cannot both be afforded from 30 coins; sharp blades (35) not at all: two things are ready.
     expect(researchReady(s, 'bottom-1')).toBe(2);
     expect(improvementBlocked(battle(), 'bottom-1', armour)).toBe('kind');
   });
 
-  it('take the coins, and a swordsman posted afterwards has the better health', () => {
-    const s = rich(1, 32, buy('swordsman-armour', 1), recruit('swordsman', 2), buy('swordsman-stamina', 3));
+  it('take the coins, and a sentry posted afterwards has the better health', () => {
+    const s = rich(1, 32, buy('sentry-armour', 1), recruit('sentry', 2), buy('sentry-stamina', 3));
     expect(said(s)).toEqual(['not enough coins']);
     expect(s.purses['bottom-1']).toBe(2);
-    expect(s.research).toEqual(['swordsman-armour']);
+    expect(s.research).toEqual(['sentry-armour']);
     expect(s.defenders[0]).toMatchObject({ health: 7, supply: 24 });
   });
 
   it('hold at once for every seat\'s defenders on the field: what is added to the kind is added to what each has left', () => {
-    const before = reduce([...started(), recruit('swordsman', 1)]);
+    const before = reduce([...started(), recruit('sentry', 1)]);
     expect(before.defenders[0]).toMatchObject({ health: 4, supply: 24 });
     // One of the buyer's own, worn down, and one of another seat's.
     const field = { ...before, purses: { 'bottom-1': 54 }, defenders: [{ ...before.defenders[0], health: 2, supply: 5 }, { ...before.defenders[0], id: 'd9', seat: 'top-1' as const }] };
-    const after = reduceOne(reduceOne(field, buy('swordsman-armour', 2)), buy('swordsman-stamina', 3));
+    const after = reduceOne(reduceOne(field, buy('sentry-armour', 2)), buy('sentry-stamina', 3));
     expect(after.diagnostics).toEqual([]);
     expect(after.defenders.map((d) => [d.health, d.supply])).toEqual([[5, 21], [7, 40]]);
     expect(after.purses['bottom-1']).toBe(4);
@@ -185,10 +185,10 @@ describe('improvements', () => {
 
   it('are refused for a kind not learned, twice, without the coins, by an unknown name, and in a battle without research', () => {
     expect(said(rich(2, 90, buy('archer-longbows', 5)))).toEqual(['the table has not learned the archer']);
-    expect(said(rich(1, 90, buy('swordsman-armour', 5), buy('swordsman-armour', 6)))).toEqual(['the table already has swordsman-armour']);
-    expect(reasons([...started(), buy('swordsman-blades', 5)])).toEqual(['not enough coins']);
-    expect(reasons([...started(), buy('swordsman-wings', 5)])).toEqual(['no improvement called swordsman-wings']);
-    expect(reasons([created(), event('seat/taken', { seat: 'bottom-1', uid: 'a' }), event('game/started', { seat: 'bottom-1', tick: 0 }), buy('swordsman-armour', 5)])).toEqual(['the table has not learned the swordsman']);
+    expect(said(rich(1, 90, buy('sentry-armour', 5), buy('sentry-armour', 6)))).toEqual(['the table already has sentry-armour']);
+    expect(reasons([...started(), buy('sentry-blades', 5)])).toEqual(['not enough coins']);
+    expect(reasons([...started(), buy('sentry-wings', 5)])).toEqual(['no improvement called sentry-wings']);
+    expect(reasons([created(), event('seat/taken', { seat: 'bottom-1', uid: 'a' }), event('game/started', { seat: 'bottom-1', tick: 0 }), buy('sentry-armour', 5)])).toEqual(['the table has not learned the sentry']);
   });
 });
 

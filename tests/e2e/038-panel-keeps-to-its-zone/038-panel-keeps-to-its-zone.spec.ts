@@ -79,13 +79,13 @@ test.describe('038 - The research panel keeps to its own zone', () => {
       ]
     });
 
-    await page.getByTestId('research-tab-swordsman-left-1').click();
+    await page.getByTestId('research-tab-sentry-left-1').click();
 
     await steps.step('still-usable', {
-      description: 'The left player taps the swordsman tab of their panel, which answers where it now lies',
+      description: 'The left player taps the sentry tab of their panel, which answers where it now lies',
       verifications: [
-        { spec: 'The left seat\'s panel shows the swordsman, with his improvements; the others still show the archer, who comes next', check: async () => {
-          await expect(page.getByTestId('research-detail-left-1')).toHaveAttribute('data-kind', 'swordsman');
+        { spec: 'The left seat\'s panel shows the sentry, with his improvements; the others still show the archer, who comes next', check: async () => {
+          await expect(page.getByTestId('research-detail-left-1')).toHaveAttribute('data-kind', 'sentry');
           await expect(page.getByTestId('research-detail-bottom-1')).toHaveAttribute('data-kind', 'archer');
         } },
         { spec: 'The left panel is deeper for the improvements it lists, and still no panel lies on another', check: async () => {

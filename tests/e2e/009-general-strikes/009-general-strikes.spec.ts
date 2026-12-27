@@ -3,11 +3,11 @@ import { TestStepHelper } from '../helpers/test-step-helper';
 import { advance, gameState, openTable, tapField } from '../helpers/battle';
 
 test.describe('009 - General strikes', () => {
-  test('a general cuts down a zombie that comes within reach, as a swordsman does', async ({ page }, testInfo) => {
+  test('a general cuts down a zombie that comes within reach, as a sentry does', async ({ page }, testInfo) => {
     const steps = new TestStepHelper(page, testInfo);
     steps.setMetadata(
       'General strikes',
-      'A general fights like a swordsman: any zombie within 25 units is struck for 1 damage every 5 ticks, the first blow 5 ticks after it comes into reach. A general does not chase; the player sends them where the zombies are, and a shambler that notices a general comes for them. One alone is cut down before it can take hold. The kill pays the bounty and counts on the tally like any other.'
+      'A general fights like a sentry: any zombie within 25 units is struck for 1 damage every 5 ticks, the first blow 5 ticks after it comes into reach. A general does not chase; the player sends them where the zombies are, and a shambler that notices a general comes for them. One alone is cut down before it can take hold. The kill pays the bounty and counts on the tally like any other.'
     );
 
     const general = page.getByTestId('general-bottom-1');

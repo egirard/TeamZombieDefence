@@ -162,7 +162,7 @@ describe('a shambler that notices a general', () => {
     const ordered = reduceOne(s, event('general/ordered', { seat: 'bottom-1', x: 400, y: 400, tick: 20 }));
     expect(ordered.diagnostics.at(-1)?.reason).toBe('the general is out of action');
     expect(ordered.generals[0]).toMatchObject({ tx: 223, ty: 660 });
-    const recruited = reduceOne(s, event('defender/recruited', { seat: 'bottom-1', kind: 'swordsman', tick: 20 }));
+    const recruited = reduceOne(s, event('defender/recruited', { seat: 'bottom-1', kind: 'sentry', tick: 20 }));
     expect(recruited.diagnostics.at(-1)?.reason).toBe('the general is out of action');
     expect(recruited.defenders).toEqual([]);
     // Back in action, both work again.

@@ -75,7 +75,7 @@ test.describe('026 - Pause and abandon', () => {
         } },
         { spec: 'The pause sign is gone and the seats have their controls back', check: async () => {
           await expect(page.getByTestId('paused')).toHaveCount(0);
-          await expect(page.getByTestId('seat-recruit-swordsman-bottom-1')).toBeVisible();
+          await expect(page.getByTestId('seat-recruit-sentry-bottom-1')).toBeVisible();
           await expect(page.getByTestId('seat-pause-left-1')).toBeVisible();
         } }
       ]

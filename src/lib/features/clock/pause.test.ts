@@ -32,7 +32,7 @@ describe('game/paused', () => {
     const s = reduce([
       ...paused(),
       event('general/ordered', { seat: 'bottom-1', x: 500, y: 500, tick: 60 }),
-      event('defender/recruited', { seat: 'bottom-1', kind: 'swordsman', tick: 60 }),
+      event('defender/recruited', { seat: 'bottom-1', kind: 'sentry', tick: 60 }),
       event('work/started', { seat: 'bottom-1', kind: 'ditch', x: 400, y: 600, tick: 60 })
     ]);
     expect(s.diagnostics.map((d) => d.reason)).toEqual(['the battle is paused', 'the battle is paused', 'the battle is paused']);

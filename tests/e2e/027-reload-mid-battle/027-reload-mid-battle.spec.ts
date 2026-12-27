@@ -15,7 +15,7 @@ test.describe('027 - Reload in the middle of a battle', () => {
     const steps = new TestStepHelper(page, testInfo);
     steps.setMetadata(
       'Reload in the middle of a battle',
-      'The disruption scenario. Four players fight a battle begun at the sixth wave, which for four seats is 75 zombies, one every 5 ticks. Between them they post a swordsman, an archer, a net-thrower and later a flamethrower, and build a ditch and a wall; brutes cut defenders down, generals are caught and carried home, death sites are marked and one general is on the march. The table is reloaded. Nothing of the battle is stored except what the players did and how far the clock ran, so the reload replays it from the first event and must arrive at exactly the same battle: the same state, drawn the same. Then it is reloaded again while paused, and carries on as the same battle would have without any reload.'
+      'The disruption scenario. Four players fight a battle begun at the sixth wave, which for four seats is 75 zombies, one every 5 ticks. Between them they post a sentry, an archer, a net-thrower and later a flamethrower, and build a ditch and a wall; brutes cut defenders down, generals are caught and carried home, death sites are marked and one general is on the march. The table is reloaded. Nothing of the battle is stored except what the players did and how far the clock ran, so the reload replays it from the first event and must arrive at exactly the same battle: the same state, drawn the same. Then it is reloaded again while paused, and carries on as the same battle would have without any reload.'
     );
 
     const table = page.getByTestId('table');
@@ -28,7 +28,7 @@ test.describe('027 - Reload in the middle of a battle', () => {
     await order(page, 'right-1', 1050, 450);
     await order(page, 'top-1', 900, 230);
     await advance(page, 103);
-    await page.getByTestId('seat-recruit-swordsman-right-1').click();
+    await page.getByTestId('seat-recruit-sentry-right-1').click();
     await page.getByTestId('seat-work-ditch-right-1').click();
     await tapField(page, 1050, 600);
     await advance(page, 4);
@@ -47,11 +47,11 @@ test.describe('027 - Reload in the middle of a battle', () => {
     const beforeEvents = await page.evaluate(() => window.__TABLETOP__!.getEvents().length);
 
     await steps.step('busy-battle', {
-      description: 'Tick 300 of a four-player battle begun at the sixth wave. Each general walked out towards the hole; the seats have posted a swordsman, an archer and a net-thrower and built both works. Brutes have killed the archer and hurt the swordsman, two generals have been caught, and the left general is on the march',
+      description: 'Tick 300 of a four-player battle begun at the sixth wave. Each general walked out towards the hole; the seats have posted a sentry, an archer and a net-thrower and built both works. Brutes have killed the archer and hurt the sentry, two generals have been caught, and the left general is on the march',
       verifications: [
-        { spec: 'Three defenders were posted; a swordsman with one health left of four and a fresh net-thrower still stand', check: async () => {
+        { spec: 'Three defenders were posted; a sentry with one health left of four and a fresh net-thrower still stand', check: async () => {
           expect(before.recruited).toBe(3);
-          expect(before.defenders.map((d) => [d.kind, d.health])).toEqual([['swordsman', 1], ['netter', 2]]);
+          expect(before.defenders.map((d) => [d.kind, d.health])).toEqual([['sentry', 1], ['netter', 2]]);
           await expect(page.getByTestId('wounds-d1')).toBeVisible();
         } },
         { spec: 'A ditch and a wall are both finished', check: async () => {
@@ -121,7 +121,7 @@ test.describe('027 - Reload in the middle of a battle', () => {
           expect(paused).toMatchObject({ paused: true, tick: 465 });
           expect(await gameState(page)).toEqual(paused);
         } },
-        { spec: 'It is where a battle never reloaded would be: the flamethrower stands with his tank full, brutes have finished the swordsman and the net-thrower, the breakers have brought the wall down and its rubble lies, and one zombie is in a net', check: async () => {
+        { spec: 'It is where a battle never reloaded would be: the flamethrower stands with his tank full, brutes have finished the sentry and the net-thrower, the breakers have brought the wall down and its rubble lies, and one zombie is in a net', check: async () => {
           const s = await gameState(page);
           expect(s.defeated).toBe(4);
           expect(s.zombies).toHaveLength(71);

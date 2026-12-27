@@ -7,7 +7,7 @@ test.describe('018 - Net-throwers', () => {
     const steps = new TestStepHelper(page, testInfo);
     steps.setMetadata(
       'Net-throwers',
-      'A third defender. A net-thrower costs 6 coins and never leaves his post. He picks the nearest zombie within 140 units that is not already in a net and, 30 ticks later, throws: the zombie neither moves nor attacks for 60 ticks. A net does no harm, but it holds a zombie for an archer, a swordsman or a general, or simply keeps it off a headquarters.'
+      'A third defender. A net-thrower costs 6 coins and never leaves his post. He picks the nearest zombie within 140 units that is not already in a net and, 30 ticks later, throws: the zombie neither moves nor attacks for 60 ticks. A net does no harm, but it holds a zombie for an archer, a sentry or a general, or simply keeps it off a headquarters.'
     );
 
     const control = page.getByTestId('seat-recruit-netter-bottom-1');

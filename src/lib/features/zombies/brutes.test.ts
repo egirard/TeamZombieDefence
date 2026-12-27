@@ -65,16 +65,16 @@ describe('brutes', () => {
     expect(advanceTo(s, 42).zombies[0].mood).toBe('wander');
   });
   it('go for a defender before a headquarters or a general', () => {
-    // Beside the bottom headquarters (223, 750) and its general (223, 660), with a swordsman's post further off.
+    // Beside the bottom headquarters (223, 750) and its general (223, 660), with a sentry's post further off.
     const s0 = battle();
     const s = advanceTo(field([brute(223, 600, { health: 99 })], [defender('archer', 330, 600, { health: 99 })], { hqs: s0.hqs, generals: s0.generals }), 5);
     expect(s.zombies[0].mood).toBe('approach');
     expect(s.zombies[0].x).toBeCloseTo(229.5, 9);
     expect(s.zombies[0].y).toBeCloseTo(600, 9);
   });
-  it('lose to a swordsman, who is left hurt', () => {
+  it('lose to a sentry, who is left hurt', () => {
     // He strikes every 5 ticks, the brute every 20: ten blows take 50 ticks from when he is in reach.
-    const s = advanceTo(field([brute(380, 300)], [defender('swordsman', 300, 300)]), 80);
+    const s = advanceTo(field([brute(380, 300)], [defender('sentry', 300, 300)]), 80);
     expect(s.zombies).toEqual([]);
     expect(s.defenders[0].health).toBeLessThan(4);
     expect(s.defenders[0].health).toBeGreaterThan(0);
@@ -89,11 +89,11 @@ describe('brutes', () => {
 });
 
 describe('defenders', () => {
-  it('have health by kind: swordsman 4, flamethrower 3, archer and net-thrower 2', () => {
-    expect(HEALTH).toEqual({ swordsman: 4, archer: 2, netter: 2, flamer: 3 });
+  it('have health by kind: sentry 4, flamethrower 3, archer and net-thrower 2', () => {
+    expect(HEALTH).toEqual({ sentry: 4, archer: 2, netter: 2, flamer: 3 });
   });
   it('keep their own numbers when one before them has fallen', () => {
-    const recruit = (tick: number) => event('defender/recruited', { seat: 'bottom-1', kind: 'swordsman', tick });
+    const recruit = (tick: number) => event('defender/recruited', { seat: 'bottom-1', kind: 'sentry', tick });
     const first = reduce([created(), event('seat/taken', { seat: 'bottom-1', uid: 'a' }), event('game/started', { seat: 'bottom-1', tick: 0 }), recruit(0)]);
     expect(first).toMatchObject({ recruited: 1, defenders: [{ id: 'd1', health: 4 }] });
     // He falls; the next recruit is d2, not d1 again.

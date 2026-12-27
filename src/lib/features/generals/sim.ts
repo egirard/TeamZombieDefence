@@ -31,7 +31,7 @@ export function inReach(g: { x: number; y: number }, zombies: readonly ZombieSta
 
 /**
  * One tick of every general. One with somewhere to go walks 3 units straight towards it. Then,
- * walking or standing, a general with a zombie in reach strikes it as a swordsman does: the
+ * walking or standing, a general with a zombie in reach strikes it as a sentry does: the
  * first blow one interval after a zombie comes into reach, then one every interval. A general
  * does not chase; the player steers. A general who has been caught does nothing until they
  * are back in action.

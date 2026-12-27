@@ -9,10 +9,10 @@ test.describe('010 - Bounty for every seat', () => {
     const steps = new TestStepHelper(page, testInfo);
     steps.setMetadata(
       'Bounty for every seat',
-      'Two players, at the bottom and the left. Each spends their whole purse on two swordsmen, then sends their general to fight by the hole. Every zombie defeated pays both purses the same, whoever struck it: its bounty is shared between them. With two seats taken the first wave is fifteen zombies, not ten, and they come out one every 27 ticks. While a general stands inside the dotted ring around the hole, that seat cannot recruit however full its purse is, and a red hole-and-ring sign beside the control says so. Once the generals step out, both players recruit a third swordsman.'
+      'Two players, at the bottom and the left. Each spends their whole purse on two sentries, then sends their general to fight by the hole. Every zombie defeated pays both purses the same, whoever struck it: its bounty is shared between them. With two seats taken the first wave is fifteen zombies, not ten, and they come out one every 27 ticks. While a general stands inside the dotted ring around the hole, that seat cannot recruit however full its purse is, and a red hole-and-ring sign beside the control says so. Once the generals step out, both players recruit a third sentry.'
     );
 
-    const recruit = (seat: string) => page.getByTestId(`seat-recruit-swordsman-${seat}`);
+    const recruit = (seat: string) => page.getByTestId(`seat-recruit-sentry-${seat}`);
     const purse = (seat: string) => page.getByTestId(`seat-purse-${seat}`);
     const barred = (seat: string) => page.getByTestId(`seat-recruit-barred-${seat}`);
     const order = async (seat: string, x: number, y: number) => {
@@ -29,9 +29,9 @@ test.describe('010 - Bounty for every seat', () => {
     }
 
     await steps.step('both-purses-spent', {
-      description: 'Both players recruit two swordsmen each as the battle starts, and both purses are empty',
+      description: 'Both players recruit two sentries each as the battle starts, and both purses are empty',
       verifications: [
-        { spec: 'Four swordsmen stand, two for each seat', check: async () => {
+        { spec: 'Four sentries stand, two for each seat', check: async () => {
           expect((await gameState(page)).defenders.map((d) => d.seat).sort()).toEqual(['bottom-1', 'bottom-1', 'left-1', 'left-1']);
         } },
         { spec: 'Both purses show 0 in red and both recruit controls are dimmed for want of coins', check: async () => {
@@ -55,7 +55,7 @@ test.describe('010 - Bounty for every seat', () => {
           expect((await gameState(page)).defeated).toBe(6);
           for (const seat of SEATS) await expect(page.getByTestId(`seat-tally-${seat}`)).toHaveText('6');
         } },
-        { spec: 'Each purse holds 6 coins (6 bounties of 2, shared between the two), enough for a swordsman, and neither is red', check: async () => {
+        { spec: 'Each purse holds 6 coins (6 bounties of 2, shared between the two), enough for a sentry, and neither is red', check: async () => {
           expect((await gameState(page)).purses).toEqual({ 'bottom-1': 6, 'left-1': 6 });
           for (const seat of SEATS) {
             await expect(purse(seat)).toHaveText('6');
@@ -80,12 +80,12 @@ test.describe('010 - Bounty for every seat', () => {
     for (const seat of SEATS) await recruit(seat).click();
 
     await steps.step('both-recruit-again', {
-      description: 'The generals step out of the ring and both players recruit a third swordsman',
+      description: 'The generals step out of the ring and both players recruit a third sentry',
       verifications: [
         { spec: 'Out of the ring the signs are gone', check: async () => {
           for (const seat of SEATS) await expect(barred(seat)).toHaveCount(0);
         } },
-        { spec: 'Each seat now has three swordsmen, the new ones where the generals stand', check: async () => {
+        { spec: 'Each seat now has three sentries, the new ones where the generals stand', check: async () => {
           const s = await gameState(page);
           expect(s.defenders.filter((d) => d.seat === 'bottom-1')).toHaveLength(3);
           expect(s.defenders.filter((d) => d.seat === 'left-1')).toHaveLength(3);

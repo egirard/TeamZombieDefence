@@ -111,3 +111,8 @@ also, let's make the waves distinct, and when a new wave starts show "wave 3: In
 push and commit
 
 `OUTCOME: Nothing was uncommitted but this entry; committed it and pushed main (slices 036-039) to origin.`
+
+## 19
+
+Let's change digging to be a digger troop. When the general makes one it will start to dig a circle around the center pit. When it reaches a location where the circle would be closed it moves outward and continues an enclosing circle, leaving a spiral path between the trenches. We'll do the same thing for wall builders. They are both initially vulnerable to attacks and can only build for a limited time.... About a half of a rotation.
+Also, let's rename the swordsman to sentry and introduce a new cheapest unit called a trooper. Troopers march to the nearest zombie and engage.

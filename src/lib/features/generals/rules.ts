@@ -1,14 +1,14 @@
 import type { Point } from '$features/map/world';
 import type { Edge } from '$lib/tabletop/seats';
-import { SWORDSMAN } from '$features/defenders/rules';
+import { SENTRY } from '$features/defenders/rules';
 
 export const GENERAL = {
   speed: 3,
   radius: 22,
   startOffset: 90,
-  /** A general fights like a swordsman: the same reach and the same blows. */
-  reach: SWORDSMAN.reach,
-  strikeEvery: SWORDSMAN.strikeEvery,
+  /** A general fights like a sentry: the same reach and the same blows. */
+  reach: SENTRY.reach,
+  strikeEvery: SENTRY.strikeEvery,
   /** A general who is caught is out of action for this many ticks. */
   outFor: 100
 } as const;

@@ -11,7 +11,7 @@ test.describe('011 - Zombies hunt the general', () => {
     );
 
     const general = page.getByTestId('general-bottom-1');
-    const recruit = page.getByTestId('seat-recruit-swordsman-bottom-1');
+    const recruit = page.getByTestId('seat-recruit-sentry-bottom-1');
 
     await openTable(page);
     await page.getByTestId('seat-join-bottom-1').click();
@@ -69,13 +69,13 @@ test.describe('011 - Zombies hunt the general', () => {
     await general.click();
 
     await steps.step('back-in-action', {
-      description: 'Ten seconds later (tick 658) the general is back in action: the player posts a swordsman and chooses the general again',
+      description: 'Ten seconds later (tick 658) the general is back in action: the player posts a sentry and chooses the general again',
       verifications: [
         { spec: 'The general is no longer faded and is chosen', check: async () => {
           await expect(general).toHaveAttribute('data-out', 'false');
           await expect(general).toHaveAttribute('data-chosen', 'true');
         } },
-        { spec: 'A swordsman is posted where the general stands', check: async () => {
+        { spec: 'A sentry is posted where the general stands', check: async () => {
           expect((await gameState(page)).defenders).toMatchObject([{ seat: 'bottom-1', px: 223, py: 660 }]);
         } },
         { spec: 'No event was rejected', check: async () => {

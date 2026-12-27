@@ -1,14 +1,14 @@
 import type { DefenderState, GameState, ZombieState } from '$lib/game/state';
 import { woundZombies } from '$features/zombies/sim';
-import { ARCHER, FLAMER, NETTER, SWORDSMAN } from './rules';
+import { ARCHER, FLAMER, NETTER, SENTRY } from './rules';
 import { stat } from '$features/research/rules';
 
-/** The zombie nearest to a swordsman among those inside the circle he guards around his post. */
+/** The zombie nearest to a sentry among those inside the circle he guards around his post. */
 export function guardTarget(d: DefenderState, zombies: readonly ZombieState[]): ZombieState | null {
   let best: ZombieState | null = null;
   let bestDistance = Infinity;
   for (const z of zombies) {
-    if (Math.hypot(z.x - d.px, z.y - d.py) > SWORDSMAN.guard) continue;
+    if (Math.hypot(z.x - d.px, z.y - d.py) > SENTRY.guard) continue;
     const distance = Math.hypot(z.x - d.x, z.y - d.y);
     if (distance < bestDistance) {
       best = z;
@@ -18,10 +18,10 @@ export function guardTarget(d: DefenderState, zombies: readonly ZombieState[]): 
   return best;
 }
 
-/** The zombie a swordsman goes for: the one he is already after while it is on his leash, otherwise the nearest in his circle. */
+/** The zombie a sentry goes for: the one he is already after while it is on his leash, otherwise the nearest in his circle. */
 export function quarryOf(d: DefenderState, zombies: readonly ZombieState[]): ZombieState | null {
   const current = d.quarry ? zombies.find((z) => z.id === d.quarry) : undefined;
-  if (current && Math.hypot(current.x - d.px, current.y - d.py) <= SWORDSMAN.leash) return current;
+  if (current && Math.hypot(current.x - d.px, current.y - d.py) <= SENTRY.leash) return current;
   return guardTarget(d, zombies);
 }
 
@@ -86,7 +86,7 @@ function approach(x: number, y: number, tx: number, ty: number, speed: number, s
 
 /**
  * One tick of every defender. An archer stands at his post and shoots; a net-thrower throws
- * nets from his; a flamethrower burns every zombie in his cone. A swordsman runs at the nearest zombie in his circle, follows it
+ * nets from his; a flamethrower burns every zombie in his cone. A sentry runs at the nearest zombie in his circle, follows it
  * to the end of his leash, and strikes it when in reach; with nothing to chase he walks back to
  * his post. Every blow, arrow, net and burst takes one from the defender's supply, and one
  * whose supply is spent is gone.
@@ -129,14 +129,14 @@ export function stepDefenders(state: GameState): GameState {
       return { ...d, quarry: mark.id, strikesAt: state.tick + of('shootEvery'), supply: d.supply - 1 };
     }
     const target = quarryOf(d, state.zombies);
-    if (!target) return { ...d, ...approach(d.x, d.y, d.px, d.py, SWORDSMAN.speed, 0), strikesAt: 0, quarry: null };
-    const at = { ...approach(d.x, d.y, target.x, target.y, SWORDSMAN.speed, SWORDSMAN.reach), quarry: target.id };
-    if (Math.hypot(target.x - at.x, target.y - at.y) > SWORDSMAN.reach + 1e-9) return { ...d, ...at, strikesAt: 0 };
+    if (!target) return { ...d, ...approach(d.x, d.y, d.px, d.py, SENTRY.speed, 0), strikesAt: 0, quarry: null };
+    const at = { ...approach(d.x, d.y, target.x, target.y, SENTRY.speed, SENTRY.reach), quarry: target.id };
+    if (Math.hypot(target.x - at.x, target.y - at.y) > SENTRY.reach + 1e-9) return { ...d, ...at, strikesAt: 0 };
     // In reach: the first blow lands after one interval, then one every interval.
-    if (d.strikesAt === 0) return { ...d, ...at, strikesAt: state.tick + SWORDSMAN.strikeEvery };
+    if (d.strikesAt === 0) return { ...d, ...at, strikesAt: state.tick + SENTRY.strikeEvery };
     if (state.tick < d.strikesAt) return { ...d, ...at };
     wounds.set(target.id, (wounds.get(target.id) ?? 0) + of('damage'));
-    return { ...d, ...at, strikesAt: state.tick + SWORDSMAN.strikeEvery, supply: d.supply - 1 };
+    return { ...d, ...at, strikesAt: state.tick + SENTRY.strikeEvery, supply: d.supply - 1 };
   });
 
   const zombies = nets.size ? state.zombies.map((z) => (nets.has(z.id) ? { ...z, heldUntil: nets.get(z.id)! } : z)) : state.zombies;
