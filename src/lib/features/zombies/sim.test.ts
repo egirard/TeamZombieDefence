@@ -4,7 +4,7 @@ import { reduce } from '$lib/game/reduce';
 import { advanceTo } from '$lib/game/sim';
 import { battle, created, event, resetSequence } from '$lib/game/test-fixtures';
 import type { GameState, ZombieState } from '$lib/game/state';
-import { horde, HUNGER, kindOf, LULL, nearestHq, noticedHq, randomHeading, RUNNER, SHAMBLER, waveEvery, WAVES, waveSize, woundZombies } from './sim';
+import { ANNOUNCE, announcing, horde, HUNGER, kindOf, LULL, nearestHq, newcomers, noticedHq, randomHeading, RUNNER, SHAMBLER, waveEvery, WAVES, waveSize, woundZombies, ZOMBIE_NAMES } from './sim';
 
 beforeEach(resetSequence);
 
@@ -354,5 +354,36 @@ describe('a battle that begins with a later wave', () => {
   it('begins with that wave at tick 10', () => {
     const s = advanceTo(battle(1234, ['bottom-1'], { firstWave: 3 }), 10);
     expect(s).toMatchObject({ wave: 3, waveLeft: 17, emerged: 1, nextEmergence: 36 });
+  });
+});
+
+describe('a wave\'s announcement', () => {
+  it('names the one kind each wave brings that no wave before it had', () => {
+    expect(WAVES.map((_, i) => newcomers(i + 1))).toEqual([['shambler'], ['runner'], ['stalker'], ['brute'], ['digger'], ['breaker'], ['ladder']]);
+    expect(newcomers(8)).toEqual([]);
+  });
+  it('has a name for every kind of zombie', () => {
+    expect(ZOMBIE_NAMES).toEqual({ shambler: 'shambler', runner: 'runner', stalker: 'stalker', brute: 'brute', digger: 'digger', breaker: 'breaker', ladder: 'ladder zombie' });
+  });
+  it('is up for the first 60 ticks of the battle, and again for 60 from the tick each later wave begins', () => {
+    const start = battle();
+    expect([start.wave, start.waveBegan, announcing(start)]).toEqual([1, 0, true]);
+    expect(announcing(advanceTo(start, ANNOUNCE - 1))).toBe(true);
+    expect(announcing(advanceTo(start, ANNOUNCE))).toBe(false);
+    // Alone, wave 2 begins at tick 570.
+    const lull = advanceTo(start, 569);
+    expect([lull.wave, lull.waveBegan, announcing(lull)]).toEqual([1, 0, false]);
+    const second = advanceTo(start, 570);
+    expect([second.wave, second.waveBegan, announcing(second)]).toEqual([2, 570, true]);
+    expect(announcing(advanceTo(start, 629))).toBe(true);
+    expect(announcing(advanceTo(start, 630))).toBe(false);
+  });
+  it('is not up before the battle or after it', () => {
+    expect(announcing(reduce([created()]))).toBe(false);
+    expect(announcing({ ...battle(), phase: 'lost' })).toBe(false);
+  });
+  it('is of the wave the battle begins with, when that is a later one', () => {
+    const s = battle(1234, ['bottom-1'], { firstWave: 4 });
+    expect([s.wave, s.waveBegan, announcing(s), newcomers(s.wave)]).toEqual([4, 0, true, ['brute']]);
   });
 });

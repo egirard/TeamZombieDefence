@@ -87,6 +87,21 @@ export const WAVES: readonly { count: number; every: number; mix: readonly Zombi
   { count: 34, every: 10, mix: ['ladder', 'stalker', 'brute', 'digger', 'breaker'] }
 ];
 
+/** What the table calls each kind of zombie. */
+export const ZOMBIE_NAMES: Record<ZombieKind, string> = { shambler: 'shambler', runner: 'runner', stalker: 'stalker', brute: 'brute', digger: 'digger', breaker: 'breaker', ladder: 'ladder zombie' };
+
+/** The kinds a wave (from 1) brings that no wave before it had: what it is announced by. */
+export function newcomers(wave: number): ZombieKind[] {
+  const seen = new Set(WAVES.slice(0, wave - 1).flatMap((w) => w.mix));
+  return [...new Set(WAVES[wave - 1]?.mix ?? [])].filter((kind) => !seen.has(kind));
+}
+
+/** A wave is announced on the table for this many ticks from the tick it begins. */
+export const ANNOUNCE = 60;
+
+/** Whether the current wave is still being announced. */
+export const announcing = (state: GameState) => state.phase === 'playing' && state.wave >= 1 && state.tick - state.waveBegan < ANNOUNCE;
+
 /** How a wave grows with the table: half as large again for every seat taken after the first. */
 export const horde = (seats: number) => (Math.max(1, seats) + 1) / 2;
 
@@ -362,11 +377,12 @@ export function stepZombies(state: GameState): GameState {
     else zombies.push({ ...z, x: c.x, y: c.y, legEnds: c.x !== x || c.y !== y ? state.tick : z.legEnds });
   }
 
-  let { emerged, nextEmergence, wave, waveLeft, waveSize: size } = state;
+  let { emerged, nextEmergence, wave, waveLeft, waveSize: size, waveBegan } = state;
   if (state.tick === nextEmergence) {
     // The lull is over: the next wave begins, sized for the seats that are taken now.
     if (waveLeft === 0) {
       wave += 1;
+      waveBegan = state.tick;
       size = waveSize(wave, state.hqs.length);
       waveLeft = size;
     }
@@ -403,5 +419,5 @@ export function stepZombies(state: GameState): GameState {
   const broken = struck.filter((w) => w.health <= 0 && w.kind === 'wall');
   const rubble = broken.length ? [...state.rubble, ...broken.map((w) => ({ id: w.id, seat: w.seat, ax: w.ax, ay: w.ay, bx: w.bx, by: w.by, at: state.tick }))] : state.rubble;
 
-  return { ...state, phase, hqs, generals, defenders, works, rubble, zombies, graves, emerged, nextEmergence, wave, waveLeft, waveSize: size, bought: wave === state.wave ? state.bought : {}, rng: { ...state.rng, wander } };
+  return { ...state, phase, hqs, generals, defenders, works, rubble, zombies, graves, emerged, nextEmergence, wave, waveLeft, waveSize: size, waveBegan, bought: wave === state.wave ? state.bought : {}, rng: { ...state.rng, wander } };
 }

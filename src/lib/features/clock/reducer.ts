@@ -21,7 +21,8 @@ export function reduceClock(state: GameState, event: GameEvent): GameState | str
         nextEmergence: FIRST_EMERGENCE,
         wave: state.firstWave,
         waveLeft: waveSize(state.firstWave, state.hqs.length),
-        waveSize: waveSize(state.firstWave, state.hqs.length)
+        waveSize: waveSize(state.firstWave, state.hqs.length),
+        waveBegan: 0
       };
     }
     case 'time/advanced': {

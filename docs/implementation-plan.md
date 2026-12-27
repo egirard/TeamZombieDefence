@@ -358,6 +358,14 @@ Slices 34 and 35 are the balance prompt 10 asked for. They were set from battles
 - Scenario 038: one seat alone (panel in the middle of its rail), then four seats with all four panels open and none on another's zone.
 - Unit tests: where a rail, a headquarters box and a panel lie; no move alone or with distant neighbours; the moves at a shared corner; tables of four and six clear of each other and on the screen; no move when none would clear.
 
+### Slice 39: Waves are announced
+
+- Player-visible: when a wave begins, a banner beside the hole names it and the zombie it introduces, with its picture, facing each side of the table that has a player.
+- Rules: RQ-31. The game state records the tick the current wave began.
+- Scenario 039: wave 1 and the shambler for two seated edges, the banner gone after 60 ticks, wave 2 and the runner at tick 588.
+- Baselines changed: every earlier step taken in the first 60 ticks of a wave now shows the banner (35 images in scenarios 003, 005, 006, 010, 016, 023, 025, 030 to 032 and 035 to 038).
+- Unit tests: the newcomer of every wave; a name for every kind; the 60 ticks of the first wave and of a later one; nothing before or after the battle; a battle begun at a later wave.
+
 ## Definition of complete
 
 Every slice above has landed with its scenario; four players can fight a full set of waves to a win or a loss on a 27" and a 55" table; every zombie tier, defender and work in [rules.md](rules.md) is implemented and none is marked planned; a reload at any moment restores the same battle.

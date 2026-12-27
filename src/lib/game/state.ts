@@ -169,6 +169,8 @@ export interface GameState {
   waveLeft: number;
   /** How many zombies the wave that is out has in all: it is sized for the seats taken when it begins. */
   waveSize: number;
+  /** The tick at which the current wave began: the battle's start for the first, the end of the lull for the others. */
+  waveBegan: number;
   /** The wave the battle begins with: 1 unless the game was created to start later. */
   firstWave: number;
   /** Zombies the team has defeated. */
@@ -209,6 +211,7 @@ export function initialState(): GameState {
     wave: 0,
     waveLeft: 0,
     waveSize: 0,
+    waveBegan: 0,
     firstWave: 1,
     defeated: 0,
     diagnostics: []

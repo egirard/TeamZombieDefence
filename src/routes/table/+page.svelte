@@ -14,6 +14,8 @@
   import Grave from '$features/zombies/Grave.svelte';
   import Ladder from '$features/zombies/Ladder.svelte';
   import { laddersUp } from '$features/zombies/ladders';
+  import WaveBanner from '$features/zombies/WaveBanner.svelte';
+  import { announcing, newcomers } from '$features/zombies/sim';
   import General from '$features/generals/General.svelte';
   import { dragAim } from '$features/generals/drag';
   import { insideField } from '$features/generals/sim';
@@ -391,6 +393,10 @@
       {#each view.hqs.filter((h) => h.health <= 0) as hq (hq.seat)}
         <Hq {hq} />
       {/each}
+    {/if}
+    {#if announcing(view)}
+      <!-- A wave has just begun: its number and the zombie it brings for the first time, for every side of the table that has a player. -->
+      <WaveBanner wave={view.wave} kinds={newcomers(view.wave)} edges={seats.filter((seat) => seat.id in view.purses).map((seat) => seat.edge).filter((edge, i, all) => all.indexOf(edge) === i)} />
     {/if}
   </svg>
 

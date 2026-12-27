@@ -3,17 +3,19 @@
   import { TIERS } from './sim';
 
   /** `held`: caught in a net at the tick being shown. */
-  let { zombie, held = false }: { zombie: ZombieState; held?: boolean } = $props();
+  /** `picture`: not a zombie on the field but a picture of its kind, as a wave's announcement shows. */
+  let { zombie, held = false, picture = false }: { zombie: ZombieState; held?: boolean; picture?: boolean } = $props();
 </script>
 
 <g
   class="zombie"
   style="transform: translate({zombie.x.toFixed(1)}px, {zombie.y.toFixed(1)}px)"
-  data-testid="zombie-{zombie.id}"
+  data-testid={picture ? `picture-${zombie.id}` : `zombie-${zombie.id}`}
   data-kind={zombie.kind}
   data-mood={zombie.mood}
   data-held={held}
   role="img"
+  aria-hidden={picture}
   aria-label={`${zombie.kind === 'shambler' ? 'Zombie' : `Zombie, a ${zombie.kind}`}, ${zombie.mood}`}
 >
   <circle class="body" r={TIERS[zombie.kind].radius} />
