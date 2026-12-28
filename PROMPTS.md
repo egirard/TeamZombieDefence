@@ -176,3 +176,9 @@ let's make the zombies less afraid, especially if they're in a group.  in that c
 ## 29
 
 archers should not run out of arrows, but instead have a reload rate that starts very slow; they are vulnerable to attack
+
+## 30
+
+push
+
+`OUTCOME: Pushed main with slices 045 (packs take courage) and 046 (pits) and this prompt log. Prompt 29 (archers) is not started.`
