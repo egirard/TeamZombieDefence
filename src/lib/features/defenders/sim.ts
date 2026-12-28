@@ -9,8 +9,15 @@ export function guardTarget(d: DefenderState, zombies: readonly ZombieState[]): 
   let best: ZombieState | null = null;
   let bestDistance = Infinity;
   for (const z of zombies) {
-    if (Math.hypot(z.x - d.px, z.y - d.py) > SENTRY.guard) continue;
-    const distance = Math.hypot(z.x - d.x, z.y - d.y);
+    const gx = z.x - d.px;
+    const gy = z.y - d.py;
+    // A zombie further off along either axis than could matter is passed over without measuring: no distance is less than its longer side.
+    if (gx > SENTRY.guard || -gx > SENTRY.guard || gy > SENTRY.guard || -gy > SENTRY.guard) continue;
+    if (Math.hypot(gx, gy) > SENTRY.guard) continue;
+    const ex = z.x - d.x;
+    const ey = z.y - d.y;
+    if (ex >= bestDistance || -ex >= bestDistance || ey >= bestDistance || -ey >= bestDistance) continue;
+    const distance = Math.hypot(ex, ey);
     if (distance < bestDistance) {
       best = z;
       bestDistance = distance;
@@ -24,7 +31,11 @@ export function nearestZombie(d: { x: number; y: number }, zombies: readonly Zom
   let best: ZombieState | null = null;
   let bestDistance = Infinity;
   for (const z of zombies) {
-    const distance = Math.hypot(z.x - d.x, z.y - d.y);
+    const ex = z.x - d.x;
+    const ey = z.y - d.y;
+    // A zombie further off along either axis than could matter is passed over without measuring: no distance is less than its longer side.
+    if (ex >= bestDistance || -ex >= bestDistance || ey >= bestDistance || -ey >= bestDistance) continue;
+    const distance = Math.hypot(ex, ey);
     if (distance < bestDistance) {
       best = z;
       bestDistance = distance;
@@ -45,7 +56,11 @@ export function archerTarget(d: DefenderState, zombies: readonly ZombieState[], 
   let best: ZombieState | null = null;
   let bestDistance = Infinity;
   for (const z of zombies) {
-    const distance = Math.hypot(z.x - d.px, z.y - d.py);
+    const ex = z.x - d.px;
+    const ey = z.y - d.py;
+    // A zombie further off along either axis than could matter is passed over without measuring: no distance is less than its longer side.
+    if (ex > range || -ex > range || ey > range || -ey > range) continue;
+    const distance = Math.hypot(ex, ey);
     if (distance > range) continue;
     if (z.id === d.quarry) return z;
     if (distance < bestDistance) {
@@ -62,7 +77,10 @@ export function netTarget(d: DefenderState, zombies: readonly ZombieState[], tic
   let bestDistance = Infinity;
   for (const z of zombies) {
     if (tick < z.heldUntil || taken.has(z.id)) continue;
-    const distance = Math.hypot(z.x - d.px, z.y - d.py);
+    const ex = z.x - d.px;
+    const ey = z.y - d.py;
+    if (ex > NETTER.range || -ex > NETTER.range || ey > NETTER.range || -ey > NETTER.range) continue;
+    const distance = Math.hypot(ex, ey);
     if (distance > NETTER.range) continue;
     if (z.id === d.quarry) return z;
     if (distance < bestDistance) {

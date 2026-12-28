@@ -19,9 +19,14 @@ export const hasArrived = (g: GeneralState) => g.x === g.tx && g.y === g.ty;
 export function inReach(g: { x: number; y: number }, zombies: readonly ZombieState[]): ZombieState | null {
   let best: ZombieState | null = null;
   let bestDistance = Infinity;
+  const REACH = GENERAL.reach + 1e-9;
   for (const z of zombies) {
-    const distance = Math.hypot(z.x - g.x, z.y - g.y);
-    if (distance <= GENERAL.reach + 1e-9 && distance < bestDistance) {
+    const ex = z.x - g.x;
+    const ey = z.y - g.y;
+    // A zombie further off along either axis than the reach is passed over without measuring: no distance is less than its longer side.
+    if (ex > REACH || -ex > REACH || ey > REACH || -ey > REACH) continue;
+    const distance = Math.hypot(ex, ey);
+    if (distance <= REACH && distance < bestDistance) {
       best = z;
       bestDistance = distance;
     }

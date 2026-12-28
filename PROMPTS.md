@@ -117,18 +117,28 @@ push and commit
 Let's change digging to be a digger troop. When the general makes one it will start to dig a circle around the center pit. When it reaches a location where the circle would be closed it moves outward and continues an enclosing circle, leaving a spiral path between the trenches. We'll do the same thing for wall builders. They are both initially vulnerable to attacks and can only build for a limited time.... About a half of a rotation.
 Also, let's rename the swordsman to sentry and introduce a new cheapest unit called a trooper. Troopers march to the nearest zombie and engage.
 
+`OUTCOME: Slices 040-043 committed. The swordsman is the sentry; a trooper (3 coins, the cheapest, known from the start) marches on the nearest zombie and leaves with his eighth blow; ditches and walls are made only by a ditch digger and a wall builder, recruited at the general, building clockwise round the hole for 12 stretches (half a rotation), moving outward rather than close a circle, and killed by any zombie in two blows. Zombies now find a real way round walls to a headquarters. Tap-to-place works are gone.`
+
 ## 20
 
 Let's allow for ai players in the tabletop game. I think you currently have two models of ai. These should be available on a long press of the join button at each player location. Also, please add a canned url to start a fresh game with a set of ai players so we can quickly verify a run.
+
+`OUTCOME: Slice 044 committed: holding a seat's join control opens a chooser of the two scripted players, Careless and Careful; the table plays for an AI seat with ordinary recorded events. /table/?ai=careful (or careless, or a comma list for the seats in order) starts a fresh battle with AIs seated.`
 
 ## 21
 
 When all of this has landed, please push and commit and provide a url to test both of the ai players.
 
+`OUTCOME: Pushed main with slices 040-044; links to a battle with both AI players given in the reply.`
+
 ## 22
 
 Diggers should start digging immediately when created. Their dig should be effective immediately so they will make progress even if killed. Digging in a place that was already dug should happen without exhausting the diggers capacity.
 
+`OUTCOME: In slice 043: a ditch slows and can be filled as far as it is dug, a killed digger's trench stays, and ground already dug is walked without spending capacity. Starting at once was settled by prompt 23.`
+
 ## 23
 
 Both ditch diggers and wall builders start when created, but immediately start a new circle at the current radius.
+
+`OUTCOME: Slice 043 committed: both builders build from the tick and spot they are recruited on, round the circle through that spot at whatever radius; worked ground is free; 70 units outward rather than close a circle. Part-built walls do not block (RQ-46 to RQ-50).`

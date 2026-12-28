@@ -127,7 +127,11 @@ export function nearestHq(z: { x: number; y: number }, hqs: readonly HqState[]):
   let bestDistance = Infinity;
   for (const hq of hqs) {
     if (hq.health <= 0) continue;
-    const d = Math.hypot(hq.x - z.x, hq.y - z.y);
+    const ex = hq.x - z.x;
+    const ey = hq.y - z.y;
+    // One further off along either axis than it could matter is passed over without measuring: no distance is less than its longer side.
+    if (ex >= bestDistance || -ex >= bestDistance || ey >= bestDistance || -ey >= bestDistance) continue;
+    const d = Math.hypot(ex, ey);
     if (d < bestDistance) {
       best = hq;
       bestDistance = d;
@@ -176,7 +180,11 @@ export function noticedHq(z: { x: number; y: number }, hqs: readonly HqState[], 
   let bestDistance = Infinity;
   for (const hq of hqs) {
     if (hq.health <= 0) continue;
-    const d = Math.hypot(hq.x - z.x, hq.y - z.y);
+    const ex = hq.x - z.x;
+    const ey = hq.y - z.y;
+    // One further off along either axis than it could matter is passed over without measuring: no distance is less than its longer side.
+    if (ex - HQ_RADIUS > notice || -ex - HQ_RADIUS > notice || ey - HQ_RADIUS > notice || -ey - HQ_RADIUS > notice) continue;
+    const d = Math.hypot(ex, ey);
     if (d - HQ_RADIUS <= notice && d < bestDistance) {
       best = hq;
       bestDistance = d;
@@ -191,7 +199,11 @@ export function noticedGeneral(z: { x: number; y: number }, generals: readonly G
   let bestDistance = Infinity;
   for (const g of generals) {
     if (g.outUntil > 0) continue;
-    const d = Math.hypot(g.x - z.x, g.y - z.y);
+    const ex = g.x - z.x;
+    const ey = g.y - z.y;
+    // One further off along either axis than it could matter is passed over without measuring: no distance is less than its longer side.
+    if (ex > notice || -ex > notice || ey > notice || -ey > notice) continue;
+    const d = Math.hypot(ex, ey);
     if (d <= notice && d < bestDistance) {
       best = g;
       bestDistance = d;
@@ -205,8 +217,12 @@ export function noticedThreat(z: { x: number; y: number }, defenders: readonly D
   let best: DefenderState | null = null;
   let bestDistance = Infinity;
   for (const d of defenders) {
+    const ex = d.x - z.x;
+    const ey = d.y - z.y;
+    // One further off along either axis than it could matter is passed over without measuring: no distance is less than its longer side.
+    if (ex > notice || -ex > notice || ey > notice || -ey > notice) continue;
     if (isBuilder(d.kind)) continue;
-    const distance = Math.hypot(d.x - z.x, d.y - z.y);
+    const distance = Math.hypot(ex, ey);
     if (distance <= notice && distance < bestDistance) {
       best = d;
       bestDistance = distance;
@@ -221,7 +237,10 @@ export function noticedBuilder(z: { x: number; y: number }, defenders: readonly 
   let bestDistance = Infinity;
   for (const d of defenders) {
     if (!isBuilder(d.kind)) continue;
-    const distance = Math.hypot(d.x - z.x, d.y - z.y);
+    const ex = d.x - z.x;
+    const ey = d.y - z.y;
+    if (ex > notice || -ex > notice || ey > notice || -ey > notice) continue;
+    const distance = Math.hypot(ex, ey);
     if (distance <= notice && distance < bestDistance) {
       best = d;
       bestDistance = distance;
@@ -281,7 +300,7 @@ export function stepZombies(state: GameState): GameState {
     }
     const tier = TIERS[z.kind];
     // A zombie in a ditch, as far as it is dug, is slowed, whatever it is doing.
-    const speed = tier.speed * paceAt(z, state.works, state.tick, (ditch) => stat(state.research, 'ditcher', 'slow'));
+    const speed = tier.speed * (state.works.length ? paceAt(z, state.works, state.tick, (ditch) => stat(state.research, 'ditcher', 'slow')) : 1);
     const inField = (p: { x: number; y: number }) => ({ x: clamp(p.x, tier.radius, WORLD.width - tier.radius), y: clamp(p.y, tier.radius, WORLD.height - tier.radius) });
     /** The death sites this zombie will not go near: all of them for a stalker, none for the others. */
     const dread = tier.dreads ? graves : [];

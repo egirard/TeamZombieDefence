@@ -19,7 +19,11 @@ export const remembered = (graves: GraveState[], tick: number): GraveState[] => 
  */
 export function graveStopping(from: Point, to: Point, graves: readonly GraveState[]): GraveState | null {
   for (const g of graves) {
-    const after = Math.hypot(to.x - g.x, to.y - g.y);
+    const ex = to.x - g.x;
+    const ey = to.y - g.y;
+    // A site further off along either axis than its dread is passed over without measuring: no distance is less than its longer side.
+    if (ex >= GRAVE.dread || -ex >= GRAVE.dread || ey >= GRAVE.dread || -ey >= GRAVE.dread) continue;
+    const after = Math.hypot(ex, ey);
     if (after < GRAVE.dread && after < Math.hypot(from.x - g.x, from.y - g.y) - 1e-9) return g;
   }
   return null;
