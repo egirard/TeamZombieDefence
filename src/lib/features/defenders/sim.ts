@@ -142,7 +142,7 @@ export function stepDefenders(state: GameState): GameState {
       return next ?? d;
     }
     // His numbers are his kind's, as improved by what the table has researched.
-    const of = (name: string) => stat(state.research, d.kind, name);
+    const of = (name: string) => stat(state.research, d.kind, name, state.quivers);
     if (d.kind === 'netter') {
       // A net-thrower never leaves his post: he picks a zombie in range that is free and throws a net over it every interval.
       const mark = netTarget(d, state.zombies, state.tick, nets);
@@ -164,12 +164,13 @@ export function stepDefenders(state: GameState): GameState {
     }
     if (d.kind === 'archer') {
       // An archer never leaves his post: he takes aim at a zombie in range and looses one arrow every interval.
+      // He never runs out of them, except in a battle with counted arrows, where each takes one from his quiver.
       const mark = archerTarget(d, state.zombies, of('range'));
       if (!mark) return d.quarry === null && d.strikesAt === 0 ? d : { ...d, strikesAt: 0, quarry: null };
       if (d.strikesAt === 0) return { ...d, quarry: mark.id, strikesAt: state.tick + of('shootEvery') };
       if (state.tick < d.strikesAt) return d.quarry === mark.id ? d : { ...d, quarry: mark.id };
       wounds.set(mark.id, (wounds.get(mark.id) ?? 0) + 1);
-      return { ...d, quarry: mark.id, strikesAt: state.tick + of('shootEvery'), supply: d.supply - 1 };
+      return { ...d, quarry: mark.id, strikesAt: state.tick + of('shootEvery'), supply: state.quivers ? d.supply - 1 : d.supply };
     }
     if (d.kind === 'trooper') {
       // A trooper has no post: he marches on the nearest zombie, wherever it is, and strikes it when in reach.

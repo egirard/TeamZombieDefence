@@ -34,7 +34,7 @@
   import Wall from '$features/works/Wall.svelte';
   import Rubble from '$features/works/Rubble.svelte';
   import { standingWalls } from '$features/works/rules';
-  import { describe, effect as effectOf, IMPROVEMENTS, improvementBlocked, KINDS, knows, LEARN, researchBlocked, researchReady, stat, type Kind } from '$features/research/rules';
+  import { describe, effect as effectOf, improvementBlocked, improvementsIn, KINDS, knows, LEARN, researchBlocked, researchReady, stat, type Kind } from '$features/research/rules';
   import { panelShifts } from '$features/research/placement';
   import { HQ_INSET, HQ_RADIUS, railAlong } from '$features/hq/placement';
   import { BattleClock, HEARTBEAT_TICKS } from '$features/clock/battle-clock';
@@ -73,6 +73,7 @@
     if (gameState.flatPrices) query.set('prices', 'flat');
     if (gameState.timid) query.set('courage', 'off');
     if (gameState.shallow) query.set('pits', 'off');
+    if (gameState.quivers) query.set('arrows', 'counted');
     if (gameState.startingPurse !== STARTING_PURSE) query.set('purse', String(gameState.startingPurse));
     query.set('new', '1');
     location.assign(`${base}/table/?${query}`);
@@ -210,8 +211,8 @@
       blocked: researchBlocked(view, seat.id, kind),
       cost: LEARN[kind].cost,
       wave: LEARN[kind].wave,
-      info: { ...describe(kind, view.research), ...(isDefenderKind(kind) && !view.flatPrices ? { price: price(view, seat.id, kind), rising: true } : {}) },
-      improvements: IMPROVEMENTS.filter((i) => i.kind === kind).map((i) => ({ id: i.id, name: i.name, cost: i.cost, effect: effectOf(i), blocked: improvementBlocked(view, seat.id, i) }))
+      info: { ...describe(kind, view.research, view.quivers), ...(isDefenderKind(kind) && !view.flatPrices ? { price: price(view, seat.id, kind), rising: true } : {}) },
+      improvements: improvementsIn(view.quivers).filter((i) => i.kind === kind).map((i) => ({ id: i.id, name: i.name, cost: i.cost, effect: effectOf(i), blocked: improvementBlocked(view, seat.id, i) }))
     })),
     ready: researchReady(view, seat.id),
     chosen: panels[seat.id] ?? null,
@@ -220,7 +221,7 @@
     toggle: () => {
       const { [seat.id]: open, ...others } = panels;
       // It opens on what can be learned now, or else on what comes next.
-      panels = open ? others : { ...others, [seat.id]: KINDS.find((k) => researchBlocked(view, seat.id, k) === null) ?? KINDS.find((k) => IMPROVEMENTS.some((i) => i.kind === k && improvementBlocked(view, seat.id, i) === null)) ?? KINDS.find((k) => !knows(view, seat.id, k)) ?? KINDS[0] };
+      panels = open ? others : { ...others, [seat.id]: KINDS.find((k) => researchBlocked(view, seat.id, k) === null) ?? KINDS.find((k) => improvementsIn(view.quivers).some((i) => i.kind === k && improvementBlocked(view, seat.id, i) === null)) ?? KINDS.find((k) => !knows(view, seat.id, k)) ?? KINDS[0] };
     },
     choose: (kind: Kind) => (panels = { ...panels, [seat.id]: kind }),
     learn: (kind: Kind) => command('kind/learned', { seat: seat.id, kind }),
@@ -240,6 +241,7 @@
     if (gameState.flatPrices) query.set('prices', 'flat');
     if (gameState.timid) query.set('courage', 'off');
     if (gameState.shallow) query.set('pits', 'off');
+    if (gameState.quivers) query.set('arrows', 'counted');
     if (gameState.startingPurse !== STARTING_PURSE) query.set('purse', String(gameState.startingPurse));
     location.assign(`${base}/table/?${query}`);
   }
@@ -360,8 +362,8 @@
       {:else}
         <Sentry {defender} />
       {/if}
-      {#if defender.supply < stat(mine, defender.kind, 'supply')}
-        <Supply {defender} full={stat(mine, defender.kind, 'supply')} />
+      {#if defender.supply < stat(mine, defender.kind, 'supply', view.quivers)}
+        <Supply {defender} full={stat(mine, defender.kind, 'supply', view.quivers)} />
       {/if}
       {#if defender.health < stat(mine, defender.kind, 'health')}
         <Wounds {defender} full={stat(mine, defender.kind, 'health')} />

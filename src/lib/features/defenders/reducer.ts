@@ -18,7 +18,7 @@ export function reduceDefenders(state: GameState, event: GameEvent): GameState |
       if (blocked === 'out') return 'the general is out of action';
       if (blocked === 'hole') return 'too close to the hole';
       // The defender is posted where the general stands at this tick.
-      const recruit: DefenderState = { id: `d${state.recruited + 1}`, seat: general.seat, kind, px: general.x, py: general.y, x: general.x, y: general.y, strikesAt: 0, quarry: null, health: stat(state.research, kind, 'health'), supply: stat(state.research, kind, 'supply') };
+      const recruit: DefenderState = { id: `d${state.recruited + 1}`, seat: general.seat, kind, px: general.x, py: general.y, x: general.x, y: general.y, strikesAt: 0, quarry: null, health: stat(state.research, kind, 'health'), supply: stat(state.research, kind, 'supply', state.quivers) };
       // A builder sets to work there and then, on the circle round the hole through that spot.
       const site: Site = { works: [...state.works], started: state.worksStarted };
       const posted = isBuilder(kind) ? settle(recruit, state, site) : recruit;

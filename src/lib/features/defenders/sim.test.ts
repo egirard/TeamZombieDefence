@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { advanceTo } from '$lib/game/sim';
 import type { DefenderState, GameState, ZombieState } from '$lib/game/state';
-import { battle, resetSequence } from '$lib/game/test-fixtures';
+import { battle, created, event, resetSequence } from '$lib/game/test-fixtures';
+import { reduce, reduceOne } from '$lib/game/reduce';
 import { archerTarget, guardTarget, inFlame, nearestZombie, netTarget, quarryOf } from './sim';
-import { COST, DEFENDER_KINDS, FLAMER, NETTER, SUPPLY, TROOPER } from './rules';
+import { COST, DEFENDER_KINDS, FLAMER, NETTER, QUIVERED, SUPPLY, TROOPER } from './rules';
 
 beforeEach(resetSequence);
 
@@ -181,22 +182,43 @@ describe('an archer', () => {
     expect(archerTarget(archer(300, 300, { quarry: 'a' }), [still('a', 300, 480), still('b', 400, 300)])?.id).toBe('a');
     expect(archerTarget(archer(300, 300, { quarry: 'far' }), [still('far', 481, 300)])).toBeNull();
   });
-  it('looses his first arrow 15 ticks after a zombie comes into range and another 15 later, and never leaves his post', () => {
+  it('looses his first arrow 45 ticks after a zombie comes into range and another 45 later, and never leaves his post', () => {
     let s = advanceTo(field([still('z', 300, 150)], [archer(300, 300)]), 1);
-    expect(s.defenders[0]).toMatchObject({ quarry: 'z', strikesAt: 16, x: 300, y: 300 });
-    expect(advanceTo(s, 15).zombies[0].health).toBe(2);
-    expect(advanceTo(s, 16).zombies[0].health).toBe(1);
-    s = advanceTo(s, 31);
+    expect(s.defenders[0]).toMatchObject({ quarry: 'z', strikesAt: 46, x: 300, y: 300 });
+    expect(advanceTo(s, 45).zombies[0].health).toBe(2);
+    expect(advanceTo(s, 46).zombies[0].health).toBe(1);
+    s = advanceTo(s, 91);
     expect(s.zombies).toEqual([]);
     expect(s.defeated).toBe(1);
     expect(s.purses['bottom-1']).toBe(12);
-    expect(advanceTo(s, 32).defenders[0]).toMatchObject({ x: 300, y: 300, quarry: null, strikesAt: 0 });
+    expect(advanceTo(s, 92).defenders[0]).toMatchObject({ x: 300, y: 300, quarry: null, strikesAt: 0 });
+  });
+  it('never runs out of arrows: a hundred of them on, he is still at his post with nothing taken from him', () => {
+    const s = advanceTo(field([zombie('z', 300, 150, { dx: 0, dy: 0, health: 999 })], [archer(300, 300, { supply: 1 })]), 4501);
+    expect(s.zombies[0].health).toBe(899);
+    expect(s.defenders[0]).toMatchObject({ kind: 'archer', supply: 1, quarry: 'z', strikesAt: 4546 });
+  });
+  it('has counted arrows only in a game created with them', () => {
+    expect(battle().quivers).toBe(false);
+    expect(battle(1234, ['bottom-1'], { arrows: 'counted' }).quivers).toBe(true);
+    expect(reduce([created('ABCDE', undefined, { arrows: 'endless' })]).diagnostics.map((d) => d.reason)).toEqual(['archers never run out unless arrows are counted']);
+    // One recruited in such a game has his quiver of 20; otherwise he is given the 1 he keeps.
+    const recruited = (arrows?: string) => reduceOne({ ...battle(1234, ['bottom-1'], arrows ? { arrows } : {}), purses: { 'bottom-1': 10 } }, event('defender/recruited', { seat: 'bottom-1', kind: 'archer', tick: 0 })).defenders[0];
+    expect(recruited('counted').supply).toBe(20);
+    expect(recruited().supply).toBe(1);
+  });
+  it('with counted arrows looses every 15 ticks, as he did before', () => {
+    let s = advanceTo({ ...field([still('z', 300, 150)], [archer(300, 300)]), quivers: true }, 1);
+    expect(s.defenders[0]).toMatchObject({ quarry: 'z', strikesAt: 16 });
+    expect(advanceTo(s, 16).zombies[0].health).toBe(1);
+    s = advanceTo(s, 31);
+    expect(s.zombies).toEqual([]);
   });
   it('is run from like any defender, and shoots the zombie as it goes', () => {
-    const start = field([zombie('z', 350, 300)], [archer(300, 300)]);
+    const start = field([zombie('z', 350, 300, { health: 9 })], [archer(300, 300)]);
     expect(advanceTo(start, 5).zombies[0].mood).toBe('flee');
-    const s = advanceTo(start, 16);
-    expect(s.zombies[0].health).toBe(1);
+    const s = advanceTo(start, 46);
+    expect(s.zombies[0].health).toBe(8);
     expect(s.zombies[0].x).toBeGreaterThan(350);
   });
   it('does nothing while nothing is in range', () => {
@@ -310,8 +332,9 @@ describe('a flamethrower', () => {
 describe('supply', () => {
   const still = (id: string, x: number, y: number, extra: Partial<ZombieState> = {}) => zombie(id, x, y, { dx: 0, dy: 0, ...extra });
 
-  it('is 8 blows for a trooper, 24 for a sentry, 20 arrows for an archer, 8 nets for a net-thrower, 30 bursts for a flamethrower and 12 stretches for a ditch digger', () => {
-    expect(SUPPLY).toEqual({ trooper: 8, sentry: 24, archer: 20, netter: 8, flamer: 30, ditcher: 12, waller: 12 });
+  it('is 8 blows for a trooper, 24 for a sentry, 8 nets for a net-thrower, 30 bursts for a flamethrower and 12 stretches for a ditch digger; an archer has no end of arrows, and keeps the 1 he is given', () => {
+    expect(SUPPLY).toEqual({ trooper: 8, sentry: 24, archer: 1, netter: 8, flamer: 30, ditcher: 12, waller: 12 });
+    expect(QUIVERED.supply).toBe(20);
   });
   it('goes down by one with every blow of a sentry, and not while he only runs', () => {
     // The zombie is pinned against the top edge so it cannot run: the blows land at ticks 15 and 20.
@@ -328,8 +351,8 @@ describe('supply', () => {
     expect(s.defenders).toEqual([]);
     expect(s.zombies[0].health).toBe(1);
   });
-  it('goes down by one with every arrow, and the archer leaves when the quiver is empty', () => {
-    let s = advanceTo(field([still('z', 300, 150, { health: 9 })], [sentry(300, 300, { kind: 'archer', supply: 2 })]), 16);
+  it('with counted arrows goes down by one with every arrow, and the archer leaves when the quiver is empty', () => {
+    let s = advanceTo({ ...field([still('z', 300, 150, { health: 9 })], [sentry(300, 300, { kind: 'archer', supply: 2 })]), quivers: true }, 16);
     expect(s.defenders[0].supply).toBe(1);
     s = advanceTo(s, 31);
     expect(s.defenders).toEqual([]);
@@ -365,13 +388,30 @@ describe('improvements the table has bought', () => {
   it('longbows: an archer aims at a zombie 240 units off, which he could not at 180', () => {
     const far = [still('z', 300, 70)];
     expect(advanceTo(with_([], far, [sentry(300, 300, { kind: 'archer' })]), 1).defenders[0].quarry).toBeNull();
-    expect(advanceTo(with_(['archer-longbows'], far, [sentry(300, 300, { kind: 'archer' })]), 1).defenders[0]).toMatchObject({ quarry: 'z', strikesAt: 16 });
+    expect(advanceTo(with_(['archer-longbows'], far, [sentry(300, 300, { kind: 'archer' })]), 1).defenders[0]).toMatchObject({ quarry: 'z', strikesAt: 46 });
   });
-  it('quick draw: an archer looses every 10 ticks where it was 15', () => {
-    let s = advanceTo(with_(['archer-quickdraw'], [still('z', 300, 150, { health: 9 })], [sentry(300, 300, { kind: 'archer' })]), 1);
+  it('practice: an archer looses every 30 ticks where it was 45, and with mastery every 15', () => {
+    const target = [still('z', 300, 150, { health: 9 })];
+    let s = advanceTo(with_(['archer-practice'], target, [sentry(300, 300, { kind: 'archer' })]), 1);
+    expect(s.defenders[0].strikesAt).toBe(31);
+    s = advanceTo(s, 61);
+    expect(s.zombies[0].health).toBe(7);
+    // Mastery holds whether or not the table practised first, and in whichever order they were bought.
+    for (const research of [['archer-mastery'], ['archer-practice', 'archer-mastery'], ['archer-mastery', 'archer-practice']]) {
+      s = advanceTo(with_(research, target, [sentry(300, 300, { kind: 'archer' })]), 1);
+      expect(s.defenders[0].strikesAt).toBe(16);
+      expect(advanceTo(s, 31).zombies[0].health).toBe(7);
+    }
+  });
+  it('quick draw, with counted arrows: an archer looses every 10 ticks where it was 15, and practice means nothing to him', () => {
+    const counted = (research: string[]) => ({ ...with_(research, [still('z', 300, 150, { health: 9 })], [sentry(300, 300, { kind: 'archer' })]), quivers: true });
+    let s = advanceTo(counted(['archer-quickdraw']), 1);
     expect(s.defenders[0].strikesAt).toBe(11);
     s = advanceTo(s, 21);
     expect(s.zombies[0].health).toBe(7);
+    expect(advanceTo(counted(['archer-practice', 'archer-mastery']), 1).defenders[0].strikesAt).toBe(16);
+    // And quick draw means nothing where arrows are not counted.
+    expect(advanceTo(with_(['archer-quickdraw'], [still('z', 300, 150)], [sentry(300, 300, { kind: 'archer' })]), 1).defenders[0].strikesAt).toBe(46);
   });
   it('heavy nets: a net holds for 100 ticks where it held for 60', () => {
     const s = advanceTo(with_(['netter-heavy'], [still('z', 300, 420)], [sentry(300, 300, { kind: 'netter' })]), 31);

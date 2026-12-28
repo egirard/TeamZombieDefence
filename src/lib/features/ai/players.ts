@@ -5,7 +5,7 @@ import type { GameEventType } from '$lib/game/events';
 import type { AiModel, DefenderKind, GameState } from '$lib/game/state';
 import { COST, recruitBlocked } from '$features/defenders/rules';
 import { HOLE } from '$features/map/world';
-import { IMPROVEMENTS, improvementBlocked, KINDS, knows, researchBlocked } from '$features/research/rules';
+import { improvementBlocked, improvementsIn, KINDS, knows, researchBlocked } from '$features/research/rules';
 
 export type { AiModel };
 export const AI_MODELS: readonly AiModel[] = ['careless', 'careful'];
@@ -72,7 +72,7 @@ export function decide(state: GameState, seat: string, model: AiModel): Command[
     return commands;
   }
   if (post(['sentry', 'archer', 'sentry', 'archer', 'netter', 'flamer', 'archer', 'sentry'])) return commands;
-  const better = IMPROVEMENTS.find((i) => !isWork(i.kind) && improvementBlocked(state, seat, i) === null && (state.purses[seat] ?? 0) >= i.cost + COST.sentry);
+  const better = improvementsIn(state.quivers).find((i) => !isWork(i.kind) && improvementBlocked(state, seat, i) === null && (state.purses[seat] ?? 0) >= i.cost + COST.sentry);
   if (better) commands.push({ type: 'improvement/bought', payload: { seat, improvement: better.id, tick } });
   return commands;
 }

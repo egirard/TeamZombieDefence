@@ -1,5 +1,5 @@
 import type { DefenderKind, GameState } from '$lib/game/state';
-import { ARCHER, COST, DITCHER, FLAMER, NETTER, SENTRY, TROOPER, WALLER } from '$features/defenders/rules';
+import { ARCHER, COST, DITCHER, FLAMER, NETTER, QUIVERED, SENTRY, TROOPER, WALLER } from '$features/defenders/rules';
 import { DITCH, WALL } from '$features/works/rules';
 
 /** Everything a seat can come to know how to recruit: the defenders, the two builders among them. */
@@ -31,6 +31,10 @@ export function knows(state: GameState, seat: string, kind: Kind): boolean {
 /** The numbers each kind starts with. A ditch digger's are his own and those of the ditch he digs: what it slows a zombie to, and the spadefuls that fill a stretch of it. A wall builder's likewise: the blows that break a stretch of his wall. */
 const BASE: Record<Kind, Record<string, number>> = { trooper: TROOPER, sentry: SENTRY, archer: ARCHER, netter: NETTER, flamer: FLAMER, ditcher: { ...DITCHER, rate: DITCH.rate, slow: DITCH.slow, fill: DITCH.health }, waller: { ...WALLER, rate: WALL.rate, blows: WALL.health } };
 
+/** The archer's numbers in a battle with counted arrows. */
+const QUIVERED_BASE: Record<string, number> = { ...ARCHER, ...QUIVERED };
+const base = (kind: Kind, quivers: boolean) => (quivers && kind === 'archer' ? QUIVERED_BASE : BASE[kind]);
+
 /** Something a seat can buy to make a kind better for the whole table: one of the kind's numbers, raised (or an interval shortened) to `to`. */
 export interface Improvement {
   id: string;
@@ -39,15 +43,20 @@ export interface Improvement {
   stat: string;
   to: number;
   cost: number;
+  /** Set when it is on offer only in a battle whose archers never run out (`endless`) or only in one with counted arrows (`counted`). */
+  arrows?: 'endless' | 'counted';
 }
 
 export const IMPROVEMENTS: readonly Improvement[] = [
   { id: 'sentry-armour', kind: 'sentry', name: 'Armour', stat: 'health', to: 7, cost: 25 },
   { id: 'sentry-stamina', kind: 'sentry', name: 'Stamina', stat: 'supply', to: 40, cost: 25 },
   { id: 'sentry-blades', kind: 'sentry', name: 'Sharp blades', stat: 'damage', to: 2, cost: 35 },
-  { id: 'archer-quivers', kind: 'archer', name: 'Full quivers', stat: 'supply', to: 35, cost: 25 },
+  { id: 'archer-quivers', kind: 'archer', name: 'Full quivers', stat: 'supply', to: 35, cost: 25, arrows: 'counted' },
+  { id: 'archer-practice', kind: 'archer', name: 'Practice', stat: 'shootEvery', to: 30, cost: 25, arrows: 'endless' },
   { id: 'archer-longbows', kind: 'archer', name: 'Longbows', stat: 'range', to: 240, cost: 30 },
-  { id: 'archer-quickdraw', kind: 'archer', name: 'Quick draw', stat: 'shootEvery', to: 10, cost: 35 },
+  { id: 'archer-quickdraw', kind: 'archer', name: 'Quick draw', stat: 'shootEvery', to: 10, cost: 35, arrows: 'counted' },
+  // After Practice in this list: of two that change the same number, the later one bought is the one that holds.
+  { id: 'archer-mastery', kind: 'archer', name: 'Mastery', stat: 'shootEvery', to: 15, cost: 40, arrows: 'endless' },
   { id: 'netter-bundles', kind: 'netter', name: 'More nets', stat: 'supply', to: 14, cost: 25 },
   { id: 'netter-heavy', kind: 'netter', name: 'Heavy nets', stat: 'holdFor', to: 100, cost: 30 },
   { id: 'flamer-tank', kind: 'flamer', name: 'Bigger tank', stat: 'supply', to: 50, cost: 35 },
@@ -58,15 +67,20 @@ export const IMPROVEMENTS: readonly Improvement[] = [
   { id: 'wall-long', kind: 'waller', name: 'Long walls', stat: 'supply', to: 18, cost: 30 }
 ];
 
-export const improvement = (id: unknown) => IMPROVEMENTS.find((i) => i.id === id) ?? null;
-export const improvementsOf = (kind: Kind) => IMPROVEMENTS.filter((i) => i.kind === kind);
+const COUNTED = IMPROVEMENTS.filter((i) => i.arrows !== 'endless');
+const ENDLESS = IMPROVEMENTS.filter((i) => i.arrows !== 'counted');
+/** The improvements on offer in a battle: with counted arrows (`quivers`) the archer's are those of his quiver, otherwise those of his reloading. */
+export const improvementsIn = (quivers: boolean): readonly Improvement[] => (quivers ? COUNTED : ENDLESS);
+export const improvement = (id: unknown, quivers = false) => improvementsIn(quivers).find((i) => i.id === id) ?? null;
+export const improvementsOf = (kind: Kind, quivers = false) => improvementsIn(quivers).filter((i) => i.kind === kind);
 
-/** One of a kind's numbers as it stands for a table that has researched `research`: the improved value if the improvement has been bought, otherwise the kind's own. */
-export function stat(research: readonly string[] | undefined, kind: Kind, name: string): number {
+/** One of a kind's numbers as it stands for a table that has researched `research`: the improved value if the improvement has been bought (of two for one number, the later in the list), otherwise the kind's own. `quivers` is a battle with counted arrows. */
+export function stat(research: readonly string[] | undefined, kind: Kind, name: string, quivers = false): number {
+  let value = base(kind, quivers)[name];
   if (research && research.length) {
-    for (const i of IMPROVEMENTS) if (i.kind === kind && i.stat === name && research.includes(i.id)) return i.to;
+    for (const i of improvementsIn(quivers)) if (i.kind === kind && i.stat === name && research.includes(i.id)) value = i.to;
   }
-  return BASE[kind][name];
+  return value;
 }
 
 /** What stops a seat learning a kind or buying an improvement: it has it already, its wave is not out yet, it does not know the kind to be improved, or the purse is short. Null when nothing does. */
@@ -82,14 +96,14 @@ export function researchBlocked(state: GameState, seat: string, kind: Kind): Res
 export function improvementBlocked(state: GameState, seat: string, i: Improvement): ResearchBlocked {
   if (state.research.includes(i.id)) return 'known';
   // A battle without research has no improvements either: every kind is as it was.
-  if (state.researchOff || !knows(state, seat, i.kind)) return 'kind';
+  if (state.researchOff || !knows(state, seat, i.kind) || !improvementsIn(state.quivers).includes(i)) return 'kind';
   if ((state.purses[seat] ?? 0) < i.cost) return 'coins';
   return null;
 }
 
 /** How many things a seat could learn or buy this moment: what its research control counts. */
 export const researchReady = (state: GameState, seat: string) =>
-  KINDS.filter((kind) => researchBlocked(state, seat, kind) === null).length + IMPROVEMENTS.filter((i) => improvementBlocked(state, seat, i) === null).length;
+  KINDS.filter((kind) => researchBlocked(state, seat, kind) === null).length + improvementsIn(state.quivers).filter((i) => improvementBlocked(state, seat, i) === null).length;
 
 /** Ticks are tenths of a second. */
 const seconds = (ticks: number) => `${ticks / 10} s`;
@@ -98,12 +112,16 @@ const seconds = (ticks: number) => `${ticks / 10} s`;
 const PROPERTIES: Record<Kind, [label: string, stat: string, as: 'n' | 's' | '%'][]> = {
   trooper: [['Health', 'health', 'n'], ['Blows', 'supply', 'n'], ['Damage', 'damage', 'n'], ['Strikes every', 'strikeEvery', 's'], ['Marches at', 'speed', 'n']],
   sentry: [['Health', 'health', 'n'], ['Blows', 'supply', 'n'], ['Damage', 'damage', 'n'], ['Strikes every', 'strikeEvery', 's'], ['Guards', 'guard', 'n'], ['Chases to', 'leash', 'n']],
-  archer: [['Health', 'health', 'n'], ['Arrows', 'supply', 'n'], ['Shoots every', 'shootEvery', 's'], ['Range', 'range', 'n']],
+  archer: [['Health', 'health', 'n'], ['Shoots every', 'shootEvery', 's'], ['Range', 'range', 'n']],
   ditcher: [['Health', 'health', 'n'], ['Stretches', 'supply', 'n'], ['Ditch slows to', 'slow', '%'], ['Spadefuls to fill', 'fill', 'n']],
   waller: [['Health', 'health', 'n'], ['Stretches', 'supply', 'n'], ['Blows to break', 'blows', 'n']],
   netter: [['Health', 'health', 'n'], ['Nets', 'supply', 'n'], ['Throws every', 'throwEvery', 's'], ['Net holds', 'holdFor', 's'], ['Range', 'range', 'n']],
   flamer: [['Health', 'health', 'n'], ['Bursts', 'supply', 'n'], ['Burns every', 'burnEvery', 's'], ['Range', 'range', 'n']]
 };
+
+/** In a battle with counted arrows an archer's quiver is one of his properties. */
+const QUIVERED_PROPERTIES: (typeof PROPERTIES)[Kind] = [['Health', 'health', 'n'], ['Arrows', 'supply', 'n'], ['Shoots every', 'shootEvery', 's'], ['Range', 'range', 'n']];
+const properties = (kind: Kind, quivers: boolean) => (quivers && kind === 'archer' ? QUIVERED_PROPERTIES : PROPERTIES[kind]);
 
 const NAMES: Record<Kind, string> = { trooper: 'Trooper', sentry: 'Sentry', archer: 'Archer', ditcher: 'Ditch digger', waller: 'Wall builder', netter: 'Net-thrower', flamer: 'Flamethrower' };
 const PRICE: Record<Kind, number> = COST;
@@ -119,12 +137,13 @@ export interface KindInfo {
   properties: [label: string, value: string][];
 }
 
-export function describe(kind: Kind, research: readonly string[] = []): KindInfo {
-  return { name: NAMES[kind], price: PRICE[kind], properties: PROPERTIES[kind].map(([label, name, as]) => [label, tell(stat(research, kind, name), as)]) };
+export function describe(kind: Kind, research: readonly string[] = [], quivers = false): KindInfo {
+  return { name: NAMES[kind], price: PRICE[kind], properties: properties(kind, quivers).map(([label, name, as]) => [label, tell(stat(research, kind, name, quivers), as)]) };
 }
 
 /** What an improvement does, in the words of the panel: the property it changes, from what it is to what it will be. */
 export function effect(i: Improvement): { label: string; from: string; to: string } {
-  const [label, , as] = PROPERTIES[i.kind].find(([, name]) => name === i.stat)!;
-  return { label, from: tell(BASE[i.kind][i.stat], as), to: tell(i.to, as) };
+  const quivers = i.arrows === 'counted';
+  const [label, , as] = properties(i.kind, quivers).find(([, name]) => name === i.stat)!;
+  return { label, from: tell(base(i.kind, quivers)[i.stat], as), to: tell(i.to, as) };
 }

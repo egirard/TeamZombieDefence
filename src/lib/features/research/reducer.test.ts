@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { reduce, reduceOne } from '$lib/game/reduce';
 import { battle, created, event, resetSequence } from '$lib/game/test-fixtures';
 import { advanceTo } from '$lib/game/sim';
-import { describe as tell, effect, IMPROVEMENTS, improvementBlocked, KINDS, knows, LEARN, researchBlocked, researchReady, stat } from './rules';
+import { describe as tell, effect, improvement, IMPROVEMENTS, improvementBlocked, improvementsIn, improvementsOf, KINDS, knows, LEARN, researchBlocked, researchReady, stat } from './rules';
 
 beforeEach(resetSequence);
 
@@ -141,11 +141,44 @@ describe('improvements', () => {
   it('are two or three to each kind of defender, each changing one number that the kind has', () => {
     for (const kind of ['sentry', 'archer', 'netter', 'flamer'] as const) expect(IMPROVEMENTS.filter((i) => i.kind === kind).length).toBeGreaterThanOrEqual(2);
     for (const i of IMPROVEMENTS) {
-      expect(stat([], i.kind, i.stat)).toEqual(expect.any(Number));
-      expect(stat([i.id], i.kind, i.stat)).toBe(i.to);
-      expect(i.to).not.toBe(stat([], i.kind, i.stat));
+      // Each is tried in a battle that offers it: the archer's differ with whether his arrows are counted.
+      const quivers = i.arrows === 'counted';
+      expect(stat([], i.kind, i.stat, quivers)).toEqual(expect.any(Number));
+      expect(stat([i.id], i.kind, i.stat, quivers)).toBe(i.to);
+      expect(i.to).not.toBe(stat([], i.kind, i.stat, quivers));
       expect(effect(i).from).not.toBe(effect(i).to);
     }
+  });
+
+  it('for the archer are practice, longbows and mastery, or with counted arrows full quivers, longbows and quick draw', () => {
+    expect(improvementsOf('archer').map((i) => i.id)).toEqual(['archer-practice', 'archer-longbows', 'archer-mastery']);
+    expect(improvementsOf('archer', true).map((i) => i.id)).toEqual(['archer-quivers', 'archer-longbows', 'archer-quickdraw']);
+    expect(improvementsIn(false).filter((i) => i.kind !== 'archer')).toEqual(improvementsIn(true).filter((i) => i.kind !== 'archer'));
+    // He shoots every 45 ticks, with practice every 30 and with mastery every 15, whatever else was bought.
+    expect(stat([], 'archer', 'shootEvery')).toBe(45);
+    expect(stat(['archer-practice'], 'archer', 'shootEvery')).toBe(30);
+    expect(stat(['archer-mastery', 'archer-practice'], 'archer', 'shootEvery')).toBe(15);
+    expect(stat(['archer-quickdraw', 'archer-quivers'], 'archer', 'shootEvery')).toBe(45);
+    expect(stat(['archer-quickdraw', 'archer-practice'], 'archer', 'shootEvery', true)).toBe(10);
+    expect(stat([], 'archer', 'supply', true)).toBe(20);
+    expect(stat(['archer-quivers'], 'archer', 'supply', true)).toBe(35);
+    expect(effect(improvement('archer-practice')!)).toEqual({ label: 'Shoots every', from: '4.5 s', to: '3 s' });
+    expect(effect(improvement('archer-quickdraw', true)!)).toEqual({ label: 'Shoots every', from: '1.5 s', to: '1 s' });
+  });
+
+  it('are bought only in a battle that offers them', () => {
+    const s = rich(2, 200, event('kind/learned', { seat: 'bottom-1', kind: 'archer', tick: 1 }), buy('archer-quickdraw', 2), buy('archer-quivers', 3), buy('archer-practice', 4));
+    expect(said(s)).toEqual(['no improvement called archer-quickdraw', 'no improvement called archer-quivers']);
+    expect(s.research).toEqual(['archer', 'archer-practice']);
+    const counted = [buy('archer-practice', 2), buy('archer-quivers', 3)].reduce(reduceOne, { ...rich(2, 200, event('kind/learned', { seat: 'bottom-1', kind: 'archer', tick: 1 })), quivers: true });
+    expect(said(counted)).toEqual(['no improvement called archer-practice']);
+    expect(counted.research).toEqual(['archer', 'archer-quivers']);
+    expect(improvementBlocked(counted, 'bottom-1', improvement('archer-mastery')!)).toBe('kind');
+  });
+
+  it('an archer is told without his arrows, which have no end, and with them where they are counted', () => {
+    expect(tell('archer').properties).toEqual([['Health', '2'], ['Shoots every', '4.5 s'], ['Range', '180']]);
+    expect(tell('archer', ['archer-quivers'], true).properties).toEqual([['Health', '2'], ['Arrows', '35'], ['Shoots every', '1.5 s'], ['Range', '180']]);
   });
 
   it('leave a kind as it was for a table that has not bought them, and for every other kind', () => {
@@ -158,7 +191,7 @@ describe('improvements', () => {
   it('show in what the seat is told about the kind', () => {
     expect(tell('sentry').properties).toContainEqual(['Health', '4']);
     expect(tell('sentry', ['sentry-armour']).properties).toContainEqual(['Health', '7']);
-    expect(tell('archer', ['archer-quickdraw']).properties).toContainEqual(['Shoots every', '1 s']);
+    expect(tell('archer', ['archer-mastery']).properties).toContainEqual(['Shoots every', '1.5 s']);
     expect(effect(IMPROVEMENTS.find((i) => i.id === 'netter-heavy')!)).toEqual({ label: 'Net holds', from: '6 s', to: '10 s' });
   });
 

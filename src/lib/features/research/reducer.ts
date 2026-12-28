@@ -23,7 +23,7 @@ export function reduceResearch(state: GameState, event: GameEvent): GameState | 
       if (state.phase !== 'playing') return 'research is done only during the battle';
       const { seat, improvement: id } = event.payload as { seat?: string; improvement?: string };
       if (!seat || !(seat in state.purses)) return `no purse for seat ${seat}`;
-      const bought = improvement(id);
+      const bought = improvement(id, state.quivers);
       if (!bought) return `no improvement called ${id}`;
       const blocked = improvementBlocked(state, seat, bought);
       if (blocked === 'known') return `the table already has ${id}`;
@@ -32,7 +32,7 @@ export function reduceResearch(state: GameState, event: GameEvent): GameState | 
       const before = state.research;
       const research = [...before, bought.id];
       // It holds at once for every seat's defenders already on the field: more health or a larger supply is added to what each has left.
-      const more = bought.stat === 'health' || bought.stat === 'supply' || bought.stat === 'fill' || bought.stat === 'blows' ? stat(research, bought.kind, bought.stat) - stat(before, bought.kind, bought.stat) : 0;
+      const more = bought.stat === 'health' || bought.stat === 'supply' || bought.stat === 'fill' || bought.stat === 'blows' ? stat(research, bought.kind, bought.stat, state.quivers) - stat(before, bought.kind, bought.stat, state.quivers) : 0;
       const pool = bought.stat as 'health' | 'supply';
       // Of a builder's numbers, the spadefuls to fill are his ditches' and the blows to break his walls'.
       const work = bought.stat === 'fill' ? 'ditch' : bought.stat === 'blows' ? 'wall' : null;

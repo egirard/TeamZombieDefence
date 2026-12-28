@@ -49,7 +49,7 @@ export interface DefenderState {
   quarry: string | null;
   /** What a brute's blows have left of it; at 0 it is gone. */
   health: number;
-  /** The blows, arrows, nets or bursts it has left (a builder: stretches); each use takes one, and at 0 it leaves the field. */
+  /** The blows, nets or bursts it has left (a builder: stretches; an archer in a battle with counted arrows: arrows); each use takes one, and at 0 it leaves the field. An archer otherwise keeps the 1 he starts with. */
   supply: number;
   /** A builder only: where its circle round the hole starts, to a tenth of a unit (see `turn` in works/rings.ts). */
   sx?: number;
@@ -163,6 +163,8 @@ export interface GameState {
   timid: boolean;
   /** A battle with shallow ditches: a ditch only slows the zombies in it, and none is caught in one. */
   shallow: boolean;
+  /** A battle with counted arrows: an archer has a quiver that empties and a quicker hand, as before archers stopped running out. */
+  quivers: boolean;
   /** Coins per seat. */
   purses: Record<string, number>;
   /** Bounty not yet shared out: less than a coin for each purse. */
@@ -218,6 +220,7 @@ export function initialState(): GameState {
     hungerOff: false,
     timid: false,
     shallow: false,
+    quivers: false,
     purses: {},
     spoils: 0,
     defenders: [],

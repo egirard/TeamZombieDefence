@@ -39,11 +39,18 @@ export const ARCHER = {
   cost: 8,
   radius: 16,
   health: 2,
-  /** The arrows in his quiver. */
-  supply: 20,
+  /** He never runs out of arrows: nothing is taken from this, and he wears no ring for it. */
+  supply: 1,
   /** He shoots at zombies this far from his post, and never leaves it. */
   range: 180,
-  /** One point of damage every this many ticks: slow. */
+  /** One point of damage every this many ticks: very slow, until the table has him practise. */
+  shootEvery: 45
+} as const;
+
+/** What is different about an archer in a battle with counted arrows: a quiver that empties, and a quicker hand. */
+export const QUIVERED = {
+  /** The arrows in his quiver. */
+  supply: 20,
   shootEvery: 15
 } as const;
 
