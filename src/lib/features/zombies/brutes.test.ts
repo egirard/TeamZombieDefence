@@ -15,9 +15,10 @@ const brute = (x: number, y: number, extra: Partial<ZombieState> = {}): ZombieSt
 const defender = (kind: DefenderState['kind'], x: number, y: number, extra: Partial<DefenderState> = {}): DefenderState => ({
   id: 'd1', seat: 'bottom-1', kind, px: x, py: y, x, y, strikesAt: 0, quarry: null, health: HEALTH[kind], supply: 99, ...extra
 });
-/** A battle with the hole silenced and only the given units on the field. */
+/** A battle with the hole silenced and only the given units on the field. Its archers are feared: fighters like the others, who stand where they are put. */
 const field = (zombies: ZombieState[], defenders: DefenderState[], extra: Partial<GameState> = {}): GameState => ({
   ...battle(),
+  fearedArchers: true,
   nextEmergence: Infinity,
   generals: [],
   hqs: [],

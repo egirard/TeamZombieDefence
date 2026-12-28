@@ -105,6 +105,11 @@ export const WALLER = {
 export const DEFENDER_KINDS: readonly DefenderKind[] = ['trooper', 'sentry', 'archer', 'netter', 'flamer', 'ditcher', 'waller'];
 /** The kinds that build works and do not fight: zombies do not run from them, they go for them. */
 export const isBuilder = (kind: DefenderKind) => kind === 'ditcher' || kind === 'waller';
+/**
+ * The kinds that are prey: zombies do not run from them, they go for them as for a general or a headquarters.
+ * The builders, and the archer, who is no match for a zombie that reaches him; in a battle with feared archers only the builders.
+ */
+export const isPrey = (kind: DefenderKind, feared = false) => isBuilder(kind) || (kind === 'archer' && !feared);
 export const COST: Record<DefenderKind, number> = { trooper: TROOPER.cost, sentry: SENTRY.cost, archer: ARCHER.cost, netter: NETTER.cost, flamer: FLAMER.cost, ditcher: DITCHER.cost, waller: WALLER.cost };
 /** What each recruit of a kind adds to the price of the seat's next one of that kind: a fifth of what the first costs, to the nearest coin. */
 export const DEARER: Record<DefenderKind, number> = { trooper: 1, sentry: 1, archer: 2, netter: 1, flamer: 2, ditcher: 1, waller: 2 };

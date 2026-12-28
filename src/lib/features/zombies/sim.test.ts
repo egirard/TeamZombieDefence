@@ -284,7 +284,7 @@ describe('hungry zombies', () => {
     expect(s.zombies[0].mood).toBe('approach');
   });
   it('still run from a defender they notice', () => {
-    const guard = { id: 'd1', seat: 'bottom-1' as const, kind: 'archer' as const, px: 800, py: 500, x: 800, y: 500, strikesAt: 0, quarry: null, health: 2, supply: 0 };
+    const guard = { id: 'd1', seat: 'bottom-1' as const, kind: 'flamer' as const, px: 800, py: 500, x: 800, y: 500, strikesAt: 0, quarry: null, health: 3, supply: 0 };
     const s = advanceTo({ ...born(800, 450), tick: 400, defenders: [{ ...guard, supply: 99 }] }, 401);
     expect(s.zombies[0].mood).toBe('flee');
   });

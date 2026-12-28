@@ -4,7 +4,7 @@ import type { DefenderState, GameState, GeneralState, HqState, WorkKind, WorkSta
 import { GENERAL, generalStart } from '$features/generals/rules';
 import { parseSeatId } from '$lib/tabletop/seats';
 import { HQ_RADIUS } from '$features/hq/placement';
-import { DEFENDER_RADIUS, isBuilder } from '$features/defenders/rules';
+import { DEFENDER_RADIUS, isBuilder, isPrey } from '$features/defenders/rules';
 import { builtPart, DITCH, distanceToSegment, nearestOnSegment, noticedWork, paceAt, pitAt, pits, RAZE_REACH, slideAlong, standingWalls, wallStopping, withoutBuilders } from '$features/works/rules';
 import { stat } from '$features/research/rules';
 import { graveStopping, remembered, skirt } from './graves';
@@ -250,8 +250,8 @@ export function noticedGeneral(z: { x: number; y: number }, generals: readonly G
   return best;
 }
 
-/** The nearest defender within notice range, if any. A zombie runs from it. A builder is no threat: it is not counted. */
-export function noticedThreat(z: { x: number; y: number }, defenders: readonly DefenderState[], notice = SHAMBLER.notice): DefenderState | null {
+/** The nearest defender within notice range, if any. A zombie runs from it. Prey is no threat and is not counted: a builder, and an archer unless archers are `feared`. */
+export function noticedThreat(z: { x: number; y: number }, defenders: readonly DefenderState[], notice = SHAMBLER.notice, feared = false): DefenderState | null {
   let best: DefenderState | null = null;
   let bestDistance = Infinity;
   for (const d of defenders) {
@@ -259,7 +259,7 @@ export function noticedThreat(z: { x: number; y: number }, defenders: readonly D
     const ey = d.y - z.y;
     // One further off along either axis than it could matter is passed over without measuring: no distance is less than its longer side.
     if (ex > notice || -ex > notice || ey > notice || -ey > notice) continue;
-    if (isBuilder(d.kind)) continue;
+    if (isPrey(d.kind, feared)) continue;
     const distance = Math.hypot(ex, ey);
     if (distance <= notice && distance < bestDistance) {
       best = d;
@@ -269,12 +269,12 @@ export function noticedThreat(z: { x: number; y: number }, defenders: readonly D
   return best;
 }
 
-/** The nearest builder within notice range, if any. A zombie goes for it as it does for a general or a headquarters. */
-export function noticedBuilder(z: { x: number; y: number }, defenders: readonly DefenderState[], notice = SHAMBLER.notice): DefenderState | null {
+/** The nearest of the prey within notice range, if any: a builder, or an archer unless archers are `feared`. A zombie goes for it as it does for a general or a headquarters. */
+export function noticedBuilder(z: { x: number; y: number }, defenders: readonly DefenderState[], notice = SHAMBLER.notice, feared = false): DefenderState | null {
   let best: DefenderState | null = null;
   let bestDistance = Infinity;
   for (const d of defenders) {
-    if (!isBuilder(d.kind)) continue;
+    if (!isPrey(d.kind, feared)) continue;
     const ex = d.x - z.x;
     const ey = d.y - z.y;
     if (ex > notice || -ex > notice || ey > notice || -ey > notice) continue;
@@ -319,8 +319,10 @@ export function stepZombies(state: GameState): GameState {
   const walls = standingWalls(state.works, state.tick);
   const graves = remembered(state.graves, state.tick);
   const ladders = laddersUp(state.zombies, walls);
-  /** Whether a builder is on the field: only then is there one to go for. */
-  const building = state.defenders.some((d) => isBuilder(d.kind));
+  /** In a battle with feared archers an archer is a fighter like the others: zombies run from him. Otherwise he is prey, as a builder is. */
+  const feared = state.fearedArchers;
+  /** Whether a builder or an archer is on the field: only then is there one to go for. */
+  const building = state.defenders.some((d) => isPrey(d.kind, feared));
   /** The ways round the walls and over the ladders, while any wall stands. */
   const ways = walls.length ? waysOver(walls, ladders, LADDER_REACH) : null;
   /** Whether a standing wall lies across the straight line from `p` to `q`: what is behind one is not seen. */
@@ -424,10 +426,10 @@ export function stepZombies(state: GameState): GameState {
 
     // A brute goes for a defender only if no wall hides him, and so does a zombie that has numbers; one without runs
     // from a fighter well inside its notice range, seen or not (in a battle without courage, from any in it, pack or no pack).
-    const fighter = tier.fights ? noticedThreat(z, seen(state.defenders), tier.notice) : state.timid ? null : noticedThreat(z, state.defenders, tier.notice);
+    const fighter = tier.fights ? noticedThreat(z, seen(state.defenders), tier.notice, feared) : state.timid ? null : noticedThreat(z, state.defenders, tier.notice, feared);
     const bold = tier.fights || (fighter !== null && inPack(z, state.zombies, state.tick));
     // One that is running keeps running until he is out of its notice range: it does not turn round at the edge of its fear.
-    const defender = !bold ? noticedThreat(z, state.defenders, state.timid || z.mood === 'flee' ? tier.notice : fearRange(tier)) : tier.fights ? fighter : noticedThreat(z, seen(state.defenders), tier.notice);
+    const defender = !bold ? noticedThreat(z, state.defenders, state.timid || z.mood === 'flee' ? tier.notice : fearRange(tier), feared) : tier.fights ? fighter : noticedThreat(z, seen(state.defenders), tier.notice, feared);
     if (defender && bold) {
       // A brute, or a zombie in a pack, goes for a defender it notices before anything else: up to him, then a blow every interval.
       const reach = tier.radius + DEFENDER_RADIUS;
@@ -489,10 +491,10 @@ export function stepZombies(state: GameState): GameState {
     // Of a headquarters and a general in sight, it goes for whichever is nearer (the headquarters measured to its walls).
     const prey = general && (!hq || Math.hypot(general.x - z.x, general.y - z.y) < Math.hypot(hq.x - z.x, hq.y - z.y) - HQ_RADIUS) ? general : null;
     const target = prey ?? hq;
-    const builder = building ? noticedBuilder(z, seen(state.defenders), tier.notice) : null;
+    const builder = building ? noticedBuilder(z, seen(state.defenders), tier.notice, feared) : null;
     if (builder && (!target || Math.hypot(builder.x - z.x, builder.y - z.y) < Math.hypot(target.x - z.x, target.y - z.y) - (prey ? 0 : HQ_RADIUS))) {
-      // A builder in sight, nearer than any general or headquarters: up to it, then a blow every interval.
-      // It walks while it works, so the zombie keeps up with it as it winds up and strikes; only one that gets out of reach must be caught again.
+      // A builder or an archer in sight, nearer than any general or headquarters: up to it, then a blow every interval.
+      // A builder walks while it works, so the zombie keeps up with it as it winds up and strikes; only one that gets out of reach must be caught again.
       const reach = tier.radius + DEFENDER_RADIUS;
       const d = Math.hypot(builder.x - z.x, builder.y - z.y);
       const at = d > reach + 1e-9 ? walk({ x: z.x + ((builder.x - z.x) / d) * Math.min(speed, d - reach), y: z.y + ((builder.y - z.y) / d) * Math.min(speed, d - reach) }, builder) : here;

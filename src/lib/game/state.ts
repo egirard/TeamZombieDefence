@@ -165,6 +165,8 @@ export interface GameState {
   shallow: boolean;
   /** A battle with counted arrows: an archer has a quiver that empties and a quicker hand, as before archers stopped running out. */
   quivers: boolean;
+  /** A battle with feared archers: zombies run from an archer as from any fighter, where otherwise they go for him. */
+  fearedArchers: boolean;
   /** Coins per seat. */
   purses: Record<string, number>;
   /** Bounty not yet shared out: less than a coin for each purse. */
@@ -221,6 +223,7 @@ export function initialState(): GameState {
     timid: false,
     shallow: false,
     quivers: false,
+    fearedArchers: false,
     purses: {},
     spoils: 0,
     defenders: [],

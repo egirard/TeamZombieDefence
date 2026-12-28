@@ -11,7 +11,7 @@ beforeEach(resetSequence);
 const zombie = (id: string, x: number, y: number, extra: Partial<ZombieState> = {}): ZombieState => ({
   id, kind: 'shambler', x, y, dx: 1, dy: 0, legEnds: 9999, mood: 'wander', health: 2, born: 99999, strikesAt: 0, heldUntil: 0, ...extra
 });
-/** A defender that stands where he is put: an archer never leaves his post, and this one has no arrows. */
+/** A defender that stands where he is put: an archer never leaves his post, and this one has no arrows. These are battles with feared archers, so that he is a fighter like the others. */
 const defender = (kind: DefenderState['kind'], x: number, y: number, extra: Partial<DefenderState> = {}): DefenderState => ({
   id: 'd1', seat: 'bottom-1', kind, px: x, py: y, x, y, strikesAt: 0, quarry: null, health: HEALTH[kind], supply: 99, ...extra
 });
@@ -19,6 +19,7 @@ const unarmed = (x: number, y: number, extra: Partial<DefenderState> = {}) => de
 /** A battle with the hole silenced and only the given units on the field. */
 const field = (zombies: ZombieState[], defenders: DefenderState[], extra: Partial<GameState> = {}): GameState => ({
   ...battle(),
+  fearedArchers: true,
   nextEmergence: Infinity,
   generals: [],
   hqs: [],
@@ -121,7 +122,7 @@ describe('zombies in a pack', () => {
 });
 
 describe('a battle without courage', () => {
-  const timid = () => ({ ...battle(1234, ['bottom-1'], { courage: 'off' }), nextEmergence: Infinity, generals: [], hqs: [] });
+  const timid = () => ({ ...battle(1234, ['bottom-1'], { courage: 'off', archers: 'feared' }), nextEmergence: Infinity, generals: [], hqs: [] });
 
   it('is asked for when the game is created, and for nothing else', () => {
     expect(battle().timid).toBe(false);

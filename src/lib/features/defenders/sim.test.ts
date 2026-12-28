@@ -214,8 +214,8 @@ describe('an archer', () => {
     s = advanceTo(s, 31);
     expect(s.zombies).toEqual([]);
   });
-  it('is run from like any defender, and shoots the zombie as it goes', () => {
-    const start = field([zombie('z', 350, 300, { health: 9 })], [archer(300, 300)]);
+  it('where archers are feared is run from like any fighter, and shoots the zombie as it goes', () => {
+    const start = { ...field([zombie('z', 350, 300, { health: 9 })], [archer(300, 300)]), fearedArchers: true };
     expect(advanceTo(start, 5).zombies[0].mood).toBe('flee');
     const s = advanceTo(start, 46);
     expect(s.zombies[0].health).toBe(8);
