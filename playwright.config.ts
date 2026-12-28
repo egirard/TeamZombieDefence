@@ -7,7 +7,11 @@ const BASE = 'http://127.0.0.1:4000';
 export default defineConfig({
   testDir: './tests/e2e',
   fullyParallel: false,
-  workers: 1,
+  // Scenarios share nothing (each has its own page and its own local game), so they run side by
+  // side; the steps inside one still run in order. Four is the quickest here: eight was slower,
+  // the software renderer taking a core or more for each. CI's machines are small and keep to one.
+  // See docs/open-questions.md G-24.
+  workers: process.env.CI ? 1 : 4,
   forbidOnly: true,
   retries: 0,
   reporter: [['html', { open: 'never' }]],

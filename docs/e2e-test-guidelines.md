@@ -168,7 +168,7 @@ Only when the project uses the Firebase backend:
 export default defineConfig({
   testDir: './tests/e2e',
   fullyParallel: false,
-  workers: 1,
+  workers: process.env.CI ? 1 : 4,   // scenarios share nothing; see open-questions G-24
   forbidOnly: true,
   retries: 0,
   reporter: [['html', { open: 'never' }]],

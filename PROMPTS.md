@@ -142,3 +142,21 @@ Diggers should start digging immediately when created. Their dig should be effec
 Both ditch diggers and wall builders start when created, but immediately start a new circle at the current radius.
 
 `OUTCOME: Slice 043 committed: both builders build from the tick and spot they are recruited on, round the circle through that spot at whatever radius; worked ground is free; 70 units outward rather than close a circle. Part-built walls do not block (RQ-46 to RQ-50).`
+
+## 24
+
+Continue
+
+`OUTCOME: The simulation speed-up left in progress was finished and committed as 0e9a4ae (not pushed): distance scans skip far-off units, a battle steps in under half the time, every tick unchanged. The scripted-battle tests can still time out in a loaded parallel unit run.`
+
+## 25
+
+Why are the tests taking so long. Could we restructure the tests to ensure shorter runtimes?
+
+`OUTCOME: Answered, nothing changed: the unit suite is 6-12 s and the browser scenarios 2.1-2.3 min on one worker; the timeouts come from 37 test files starting at once and from battles replayed inside single tests. Proposed playing each scripted battle once, one per test, and trying parallel scenario workers.`
+
+## 26
+
+yes
+
+`OUTCOME: Committed: each scripted battle is played once, one to a test (slowest unit test now under 0.9 s in five full runs), and the browser scenarios run on four workers locally (about 40 s instead of 2.1 min), one in CI (G-24). No time limit raised, no baseline changed.`
