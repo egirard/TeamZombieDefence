@@ -3,11 +3,11 @@ import { TestStepHelper } from '../helpers/test-step-helper';
 import { advance, gameState, openTable } from '../helpers/battle';
 
 test.describe('037 - Each recruit costs more', () => {
-  test('a seat\'s sentries cost 5, 6 and 7 coins while its first archer still costs 8, and the next wave brings the prices back', async ({ page }, testInfo) => {
+  test('a seat\'s sentries cost 5, 6 and 7 coins while its first archer still costs 8, and the next wave does not bring the prices back', async ({ page }, testInfo) => {
     const steps = new TestStepHelper(page, testInfo);
     steps.setMetadata(
       'Each recruit costs more',
-      'Every defender a seat recruits makes its next one of the same kind dearer, by a fifth of what the first cost: sentries 5, 6, 7, archers 8, 10, 12. The other kinds, and the other seats, are not affected, so a line of several kinds is cheaper than a line of one. When the next wave begins every price falls back to where it started. Here two seats begin with 40 coins each in a battle without research, where every kind can be posted from the start.'
+      'Every defender a seat recruits makes its next one of the same kind dearer, by a fifth of what the first cost: sentries 5, 6, 7, archers 8, 10, 12. The other kinds, and the other seats, are not affected, so a line of several kinds is cheaper than a line of one. The prices never fall back: a new wave finds them where the last one left them. Here two seats begin with 40 coins each in a battle without research, where every kind can be posted from the start.'
     );
 
     const purse = (seat: string) => page.getByTestId(`seat-purse-${seat}`);
@@ -83,19 +83,19 @@ test.describe('037 - Each recruit costs more', () => {
 
     await advance(page, 583);
 
-    await steps.step('next-wave-first-prices', {
-      description: 'Tick 588: the first zombie of wave 2 is out of the hole, and the prices have fallen back. The bottom seat\'s sentry is 5 again and its archer 8',
+    await steps.step('next-wave-same-prices', {
+      description: 'Tick 588: the first zombie of wave 2 is out of the hole, and the prices stand where they were. The bottom seat\'s next sentry is still 7 and its next archer 12',
       verifications: [
         { spec: 'Wave 2 has begun', check: async () => {
           await expect(page.getByTestId('seat-wave-bottom-1')).toHaveText('2/7');
           expect((await gameState(page)).tick).toBe(588);
         } },
-        { spec: 'The bottom seat\'s controls show 5, 8, 6 and 12 again', check: async () => {
-          await expect(recruit('sentry')).toContainText('5');
-          await expect(recruit('archer')).toContainText('8');
+        { spec: 'The bottom seat\'s controls show 7 for a sentry and 12 for an archer, as before the wave; the kinds it has not recruited are at their first prices, 6 and 12', check: async () => {
+          await expect(recruit('sentry')).toContainText('7');
+          await expect(recruit('archer')).toContainText('12');
           await expect(recruit('netter')).toContainText('6');
           await expect(recruit('flamer')).toContainText('12');
-          expect((await gameState(page)).bought).toEqual({});
+          expect((await gameState(page)).bought['bottom-1']).toEqual({ sentry: 2, archer: 2 });
         } },
         { spec: 'No event was rejected', check: async () => {
           expect((await gameState(page)).diagnostics).toEqual([]);

@@ -39,7 +39,7 @@ test.describe('041 - Ditch diggers', () => {
       return Math.hypot(p.x - (w.ax + vx * t), p.y - (w.ay + vy * t));
     };
 
-    await openTable(page, 1234, undefined, 3, true, true, 50, true);
+    await openTable(page, 1234, undefined, 3, true, true, 50, 'waves');
     for (const seat of ['bottom-1', 'right-1']) await page.getByTestId(`seat-join-${seat}`).click();
     await page.getByTestId('seat-start-bottom-1').click();
     await research.click();

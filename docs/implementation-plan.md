@@ -347,6 +347,7 @@ Slices 34 and 35 are the balance prompt 10 asked for. They were set from battles
 ### Slice 37: Each recruit costs more
 
 - Player-visible: a seat's second sentry costs 6 coins and its third 7, while its first archer still costs 8; the next wave brings the prices back.
+- Changed by prompt 32 (RQ-64): the next wave no longer brings the prices back; they rise for the whole battle. The last step of scenario 037 now shows the sentry at 7 and the archer at 12 after wave 2 has begun (its baseline `003-next-wave-first-prices` is replaced by `003-next-wave-same-prices`). `game/created` may carry `prices: 'waves'` (`GameState.pricesFall`) for prices that fall back, which scenarios 041, 042 and 044 ask for so that their stories stand (G-29). Unit tests: the price standing across the wave and rising again after it; falling back only in a battle created so.
 - Rules: RQ-29. The game state counts each seat's recruits of each kind in the current wave. A game can be created with flat prices (`?prices=flat`, G-22).
 - Scenario 037: two sentries and two archers at rising prices, the other seat's prices untouched, and the first prices again at wave 2.
 - Unit tests: the price of each kind as it rises, by kind and by seat; a mixed line cheaper than a line of one kind; the purse short at the risen price; the fall at the next wave; flat prices; scripted battles.

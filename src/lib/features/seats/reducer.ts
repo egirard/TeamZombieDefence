@@ -33,9 +33,9 @@ export function reduceSeats(state: GameState, event: GameEvent): GameState | str
       // Every seat starts with 10 coins unless the game was created with a different purse.
       if (purse !== undefined && (!Number.isInteger(purse) || purse < 0 || purse > 999)) return 'a seat starts with 0 to 999 coins';
       // Each recruit of a kind makes the next dearer unless the game was created with flat prices.
-      if (prices !== undefined && prices !== 'flat') return 'prices rise with each recruit unless they are flat';
+      if (prices !== undefined && prices !== 'flat' && prices !== 'waves') return 'prices rise with each recruit unless they are flat, or fall back with the waves';
       const seatStates: SeatState[] = seatsFor(seats).map((s) => ({ id: s.id, uid: null, name: null }));
-      return { ...state, gameId, hostUid: event.actorUid, seed: seed!, seats: seatStates, waves: waves ?? WAVES.length, firstWave: firstWave ?? 1, researchOff: research === 'off', hungerOff: hunger === 'off', startingPurse: purse ?? STARTING_PURSE, flatPrices: prices === 'flat', timid: courage === 'off', shallow: pits === 'off', quivers: arrows === 'counted', fearedArchers: archers === 'feared' };
+      return { ...state, gameId, hostUid: event.actorUid, seed: seed!, seats: seatStates, waves: waves ?? WAVES.length, firstWave: firstWave ?? 1, researchOff: research === 'off', hungerOff: hunger === 'off', startingPurse: purse ?? STARTING_PURSE, flatPrices: prices === 'flat', pricesFall: prices === 'waves', timid: courage === 'off', shallow: pits === 'off', quivers: arrows === 'counted', fearedArchers: archers === 'feared' };
     }
     // The occupant is `payload.uid` when the host appends on behalf of a table tap or a phone
     // intent, and the actor otherwise (a client that appends its own events, e.g. Firebase).

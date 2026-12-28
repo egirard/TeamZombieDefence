@@ -62,8 +62,11 @@ function readPurse(search: string): number | null {
   return raw !== null && raw !== '' && Number.isInteger(n) && n >= 0 && n <= 999 ? n : null;
 }
 
-/** `?prices=flat` asks for a battle in which a defender costs the same however many of its kind a seat has recruited. */
-const readFlatPrices = (search: string) => new URLSearchParams(search).get('prices') === 'flat';
+/** `?prices=flat` asks for a battle in which a defender costs the same however many of its kind a seat has recruited; `?prices=waves` for one in which the prices rise and fall back when the next wave begins. */
+const readPrices = (search: string) => {
+  const raw = new URLSearchParams(search).get('prices');
+  return raw === 'flat' || raw === 'waves' ? raw : null;
+};
 
 /** `?hunger=off` asks for a battle without hunger: zombies only wander until something takes their attention. */
 const readHungerOff = (search: string) => new URLSearchParams(search).get('hunger') === 'off';
@@ -168,7 +171,7 @@ export async function openGame(options: OpenGameOptions): Promise<Game> {
     const waves = readWaves(search);
     const firstWave = readFirstWave(search);
     const purse = readPurse(search);
-    await game.append('game/created', { gameId, seats: layout, seed: seedForNewGame, ...(waves ? { waves } : {}), ...(firstWave ? { firstWave } : {}), ...(readResearchOff(search) ? { research: 'off' } : {}), ...(readHungerOff(search) ? { hunger: 'off' } : {}), ...(purse !== null ? { purse } : {}), ...(readFlatPrices(search) ? { prices: 'flat' } : {}), ...(readTimid(search) ? { courage: 'off' } : {}), ...(readShallow(search) ? { pits: 'off' } : {}), ...(readQuivers(search) ? { arrows: 'counted' } : {}), ...(readFearedArchers(search) ? { archers: 'feared' } : {}) });
+    await game.append('game/created', { gameId, seats: layout, seed: seedForNewGame, ...(waves ? { waves } : {}), ...(firstWave ? { firstWave } : {}), ...(readResearchOff(search) ? { research: 'off' } : {}), ...(readHungerOff(search) ? { hunger: 'off' } : {}), ...(purse !== null ? { purse } : {}), ...(readPrices(search) ? { prices: readPrices(search) } : {}), ...(readTimid(search) ? { courage: 'off' } : {}), ...(readShallow(search) ? { pits: 'off' } : {}), ...(readQuivers(search) ? { arrows: 'counted' } : {}), ...(readFearedArchers(search) ? { archers: 'feared' } : {}) });
     // The canned battle: the AI players asked for sit down and the first of them starts it.
     for (const { seat, ai } of ais) await game.append('seat/taken', { seat, uid: `ai:${seat}`, ai });
     if (ais.length > 0) await game.append('game/started', { seat: ais[0].seat, tick: 0 });

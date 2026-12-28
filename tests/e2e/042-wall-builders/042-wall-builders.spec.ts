@@ -27,7 +27,7 @@ test.describe('042 - Wall builders', () => {
     const until = async (tick: number) => advance(page, tick - (await state()).tick);
     const order = (x: number, y: number) => orderGeneral(page, 'bottom-1', x, y);
 
-    await openTable(page, 10, 2, undefined, false, true, 60, true);
+    await openTable(page, 10, 2, undefined, false, true, 60, 'waves');
     await page.getByTestId('seat-join-bottom-1').click();
     await page.getByTestId('seat-start-bottom-1').click();
     await page.getByTestId('seat-recruit-sentry-bottom-1').click();

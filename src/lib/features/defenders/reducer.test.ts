@@ -133,15 +133,29 @@ describe('the price of a defender', () => {
     expect(recruitBlocked(buy(s, 'sentry'), 'bottom-1', 'sentry')).toBe('coins');
   });
 
-  it('falls back to the first price when the next wave begins', () => {
+  it('does not fall back when the next wave begins: it goes on from where it was', () => {
     const s = buy(rich(100), 'sentry', 'sentry', 'archer');
     expect(s.wave).toBe(1);
-    // Wave 2 begins at tick 570: one tick before it the prices still stand.
+    // Wave 2 begins at tick 570.
+    const before = advanceTo(s, 569);
+    expect([before.wave, price(before, 'bottom-1', 'sentry'), price(before, 'bottom-1', 'archer')]).toEqual([1, 7, 10]);
+    const after = advanceTo(s, 570);
+    expect([after.wave, price(after, 'bottom-1', 'sentry'), price(after, 'bottom-1', 'archer')]).toEqual([2, 7, 10]);
+    expect(after.bought).toEqual({ 'bottom-1': { sentry: 2, archer: 1 } });
+    // And the next sentry, recruited in wave 2, is dearer again.
+    expect(price(reduceOne(after, recruit(570, 'bottom-1', 'sentry')), 'bottom-1', 'sentry')).toBe(8);
+  });
+
+  it('falls back to the first price with each wave only in a battle created with such prices', () => {
+    expect(rich(100).pricesFall).toBe(false);
+    const s = buy({ ...rich(100), pricesFall: true }, 'sentry', 'sentry', 'archer');
     const before = advanceTo(s, 569);
     expect([before.wave, price(before, 'bottom-1', 'sentry'), price(before, 'bottom-1', 'archer')]).toEqual([1, 7, 10]);
     const after = advanceTo(s, 570);
     expect([after.wave, price(after, 'bottom-1', 'sentry'), price(after, 'bottom-1', 'archer')]).toEqual([2, 5, 8]);
     expect(after.bought).toEqual({});
+    expect(reduce([created('ABCDE', undefined, { prices: 'waves' })])).toMatchObject({ pricesFall: true, flatPrices: false });
+    expect(reduce([created('ABCDE', undefined, { prices: 'flat' })])).toMatchObject({ pricesFall: false, flatPrices: true });
   });
 
   it('stays the same in a battle created with flat prices, and nothing else is taken for prices', () => {
@@ -151,6 +165,6 @@ describe('the price of a defender', () => {
     expect(s.purses['bottom-1']).toBe(85);
     expect(price(s, 'bottom-1', 'sentry')).toBe(5);
     expect(reduce([created()]).flatPrices).toBe(false);
-    expect(reduce([created('ABCDE', undefined, { prices: 'cheap' })]).diagnostics.map((d) => d.reason)).toEqual(['prices rise with each recruit unless they are flat']);
+    expect(reduce([created('ABCDE', undefined, { prices: 'cheap' })]).diagnostics.map((d) => d.reason)).toEqual(['prices rise with each recruit unless they are flat, or fall back with the waves']);
   });
 });

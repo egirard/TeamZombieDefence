@@ -71,6 +71,7 @@
     if (gameState.researchOff) query.set('research', 'off');
     if (gameState.hungerOff) query.set('hunger', 'off');
     if (gameState.flatPrices) query.set('prices', 'flat');
+    if (gameState.pricesFall) query.set('prices', 'waves');
     if (gameState.timid) query.set('courage', 'off');
     if (gameState.shallow) query.set('pits', 'off');
     if (gameState.quivers) query.set('arrows', 'counted');
@@ -240,6 +241,7 @@
     if (gameState.researchOff) query.set('research', 'off');
     if (gameState.hungerOff) query.set('hunger', 'off');
     if (gameState.flatPrices) query.set('prices', 'flat');
+    if (gameState.pricesFall) query.set('prices', 'waves');
     if (gameState.timid) query.set('courage', 'off');
     if (gameState.shallow) query.set('pits', 'off');
     if (gameState.quivers) query.set('arrows', 'counted');

@@ -151,10 +151,12 @@ export interface GameState {
   research: string[];
   /** A battle without research: every seat knows every kind from the start. */
   researchOff: boolean;
-  /** How many defenders of each kind each seat has recruited so far: every one makes the next of its kind dearer for that seat. */
+  /** How many defenders of each kind each seat has recruited so far in the battle: every one makes the next of its kind dearer for that seat. */
   bought: Record<string, Partial<Record<DefenderKind, number>>>;
   /** A battle with flat prices: a defender costs the same however many of its kind the seat has recruited. */
   flatPrices: boolean;
+  /** A battle in which prices fall back with each wave: what a seat has recruited is forgotten when the next wave begins. Otherwise they only rise. */
+  pricesFall: boolean;
   /** The coins every seat starts with. */
   startingPurse: number;
   /** A battle without hunger: zombies wander for as long as nothing takes their attention, and never march. */
@@ -218,6 +220,7 @@ export function initialState(): GameState {
     researchOff: false,
     bought: {},
     flatPrices: false,
+    pricesFall: false,
     startingPurse: 10,
     hungerOff: false,
     timid: false,
