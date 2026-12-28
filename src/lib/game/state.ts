@@ -154,6 +154,8 @@ export interface GameState {
   startingPurse: number;
   /** A battle without hunger: zombies wander for as long as nothing takes their attention, and never march. */
   hungerOff: boolean;
+  /** A battle without courage: zombies run from every fighter they notice, however many of them there are. */
+  timid: boolean;
   /** Coins per seat. */
   purses: Record<string, number>;
   /** Bounty not yet shared out: less than a coin for each purse. */
@@ -207,6 +209,7 @@ export function initialState(): GameState {
     flatPrices: false,
     startingPurse: 10,
     hungerOff: false,
+    timid: false,
     purses: {},
     spoils: 0,
     defenders: [],

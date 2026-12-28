@@ -107,7 +107,8 @@ describe('a wall hides what is behind it', () => {
     const post = { ...sentry, px: 620, py: 100 };
     expect(mood(bare([zombie('z1', 680, 300, { kind: 'brute' })], [], { defenders: [post] }))).toBe('approach');
     expect(mood(bare([zombie('z1', 680, 300, { kind: 'brute' })], [across], { defenders: [post] }))).toBe('wander');
-    expect(mood(bare([zombie('z1', 680, 300)], [across], { defenders: [post] }))).toBe('flee');
+    // A shambler runs from one within 60 units, wall or no wall.
+    expect(mood(bare([zombie('z1', 680, 300)], [across], { defenders: [{ ...post, x: 630 }] }))).toBe('flee');
   });
   it('a digger zombie does not make for a ditch behind one', () => {
     const ditch = wall('w2', 600, 250, 600, 350, { kind: 'ditch' });

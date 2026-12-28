@@ -177,7 +177,7 @@ test.describe('044 - AI players', () => {
     });
 
     // The canned address: a fresh table, the careful AI at every seat, the battle started. One wave, to see it through.
-    await page.goto('/table/?ai=careful&gameId=ABCDE&seed=1234&waves=1&clock=manual');
+    await page.goto('/table/?ai=careful&gameId=ABCDE&seed=1234&waves=1&courage=off&clock=manual');
     await expect(table).toHaveAttribute('data-phase', 'playing');
     await expect.poll(() => commands(page)).toHaveLength(4);
 
@@ -250,7 +250,7 @@ test.describe('044 - AI players', () => {
     });
 
     // Both AI players at one table, seat by seat, in the full battle.
-    await page.goto('/table/?ai=careful,careless,careful,careless&gameId=ABCDE&seed=1234&clock=manual');
+    await page.goto('/table/?ai=careful,careless,careful,careless&gameId=ABCDE&seed=1234&courage=off&clock=manual');
     await expect(table).toHaveAttribute('data-phase', 'playing');
     await advance(page, 600);
 

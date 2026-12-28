@@ -136,9 +136,9 @@ describe('bounty', () => {
 
 describe('a shambler that notices a sentry', () => {
   it('runs straight away from him at its own speed', () => {
-    const s = advanceTo(field([zombie('z', 390, 300)], [sentry(300, 300)]), 1);
+    const s = advanceTo(field([zombie('z', 350, 300)], [sentry(300, 300)]), 1);
     expect(s.zombies[0].mood).toBe('flee');
-    expect(s.zombies[0].x).toBeCloseTo(391.2, 9);
+    expect(s.zombies[0].x).toBeCloseTo(351.2, 9);
     expect(s.zombies[0].y).toBeCloseTo(300, 9);
   });
   it('does not notice one more than 90 units away', () => {
@@ -152,7 +152,7 @@ describe('a shambler that notices a sentry', () => {
   });
   it('goes back to wandering on a new heading once he is out of sight', () => {
     // The sentry's post is far away on the other side, so he walks off and the zombie is left alone.
-    let s = field([zombie('z', 380, 300)], [sentry(300, 300, { px: 30, py: 300 })]);
+    let s = field([zombie('z', 350, 300)], [sentry(300, 300, { px: 30, py: 300 })]);
     s = advanceTo(s, 1);
     expect(s.zombies[0].mood).toBe('flee');
     s = advanceTo(s, 60);
@@ -162,13 +162,13 @@ describe('a shambler that notices a sentry', () => {
 });
 
 describe('the seeded battle with one sentry in front of the headquarters', () => {
-  it('wins a one-wave battle at tick 1474, where the undefended one had fallen at 961', () => {
+  it('wins a one-wave battle at tick 1173 without a scratch, where the undefended one had fallen at 961', () => {
     let s = battle(1234, ['bottom-1'], { waves: 1 });
     s = { ...s, defenders: [sentry(223, 660)], purses: { 'bottom-1': 5 } };
     s = advanceTo(s, 2250);
     expect(s).toMatchObject({ phase: 'won', defeated: 10, purses: { 'bottom-1': 25 } });
-    expect(s.tick).toBe(1474);
-    expect(s.hqs[0].health).toBe(19);
+    expect(s.tick).toBe(1173);
+    expect(s.hqs[0].health).toBe(20);
   });
 });
 
@@ -193,11 +193,11 @@ describe('an archer', () => {
     expect(advanceTo(s, 32).defenders[0]).toMatchObject({ x: 300, y: 300, quarry: null, strikesAt: 0 });
   });
   it('is run from like any defender, and shoots the zombie as it goes', () => {
-    const start = field([zombie('z', 380, 300)], [archer(300, 300)]);
+    const start = field([zombie('z', 350, 300)], [archer(300, 300)]);
     expect(advanceTo(start, 5).zombies[0].mood).toBe('flee');
     const s = advanceTo(start, 16);
     expect(s.zombies[0].health).toBe(1);
-    expect(s.zombies[0].x).toBeGreaterThan(380);
+    expect(s.zombies[0].x).toBeGreaterThan(350);
   });
   it('does nothing while nothing is in range', () => {
     const s = advanceTo(field([still('z', 300, 100)], [archer(300, 300)]), 40);

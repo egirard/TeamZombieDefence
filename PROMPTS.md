@@ -166,3 +166,11 @@ yes
 yes - commit and push
 
 `OUTCOME: Pushed main with 0e9a4ae (simulation speed-up), d75d96f (battles played once, four scenario workers) and this prompt log.`
+
+## 28
+
+let's make the zombies less afraid, especially if they're in a group.  in that case they should move to attack a threat when they have numbers. when a zombie is in a pit, they can't get out until there is another zombie to stand on and instead they will wander around the extent of the pit.  please make adjacent pits join together.
+
+## 29
+
+archers should not run out of arrows, but instead have a reload rate that starts very slow; they are vulnerable to attack

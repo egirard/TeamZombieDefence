@@ -26,10 +26,7 @@ describe('scripted battles', () => {
     expect(result).toMatchObject({ phase: 'won', left: 0, rejected: 0 });
     expect(result.hq).toBeGreaterThanOrEqual(10);
   });
-  it('are not always won by careful seats: a lone one loses seed 1234 in the fourth wave', () => {
-    expect(battle(1234, 1, true)).toMatchObject({ phase: 'lost', wave: 4, rejected: 0 });
-  });
-  it.each([2, 4])('are won on seed 1234 by careful seats at a table of %i, where a lone one loses', (players) => {
+  it.each([1, 2, 4])('are won on seed 1234 too by careful seats at a table of %i', (players) => {
     expect(battle(1234, players, true)).toMatchObject({ phase: 'won', rejected: 0 });
   });
   it.each([

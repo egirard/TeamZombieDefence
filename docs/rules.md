@@ -60,9 +60,19 @@ An implementation-oriented summary of Team Zombie Defence. Sections marked **(pl
 - Speed 1.2 units per tick. Health 2.
 - **Wander:** a shambler picks a random direction and walks it for 40 to 120 ticks, then picks another. One that reaches the edge of the field turns to a new direction. After 300 ticks it is hungry and wanders no more (see Hunger).
 - **Notice range 90 units**, measured to a headquarters' walls (its centre is 45 further). A shambler acts only on what is inside that range:
-  - a **threat** (a defender within 90 units, unless he is a builder, a ditch digger or a wall builder, who is no threat to anybody): it walks directly away from the nearest one, and goes back to wandering once none is in range;
+  - a **threat** (a defender, unless he is a builder, a ditch digger or a wall builder, who is no threat to anybody): what it does about him depends on how near he is and on whether it has numbers (see Courage). By itself it walks directly away from one within 60 units, and goes back to wandering once none is within its 90; in a pack it goes for him;
   - otherwise a **target**: a headquarters, or a general in action or a builder within 90 units that no standing wall hides (see Line of sight). It goes for whichever is nearest (a headquarters measured to its walls). At a headquarters it attacks for **1 damage every 20 ticks**; a general it has had within 25 units for **12 ticks** it carries off (see Generals); a builder it walks up to and strikes for **1 damage every 20 ticks** (see Ditch diggers);
   - otherwise it wanders, or, once it is hungry, marches on the nearest headquarters.
+
+### Courage
+
+- A zombie is **less afraid of a fighter than it is quick to notice him**. One by itself runs only from a fighter within **two thirds of its notice range**, to the nearest unit: 60 units for a shambler, 93 for a runner, a digger, a breaker or a ladder zombie, 107 for a stalker. A fighter further off than that it lets be, and goes on with what it was doing: wandering, marching, or going for a headquarters, a general or a builder.
+- Once it is running it **keeps running until he is out of its notice range**; then it turns back to what it was at. So a lone zombie with something to go for beyond a fighter comes on to the edge of its fear, runs back out of sight of him, and comes on again.
+- A zombie **in a pack is not afraid at all**. It is in a pack while at least **two other zombies are within 80 units of it** (three or more together); a zombie caught in a net is no company. Each zombie counts for itself, so the one at the end of a straggling line may have no pack where the one in the middle has.
+- A zombie in a pack **goes for the nearest fighter in its notice range** that no standing wall hides, before a work it would undo, a headquarters, a general or a builder. It walks up to him (its body and his: 28 units for a shambler) and strikes him for **1 damage every 20 ticks**, the first blow 20 ticks after getting there, exactly as a brute does. A sentry takes 4 blows, a flamethrower 3, a trooper, an archer and a net-thrower 2.
+- When its numbers fall, because the others are struck down, netted or have walked off, it **loses heart**: it is a zombie by itself again, and runs if the fighter is within its fear.
+- A brute needs no pack: it goes for a fighter whatever its numbers (see Brutes).
+- A game can be created **without courage** (`?courage=off` on the table's address): its zombies run from every fighter in their notice range, pack or no pack, as they did before this rule. A new game after such a battle is without courage too (RQ-55, RQ-56).
 
 ### Tier 2: runners
 
@@ -213,7 +223,7 @@ An implementation-oriented summary of Team Zombie Defence. Sections marked **(pl
 
 - Cost **8 coins**.
 - An archer never leaves his post. He aims at the nearest zombie within **180 units** of it and keeps to that one while it stays in range. He looses **one arrow (1 damage) every 15 ticks**, the first 15 ticks after taking aim.
-- Shamblers run from an archer they notice (within 90 units) as from any defender.
+- Zombies run from an archer, or in a pack go for him, as with any fighter (see Courage).
 
 ### Net-throwers
 
@@ -298,7 +308,7 @@ An implementation-oriented summary of Team Zombie Defence. Sections marked **(pl
 
 - While any wall stands, **a zombie does not go for what a standing wall hides**: a general in action, a builder, the defender a brute would go for, or the ditch a digger would fill, when a wall lies across the straight line from the zombie to it (for a ditch, to its nearest point).
 - A **headquarters is noticed through walls**: the way to it leads round. Breakers and ladder zombies go for the wall itself.
-- **Fear is not hidden**: a zombie runs from a defender in its notice range, wall or no wall. A brute, which runs from nobody, takes no notice of a defender it cannot see.
+- **Fear is not hidden**: a zombie by itself runs from a fighter within its fear, wall or no wall. A brute, which runs from nobody, takes no notice of a defender it cannot see, and neither does a pack: with the fighter hidden its zombies do not go for him, and they do not run from him either.
 
 ### Sealed works
 
@@ -313,8 +323,8 @@ An implementation-oriented summary of Team Zombie Defence. Sections marked **(pl
 - The numbers are checked by **scripted battles** (`src/lib/game/balance.ts`; run it with `nix develop --command bunx vite-node src/lib/game/balance.ts`): whole battles with research, played through the reducer by two kinds of seat over ten seeds, for one, two and four seats.
   - A **careless** seat leaves its general at home and keeps four sentries posted beside its headquarters.
   - A **careful** seat stands its general 230 units out towards the hole, keeps two sentries there, learns each kind of defender as it comes on offer (it recruits no ditch diggers and no wall builders, so it pays for neither), fills a line of eight defenders (sentries, archers, a net-thrower and a flamethrower), buys improvements with what is left over, and sends its general at any zombie that gets within 150 units of its headquarters.
-- What they are held to: **a careless team loses, and a careful one can win**, at every size of table. As the numbers stand the careless seats lose every battle during the fourth wave; the careful ones win 9 of 10 alone, 9 of 10 as a pair and 8 of 10 as four.
-- Battles on seeds 1234 and 7 are pinned by a unit test (the careless losses, the careful wins, and the one battle in ten that a lone careful seat loses), so a change to a price, a supply or a wave that tips the balance fails there.
+- What they are held to: **a careless team loses, and a careful one can win**, at every size of table. Since zombies take courage from a pack (see Courage) the careless seats still lose every battle, but later, in the sixth or seventh wave, and **the careful ones win every one of the thirty, almost always without a blow landing on a headquarters**: a pack walks up to the line it used to scatter from, and is cut down there. Before that rule the careless seats lost during the fourth wave and the careful ones won 9 of 10 alone, 9 of 10 as a pair and 8 of 10 as four. The numbers have not been set again for it (RQ-57).
+- Battles on seeds 1234 and 7 are pinned by a unit test (the careless losses and the careful wins), so a change to a price, a supply or a wave that tips the balance fails there.
 - What made the difference, in order: hunger (before it no scripted battle ended), then the horde growing with the table and the bounty being shared (RQ-26, RQ-27). The prices of defenders, works, research and improvements, the supplies and the bounties were tried higher and lower and left as they were: with lower bounties a lone careful seat lost 8 battles in 10.
 - Research was then made the table's and about three times dearer (RQ-28), and each recruit of a kind dearer than the last until the next wave (RQ-29). Before that a lone careful seat ended a won battle with about 190 coins unspent after buying everything; now it cannot buy everything, and ends with about 35. With dear research alone the careful seats won 6 or 7 battles in 10; with rising prices as well, which make them spread their coins over more kinds, 8 or 9.
 
@@ -405,4 +415,7 @@ Rules the original description left open. Each has the default this project took
 | RQ-52 | What does an AI player's rail show, and who can run a battle nobody is playing? | A robot and the AI's name (text, facing the seat) in place of the player icon, then purse, tally and wave. No controls to recruit or research, and the general takes no orders from a finger. Every AI rail has the controls of the battle itself, always (start, pause, carry on, give up, new game), not only when no person is seated: a person may be standing at an AI's side of the table. |
 | RQ-53 | Can an AI player be sent away, or a person take over its seat? | No. A seat once taken stays taken for the battle, by an AI as by a person; the chooser can be put down before choosing (the cross), and that is the only way back. To empty a seat, start a new game. |
 | RQ-54 | What does the canned address do with a list that does not fit, and which seed does it use? | One word is every seat; a list is the seats in order, a shorter list or an empty place leaving seats for people; an unknown word or too many places makes the whole parameter no answer, and the table opens as if it were not there (no fresh game). The battle starts at once even when seats are left empty. The seed is a fresh one unless `seed=` pins it, as for any new game; a "new game" after it is an empty table, not the same AIs again. |
+| RQ-55 | "Less afraid, especially in a group": how much less, and what is a group? | By itself a zombie runs only from a fighter within two thirds of its notice range (it used to be all of it), and once running keeps on until he is out of notice range, so that it does not dither on the edge. A group is three: the zombie and at least two others within 80 units of it, counted about each zombie by itself. |
+| RQ-56 | "They should move to attack a threat when they have numbers": how do they attack? | As a brute does: the nearest fighter in notice range that no wall hides comes before everything else, the zombie walks up to him and strikes for 1 damage every 20 ticks. Builders are no threat and are gone for as before. When a zombie's numbers fall below three it is by itself again and runs if he is within its fear. |
+| RQ-57 | Courage made the scripted battles easier, not harder: a pack that walks up to a line of defenders is cut down where it used to scatter and slip past. | Left as it is and said plainly: the careful seats now win all thirty scripted battles. A blow takes 20 ticks to wind up and a sentry kills a shambler in 10, so a pack of three seldom lands more than one. Making packs dangerous (a quicker first blow, more health in a pack, larger waves) is a balance question for a prompt of its own. |
 | RQ-14 | How is a general caught, and for how long are they out? | A shambler that holds a general for 12 ticks carries them off; the general is out for 100 ticks (10 seconds) beside their HQ. While out they cannot be ordered and the seat cannot recruit. |

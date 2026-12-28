@@ -140,6 +140,37 @@ export function nearestHq(z: { x: number; y: number }, hqs: readonly HqState[]):
   return best;
 }
 
+/**
+ * What zombies make of a fighter. One by itself runs from him, but only once he is well inside
+ * its notice range; one with others about it takes courage from them and goes for him instead.
+ */
+export const COURAGE = {
+  /** A zombie runs from a fighter within this fraction of its notice range (to the nearest unit); one further off it lets be. */
+  fear: 2 / 3,
+  /** A pack is this many zombies or more, itself among them... */
+  pack: 3,
+  /** ...within this many units of it. */
+  range: 80
+} as const;
+
+/** How near a fighter must be before a zombie of this tier, with no pack about it, runs from him: 60 units for a shambler, 93 for a runner, 107 for a stalker. */
+export const fearRange = (tier: Tier) => Math.round(tier.notice * COURAGE.fear);
+
+/** Whether a zombie has numbers: at least `COURAGE.pack` zombies, itself among them, within `COURAGE.range` of it. One caught in a net is no company. */
+export function inPack(z: ZombieState, zombies: readonly ZombieState[], tick: number): boolean {
+  let others = 0;
+  for (let i = 0; i < zombies.length; i++) {
+    const o = zombies[i];
+    if (o === z || o.id === z.id) continue;
+    const ex = o.x - z.x;
+    const ey = o.y - z.y;
+    if (ex > COURAGE.range || -ex > COURAGE.range || ey > COURAGE.range || -ey > COURAGE.range) continue;
+    if (tick < o.heldUntil) continue;
+    if (Math.hypot(ex, ey) <= COURAGE.range && ++others >= COURAGE.pack - 1) return true;
+  }
+  return false;
+}
+
 /** Ticks between the last zombie of one wave and the first of the next. */
 export const LULL = 200;
 
@@ -343,10 +374,14 @@ export function stepZombies(state: GameState): GameState {
       return walk(to, hq);
     };
 
-    // A brute goes for a defender only if no wall hides him; the others run from one in notice range, seen or not.
-    const defender = tier.fights ? noticedThreat(z, seen(state.defenders), tier.notice) : noticedThreat(z, state.defenders, tier.notice);
-    if (defender && tier.fights) {
-      // A brute goes for a defender it notices before anything else: up to him, then a blow every interval.
+    // A brute goes for a defender only if no wall hides him, and so does a zombie that has numbers; one without runs
+    // from a fighter well inside its notice range, seen or not (in a battle without courage, from any in it, pack or no pack).
+    const fighter = tier.fights ? noticedThreat(z, seen(state.defenders), tier.notice) : state.timid ? null : noticedThreat(z, state.defenders, tier.notice);
+    const bold = tier.fights || (fighter !== null && inPack(z, state.zombies, state.tick));
+    // One that is running keeps running until he is out of its notice range: it does not turn round at the edge of its fear.
+    const defender = !bold ? noticedThreat(z, state.defenders, state.timid || z.mood === 'flee' ? tier.notice : fearRange(tier)) : tier.fights ? fighter : noticedThreat(z, seen(state.defenders), tier.notice);
+    if (defender && bold) {
+      // A brute, or a zombie in a pack, goes for a defender it notices before anything else: up to him, then a blow every interval.
       const reach = tier.radius + DEFENDER_RADIUS;
       const d = Math.hypot(defender.x - z.x, defender.y - z.y);
       if (d > reach + 1e-9) {
@@ -362,7 +397,7 @@ export function stepZombies(state: GameState): GameState {
       }
       continue;
     }
-    const threat = tier.fights ? null : defender;
+    const threat = bold ? null : defender;
     if (threat) {
       // A threat in sight comes before everything: straight away from it.
       const d = Math.hypot(z.x - threat.x, z.y - threat.y);

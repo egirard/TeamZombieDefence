@@ -101,11 +101,11 @@ describe('thoughts', () => {
     expect(jumped).toEqual(stepped);
     expect(once).toEqual(stepped);
   });
-  it('play the battle the scripted players of the balance play: a lone careful seat on seed 1234, lost in the fourth wave', () => {
+  it('play the battle the scripted players of the balance play: a lone careful seat on seed 1234, won', () => {
     const events = [event('game/created', { gameId: 'ABCDE', seats: { bottom: 1, top: 1, left: 1, right: 1 }, seed: 1234 }), event('seat/taken', { seat: 'bottom-1', uid: 'ai:bottom-1', ai: 'careful' }), event('game/started', { seat: 'bottom-1', tick: 0 })];
     const s = run(events, 9000, 50);
     const scripted = play(1234, 1, true);
     expect({ phase: s.phase, tick: s.tick, wave: s.wave, defeated: s.defeated, left: s.zombies.length, rejected: s.diagnostics.length, hq: Math.min(...s.hqs.map((h) => h.health)) }).toEqual({ phase: scripted.phase, tick: scripted.tick, wave: scripted.wave, defeated: scripted.defeated, left: scripted.left, rejected: 0, hq: scripted.hq });
-    expect(s).toMatchObject({ phase: 'lost', wave: 4 });
+    expect(s).toMatchObject({ phase: 'won', wave: 7 });
   });
 });
