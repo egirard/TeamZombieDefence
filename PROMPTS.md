@@ -160,3 +160,9 @@ Why are the tests taking so long. Could we restructure the tests to ensure short
 yes
 
 `OUTCOME: Committed: each scripted battle is played once, one to a test (slowest unit test now under 0.9 s in five full runs), and the browser scenarios run on four workers locally (about 40 s instead of 2.1 min), one in CI (G-24). No time limit raised, no baseline changed.`
+
+## 27
+
+yes - commit and push
+
+`OUTCOME: Pushed main with 0e9a4ae (simulation speed-up), d75d96f (battles played once, four scenario workers) and this prompt log.`
