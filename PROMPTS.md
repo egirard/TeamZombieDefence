@@ -196,3 +196,9 @@ give me a breakdown and description of each zombie's capabilities; and then star
 keep the cost for each category growing and do not reset at the start of each wave
 
 `OUTCOME: Committed as 5772ae6 (not pushed): a seat's price for each kind rises for the whole battle; scenario 037's last step retold, 041, 042 and 044 keep falling prices by ?prices=waves. Careful scripted seats still win all 30; a lone careless seat now wins 1 of 10 (RQ-64).`
+
+## 33
+
+please push and commit so I can test the deployed version
+
+`OUTCOME: Pushed main with slices 047 (archers never run out), 048 (zombies go for archers), the price change (5772ae6) and this prompt log.`
