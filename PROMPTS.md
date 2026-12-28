@@ -177,8 +177,22 @@ let's make the zombies less afraid, especially if they're in a group.  in that c
 
 archers should not run out of arrows, but instead have a reload rate that starts very slow; they are vulnerable to attack
 
+`OUTCOME: Slices 047 and 048 committed under prompt 31. An archer never runs out: he shoots every 4.5 s, 3 s with practice (25 coins) and 1.5 s with mastery (40), which replace full quivers and quick draw. Zombies no longer run from him but go for him and strike him as they do a builder. Old scenarios keep the old archer by ?arrows=counted and ?archers=feared (RQ-61 to RQ-63).`
+
 ## 30
 
 push
 
 `OUTCOME: Pushed main with slices 045 (packs take courage) and 046 (pits) and this prompt log. Prompt 29 (archers) is not started.`
+
+## 31
+
+give me a breakdown and description of each zombie's capabilities; and then start prompt 29
+
+`OUTCOME: Breakdown of the seven tiers given in the session, nothing changed for it. Prompt 29 done as slices 047 (f81b415) and 048 (5d88705), committed and not pushed; the scripted battles came out as before.`
+
+## 32
+
+keep the cost for each category growing and do not reset at the start of each wave
+
+`OUTCOME: Committed as 5772ae6 (not pushed): a seat's price for each kind rises for the whole battle; scenario 037's last step retold, 041, 042 and 044 keep falling prices by ?prices=waves. Careful scripted seats still win all 30; a lone careless seat now wins 1 of 10 (RQ-64).`
