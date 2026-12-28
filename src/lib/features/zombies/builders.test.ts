@@ -63,7 +63,8 @@ describe('zombies and a ditch digger', () => {
     const finished: WorkState = { ...slow, id: 'w2', ax: 500, bx: 600, doneAt: 50 };
     const other: WorkState = { ...slow, id: 'w4', ax: 1200, ay: 700, bx: 1300, by: 700 };
     const far = digger({ id: 'd9', x: 1200, y: 700, quarry: 'w4' });
-    let s = advanceTo(field([zombie(680, 300)], [digger(), far], [finished, moving, other]), 63);
+    // The ditches are shallow, so that the shambler is not caught in his trench before it can strike him.
+    let s = advanceTo(field([zombie(680, 300)], [digger(), far], [finished, moving, other], { shallow: true }), 63);
     expect(s.works).toEqual([finished, moving, other]);
     expect(s.defenders[0]).toMatchObject({ id: 'd1', x: 663, health: 1 });
     s = advanceTo(s, 64);
@@ -106,15 +107,16 @@ describe('zombies and a ditch digger', () => {
     expect(advanceTo(s, 64).defenders).toEqual([]);
   });
 
-  it('fall behind a digger they come up behind: his ditch is a ditch as he digs it, and they are in it', () => {
-    // The same chase after a ditch digger: from 14 units short of where he began the runner is in the trench, at 0.6 units a tick to his 1.
+  it('are caught behind a digger they come up behind: his ditch is a pit as he digs it, and they are in it', () => {
+    // The same chase after a ditch digger: 14 units short of where he began the runner is in his trench, and is caught there.
     const moving: WorkState = { ...slow, bx: 800, doneAt: 200 };
     let s = advanceTo(field([zombie(560, 300, { kind: 'runner' })], [digger()], [moving]), 18);
     expect(s.zombies[0].x).toBeCloseTo(587, 6);
+    expect(s.zombies[0].mood).toBe('approach');
     s = advanceTo(s, 28);
-    expect(s.zombies[0]).toMatchObject({ mood: 'approach', strikesAt: 0 });
-    expect(s.zombies[0].x).toBeCloseTo(593, 6);
+    expect(s.zombies[0]).toMatchObject({ mood: 'trapped', strikesAt: 0, fell: 19 });
     s = advanceTo(s, 150);
+    expect(s.zombies[0].mood).toBe('trapped');
     expect(s.defenders[0].health).toBe(2);
     expect(s.defenders[0].x - s.zombies[0].x).toBeGreaterThan(80);
   });

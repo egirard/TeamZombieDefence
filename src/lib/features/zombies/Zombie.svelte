@@ -94,6 +94,11 @@
     stroke: #101815;
     stroke-width: 1.5;
   }
+  /* One caught in a pit is down in it: half seen, with a broken rim. */
+  .zombie[data-mood='trapped'] .body {
+    fill-opacity: 0.5;
+    stroke-dasharray: 5 4;
+  }
   .zombie[data-kind='shambler'][data-mood='attack'] .body {
     fill: #a9c44f;
   }

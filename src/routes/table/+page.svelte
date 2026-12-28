@@ -72,6 +72,7 @@
     if (gameState.hungerOff) query.set('hunger', 'off');
     if (gameState.flatPrices) query.set('prices', 'flat');
     if (gameState.timid) query.set('courage', 'off');
+    if (gameState.shallow) query.set('pits', 'off');
     if (gameState.startingPurse !== STARTING_PURSE) query.set('purse', String(gameState.startingPurse));
     query.set('new', '1');
     location.assign(`${base}/table/?${query}`);
@@ -238,6 +239,7 @@
     if (gameState.hungerOff) query.set('hunger', 'off');
     if (gameState.flatPrices) query.set('prices', 'flat');
     if (gameState.timid) query.set('courage', 'off');
+    if (gameState.shallow) query.set('pits', 'off');
     if (gameState.startingPurse !== STARTING_PURSE) query.set('purse', String(gameState.startingPurse));
     location.assign(`${base}/table/?${query}`);
   }
@@ -315,6 +317,12 @@
     {/if}
     {#each view.rubble as rubble (rubble.id)}
       <Rubble {rubble} />
+    {/each}
+    <!-- The banks of every ditch lie under the trench of every ditch, so that stretches that touch are one pit to the eye. -->
+    {#each view.works as work (work.id)}
+      {#if work.kind === 'ditch'}
+        <Ditch {work} tick={view.tick} banks />
+      {/if}
     {/each}
     {#each view.works as work (work.id)}
       {#if work.kind === 'wall'}

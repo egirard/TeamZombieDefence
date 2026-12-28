@@ -122,10 +122,15 @@ export interface ZombieState {
   strikesAt: number;
   /** Caught in a net until this tick: it neither moves nor attacks. Otherwise 0. */
   heldUntil: number;
+  /** While it is in a pit: the tick it fell in. Absent on open ground. */
+  fell?: number;
+  /** In a pit still, but up on another zombie's back: it walks out as it pleases. */
+  climbed?: boolean;
 }
 
 /** What a zombie is doing: wandering, marching on a headquarters it cannot see yet, running from a threat, walking to a target it has noticed (a brute: a defender too), or attacking it. */
-export type ZombieMood = 'wander' | 'hunt' | 'flee' | 'approach' | 'attack';
+/** `trapped`: in a pit, with no other zombie to climb out over. */
+export type ZombieMood = 'wander' | 'hunt' | 'flee' | 'approach' | 'attack' | 'trapped';
 
 /** `abandoned`: the players gave the battle up. */
 export type Phase = 'lobby' | 'playing' | 'lost' | 'won' | 'abandoned';
@@ -156,6 +161,8 @@ export interface GameState {
   hungerOff: boolean;
   /** A battle without courage: zombies run from every fighter they notice, however many of them there are. */
   timid: boolean;
+  /** A battle with shallow ditches: a ditch only slows the zombies in it, and none is caught in one. */
+  shallow: boolean;
   /** Coins per seat. */
   purses: Record<string, number>;
   /** Bounty not yet shared out: less than a coin for each purse. */
@@ -210,6 +217,7 @@ export function initialState(): GameState {
     startingPurse: 10,
     hungerOff: false,
     timid: false,
+    shallow: false,
     purses: {},
     spoils: 0,
     defenders: [],

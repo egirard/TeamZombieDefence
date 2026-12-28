@@ -5,7 +5,7 @@ import { GENERAL, generalStart } from '$features/generals/rules';
 import { parseSeatId } from '$lib/tabletop/seats';
 import { HQ_RADIUS } from '$features/hq/placement';
 import { DEFENDER_RADIUS, isBuilder } from '$features/defenders/rules';
-import { builtPart, nearestOnSegment, noticedWork, paceAt, RAZE_REACH, slideAlong, standingWalls, wallStopping, withoutBuilders } from '$features/works/rules';
+import { builtPart, DITCH, distanceToSegment, nearestOnSegment, noticedWork, paceAt, pitAt, pits, RAZE_REACH, slideAlong, standingWalls, wallStopping, withoutBuilders } from '$features/works/rules';
 import { stat } from '$features/research/rules';
 import { graveStopping, remembered, skirt } from './graves';
 import { atLadder, climb, crosses, LADDER_REACH, ladderOver, laddersUp } from './ladders';
@@ -171,6 +171,13 @@ export function inPack(z: ZombieState, zombies: readonly ZombieState[], tick: nu
   return false;
 }
 
+/** A zombie that is out of the pit: on open ground again, with nothing left of its fall. */
+function outOfPit(z: ZombieState): ZombieState {
+  if (z.fell === undefined && z.climbed === undefined) return z;
+  const { fell: _fell, climbed: _climbed, ...rest } = z;
+  return rest;
+}
+
 /** Ticks between the last zombie of one wave and the first of the next. */
 export const LULL = 200;
 
@@ -319,7 +326,11 @@ export function stepZombies(state: GameState): GameState {
   /** Whether a standing wall lies across the straight line from `p` to `q`: what is behind one is not seen. */
   const hidden = (p: { x: number; y: number }, q: { x: number; y: number }) => walls.some((w) => crosses(p, q, { x: w.ax, y: w.ay }, { x: w.bx, y: w.by }));
 
-  for (let z of state.zombies) {
+  /** The ditches as pits: a zombie in one cannot get out by itself. None in a battle with shallow ditches. */
+  const holes = !state.shallow && state.works.length ? pits(state.works, state.tick) : [];
+
+  for (let index = 0; index < state.zombies.length; index++) {
+    let z = state.zombies[index];
     // Caught in a net: it stands where it is until the net gives.
     if (z.heldUntil > 0) {
       if (state.tick < z.heldUntil) {
@@ -330,9 +341,46 @@ export function stepZombies(state: GameState): GameState {
       z = { ...z, heldUntil: 0 };
     }
     const tier = TIERS[z.kind];
-    // A zombie in a ditch, as far as it is dug, is slowed, whatever it is doing.
+    // A zombie in a ditch, as far as it is holes, is slowed, whatever it is doing.
     const speed = tier.speed * (state.works.length ? paceAt(z, state.works, state.tick, (ditch) => stat(state.research, 'ditcher', 'slow')) : 1);
     const inField = (p: { x: number; y: number }) => ({ x: clamp(p.x, tier.radius, WORLD.width - tier.radius), y: clamp(p.y, tier.radius, WORLD.height - tier.radius) });
+    // In a pit it is caught, unless it is a digger, which is at home in a ditch. It gets out over another zombie:
+    // one that fell into the same pit before it and that it can reach. Until then it wanders the length of the pit.
+    const hole = holes.length && tier.razes !== 'ditch' ? pitAt(z, holes) : null;
+    if (!hole) z = outOfPit(z);
+    else if (!z.climbed) {
+      if (z.fell === undefined) z = { ...z, fell: state.tick };
+      const fell = z.fell!;
+      const step = state.zombies.some((o, i) => {
+        if (i === index || o.fell === undefined || o.climbed || o.fell > fell || (o.fell === fell && i > index)) return false;
+        const reach = tier.radius + TIERS[o.kind].radius;
+        const ex = o.x - z.x;
+        const ey = o.y - z.y;
+        return ex <= reach && -ex <= reach && ey <= reach && -ey <= reach && Math.hypot(ex, ey) <= reach && pitAt(o, holes, hole.pit) !== null;
+      });
+      if (step) z = { ...z, climbed: true };
+      else {
+        if (z.mood !== 'trapped' || state.tick >= z.legEnds) {
+          // A new leg: one way or the other along the stretch it is in, for as long as a wandering leg lasts.
+          // Where stretches meet it is in more than one, and takes any of them: that is how it gets round a corner.
+          const here = holes.filter((d) => d.pit === hole.pit && distanceToSegment(z, d.a, d.b) <= DITCH.width / 2);
+          const way = draw(wander);
+          const span = draw(way.next);
+          wander = span.next;
+          const choice = Math.min(here.length * 2 - 1, Math.floor(way.value * here.length * 2));
+          const near = here[choice >> 1];
+          const length = Math.hypot(near.b.x - near.a.x, near.b.y - near.a.y);
+          const sign = choice % 2 === 0 ? 1 : -1;
+          const heading = length > 0 ? { dx: (sign * (near.b.x - near.a.x)) / length, dy: (sign * (near.b.y - near.a.y)) / length } : { dx: sign, dy: 0 };
+          z = { ...z, ...heading, mood: 'trapped', strikesAt: 0, legEnds: state.tick + tier.legMin + Math.floor(span.value * (tier.legMax - tier.legMin + 1)) };
+        }
+        const to = { x: clamp(z.x + z.dx * speed, tier.radius, WORLD.width - tier.radius), y: clamp(z.y + z.dy * speed, tier.radius, WORLD.height - tier.radius) };
+        // At the end of the pit the leg is over: it turns on its next tick.
+        zombies.push(pitAt(to, holes, hole.pit) ? { ...z, x: to.x, y: to.y } : { ...z, legEnds: state.tick });
+        continue;
+      }
+    }
+
     /** The death sites this zombie will not go near: all of them for a stalker, none for the others. */
     const dread = tier.dreads ? graves : [];
     const here = { x: z.x, y: z.y };

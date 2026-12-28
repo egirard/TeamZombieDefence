@@ -93,6 +93,62 @@ export function paceAt(p: Point, works: readonly WorkState[], tick: number, slow
   return 1;
 }
 
+/** The least distance between the segment from `a` to `b` and the segment from `c` to `d`: 0 where they cross. */
+export function segmentDistance(a: Point, b: Point, c: Point, d: Point): number {
+  const side = (p: Point, q: Point, r: Point) => (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
+  if (side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0) return 0;
+  return Math.min(distanceToSegment(a, c, d), distanceToSegment(b, c, d), distanceToSegment(c, a, b), distanceToSegment(d, a, b));
+}
+
+/** The dug part of a ditch, and the pit it is part of. */
+export interface Dug {
+  work: WorkState;
+  a: Point;
+  b: Point;
+  /** Dug parts with the same number are one pit. */
+  pit: number;
+}
+
+/**
+ * The ditches as pits. A zombie in a ditch is in a pit, and ditches that touch are one pit:
+ * two dug parts whose lines come within half a ditch's width of each other, so that a zombie in
+ * the middle of one's end is in the other. Stretches dug corner to corner are one pit all the
+ * way along, and so is a link with the circles it joins.
+ */
+export function pits(works: readonly WorkState[], tick: number): Dug[] {
+  const dug: Dug[] = [];
+  for (const work of works) {
+    if (work.kind !== 'ditch') continue;
+    const part = builtPart(work, tick);
+    if (part) dug.push({ work, a: part.a, b: part.b, pit: dug.length });
+  }
+  const reach = DITCH.width / 2;
+  for (let i = 0; i < dug.length; i++) {
+    for (let j = i + 1; j < dug.length; j++) {
+      const p = dug[i];
+      const q = dug[j];
+      if (p.pit === q.pit) continue;
+      if (Math.min(q.a.x, q.b.x) - Math.max(p.a.x, p.b.x) > reach || Math.min(p.a.x, p.b.x) - Math.max(q.a.x, q.b.x) > reach || Math.min(q.a.y, q.b.y) - Math.max(p.a.y, p.b.y) > reach || Math.min(p.a.y, p.b.y) - Math.max(q.a.y, q.b.y) > reach) continue;
+      if (segmentDistance(p.a, p.b, q.a, q.b) > reach) continue;
+      const from = Math.max(p.pit, q.pit);
+      const to = Math.min(p.pit, q.pit);
+      for (const d of dug) if (d.pit === from) d.pit = to;
+    }
+  }
+  return dug;
+}
+
+/** The dug part a zombie standing at `p` is in, if any; of the pit numbered `pit` only, when given. */
+export function pitAt(p: Point, dug: readonly Dug[], pit?: number): Dug | null {
+  const reach = DITCH.width / 2;
+  for (const d of dug) {
+    if (pit !== undefined && d.pit !== pit) continue;
+    if (p.x < Math.min(d.a.x, d.b.x) - reach || p.x > Math.max(d.a.x, d.b.x) + reach || p.y < Math.min(d.a.y, d.b.y) - reach || p.y > Math.max(d.a.y, d.b.y) + reach) continue;
+    if (distanceToSegment(p, d.a, d.b) <= reach) return d;
+  }
+  return null;
+}
+
 /**
  * The works once builders have gone from the field: of a stretch left unfinished with no builder
  * at it, a ditch stays as far as it was dug, finished there and then, and a wall goes, since a

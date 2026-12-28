@@ -5,7 +5,8 @@
 
   /** `tick` is the tick being shown: a ditch is dug from its near end to its far end, and is a ditch as far as it is dug. */
   /** `full` is the health a new work of this kind and seat has. */
-  let { work, tick, full = DITCH.health }: { work: WorkState; tick: number; full?: number } = $props();
+  /** `banks`: only the thrown-up earth is drawn, to lie under every trench; without it, everything else. */
+  let { work, tick, full = DITCH.health, banks = false }: { work: WorkState; tick: number; full?: number; banks?: boolean } = $props();
 
   const built = $derived(builtFraction(work, tick));
   const mx = $derived((work.ax + (work.bx - work.ax) * built).toFixed(1));
@@ -16,6 +17,11 @@
   const fy = $derived((work.ay + (work.by - work.ay) * filled).toFixed(1));
 </script>
 
+{#if banks}
+  {#if built > 0}
+    <line class="bank" x1={work.ax} y1={work.ay} x2={mx} y2={my} stroke-width={DITCH.width} />
+  {/if}
+{:else}
 <g
   class="ditch"
   style="--seat:{seatColour(work.seat)}"
@@ -32,16 +38,17 @@
     <line class="plan" x1={work.ax} y1={work.ay} x2={work.bx.toFixed(1)} y2={work.by.toFixed(1)} />
   {/if}
   {#if built > 0}
-    <line class="bank" x1={work.ax} y1={work.ay} x2={mx} y2={my} stroke-width={DITCH.width} />
     <line class="trench" x1={work.ax} y1={work.ay} x2={mx} y2={my} stroke-width={DITCH.width - 12} />
   {/if}
   {#if filled > 0}
     <line class="fill" x1={work.ax} y1={work.ay} x2={fx} y2={fy} stroke-width={DITCH.width - 12} data-testid="work-fill-{work.id}" />
   {/if}
 </g>
+{/if}
 
 <style>
-  .ditch {
+  .ditch,
+  .bank {
     pointer-events: none;
   }
   .plan {

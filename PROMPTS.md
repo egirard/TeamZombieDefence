@@ -171,6 +171,8 @@ yes - commit and push
 
 let's make the zombies less afraid, especially if they're in a group.  in that case they should move to attack a threat when they have numbers. when a zombie is in a pit, they can't get out until there is another zombie to stand on and instead they will wander around the extent of the pit.  please make adjacent pits join together.
 
+`OUTCOME: Slices 045 and 046 committed. A zombie by itself runs only from a fighter within two thirds of its notice range; with two others within 80 units it goes for him and strikes as a brute does. A ditch is a pit: a zombie in it is caught and wanders its length until it can climb out over one that fell in earlier; touching stretches are one pit, drawn as one trench. Old scenarios keep the old rules by ?courage=off and ?pits=off. Careful scripted seats now win every battle (RQ-57).`
+
 ## 29
 
 archers should not run out of arrows, but instead have a reload rate that starts very slow; they are vulnerable to attack

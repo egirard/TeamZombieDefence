@@ -1,8 +1,8 @@
 import { expect, type Page } from '@playwright/test';
 
-/** Opens a fresh table with a pinned room code and seed and the manual clock, so the battle only moves when the scenario says so. `waves` asks for a shorter battle, `from` for one that begins with a later wave. `purse` is the coins every seat starts with, when not the usual 10. Unless `research` is asked for, every kind is known from the start; unless `hunger` is, zombies only wander and never march on a headquarters; unless `bold` is, they take no courage from a pack and run from every fighter they notice. */
-export async function openTable(page: Page, seed = 1234, waves?: number, from?: number, research = false, hunger = false, purse?: number, dearer = false, bold = false) {
-  await page.goto(`/table/?new=1&gameId=ABCDE&seed=${seed}&clock=manual${waves ? `&waves=${waves}` : ''}${from ? `&from=${from}` : ''}${research ? '' : '&research=off'}${hunger ? '' : '&hunger=off'}${purse === undefined ? '' : `&purse=${purse}`}${dearer ? '' : '&prices=flat'}${bold ? '' : '&courage=off'}`);
+/** Opens a fresh table with a pinned room code and seed and the manual clock, so the battle only moves when the scenario says so. `waves` asks for a shorter battle, `from` for one that begins with a later wave. `purse` is the coins every seat starts with, when not the usual 10. Unless `research` is asked for, every kind is known from the start; unless `hunger` is, zombies only wander and never march on a headquarters; unless `bold` is, they take no courage from a pack and run from every fighter they notice; unless `pits` is, ditches only slow zombies and catch none. */
+export async function openTable(page: Page, seed = 1234, waves?: number, from?: number, research = false, hunger = false, purse?: number, dearer = false, bold = false, pits = false) {
+  await page.goto(`/table/?new=1&gameId=ABCDE&seed=${seed}&clock=manual${waves ? `&waves=${waves}` : ''}${from ? `&from=${from}` : ''}${research ? '' : '&research=off'}${hunger ? '' : '&hunger=off'}${purse === undefined ? '' : `&purse=${purse}`}${dearer ? '' : '&prices=flat'}${bold ? '' : '&courage=off'}${pits ? '' : '&pits=off'}`);
 }
 
 export const gameState = (page: Page) => page.evaluate(() => window.__TABLETOP__!.getState());

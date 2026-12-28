@@ -57,9 +57,10 @@ describe('a ditch', () => {
     expect(noticedWork({ x: 650, y: 350 }, [wall], 'wall', 99, 60)).toBeNull();
     expect(noticedWork({ x: 650, y: 350 }, [wall], 'wall', 100, 60)?.id).toBe('w1');
   });
-  it('makes a shambler crossing it take 0.48 units a tick where it took 1.2', () => {
+  it('makes a shambler crossing it take 0.48 units a tick where it took 1.2 (a shallow ditch, which it walks across)', () => {
     const start: GameState = {
       ...battle(),
+      shallow: true,
       nextEmergence: Infinity,
       generals: [],
       hqs: [],
