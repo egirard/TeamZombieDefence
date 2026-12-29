@@ -232,3 +232,9 @@ troopers should stay out of pits too; let's introduce more levels for the zombie
 please adapt the game to use lobby to enable multiple tabletops to connect to the same game state
 
 `OUTCOME: Slice 052 committed (not pushed): a table opened with ?lobby=new or ?lobby=<code> shares its game through a Lobby room, and every table in the room replays one record. Late orders now happen at the current tick instead of being refused (RQ-68). Scenario 052 uses a stand-in for Lobby; the hosted service was checked by hand with two guest browsers.`
+
+## 39
+
+push and commit
+
+`OUTCOME: Nothing was left uncommitted. Slices 051 and 052 and this entry pushed to origin/main.`
