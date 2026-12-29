@@ -137,6 +137,25 @@ export function stepDefenders(state: GameState): GameState {
   /** The ditches as pits, worked out once a sentry is after a zombie caught in one. */
   let holes: Dug[] | null = null;
 
+  /**
+   * A sentry or a trooper after a zombie caught in a pit: it strikes nobody, and he keeps out of the pit. He goes to the lip across from it
+   * and strikes it from there. `null` when his zombie is not caught, or there is no dry ground beside it: he goes at it as on open ground.
+   */
+  const fromLip = (d: DefenderState, target: ZombieState, speed: number, every: number): DefenderState | null => {
+    if (target.fell === undefined || target.climbed || state.shallow) return null;
+    holes ??= pits(state.works, state.tick);
+    const hole = pitAt(target, holes);
+    const spot = hole && lipBeside(target, d, hole, holes);
+    if (!hole || !spot) return null;
+    const way = wayToLip(d, spot, hole);
+    const at = { ...approach(d.x, d.y, way.x, way.y, speed, 0), quarry: target.id };
+    if (Math.hypot(target.x - at.x, target.y - at.y) > LIP_REACH + 1e-9 || pitAt(at, holes)) return { ...d, ...at, strikesAt: 0 };
+    if (d.strikesAt === 0) return { ...d, ...at, strikesAt: state.tick + every };
+    if (state.tick < d.strikesAt) return { ...d, ...at };
+    wounds.set(target.id, (wounds.get(target.id) ?? 0) + stat(state.research, d.kind, 'damage', state.quivers));
+    return { ...d, ...at, strikesAt: state.tick + every, supply: d.supply - 1 };
+  };
+
   const defenders = state.defenders.map((d): DefenderState => {
     if (isBuilder(d.kind)) {
       site ??= { works: [...state.works], started: state.worksStarted };
@@ -179,6 +198,8 @@ export function stepDefenders(state: GameState): GameState {
       // A trooper has no post: he marches on the nearest zombie, wherever it is, and strikes it when in reach.
       const prey = nearestZombie(d, state.zombies);
       if (!prey) return d.quarry === null && d.strikesAt === 0 ? d : { ...d, strikesAt: 0, quarry: null };
+      const beside = fromLip(d, prey, TROOPER.speed, TROOPER.strikeEvery);
+      if (beside) return beside;
       const at = { ...approach(d.x, d.y, prey.x, prey.y, TROOPER.speed, TROOPER.reach), quarry: prey.id };
       if (Math.hypot(prey.x - at.x, prey.y - at.y) > TROOPER.reach + 1e-9) return { ...d, ...at, strikesAt: 0 };
       if (d.strikesAt === 0) return { ...d, ...at, strikesAt: state.tick + TROOPER.strikeEvery };
@@ -188,21 +209,8 @@ export function stepDefenders(state: GameState): GameState {
     }
     const target = quarryOf(d, state.zombies);
     if (!target) return { ...d, ...approach(d.x, d.y, d.px, d.py, SENTRY.speed, 0), strikesAt: 0, quarry: null };
-    // A zombie caught in a pit strikes nobody, and he keeps out of the pit: he goes to the lip across from it and strikes it from there.
-    if (target.fell !== undefined && !target.climbed && !state.shallow) {
-      holes ??= pits(state.works, state.tick);
-      const hole = pitAt(target, holes);
-      const spot = hole && lipBeside(target, d, hole, holes);
-      if (spot) {
-        const way = wayToLip(d, spot, hole!);
-        const at = { ...approach(d.x, d.y, way.x, way.y, SENTRY.speed, 0), quarry: target.id };
-        if (Math.hypot(target.x - at.x, target.y - at.y) > LIP_REACH + 1e-9 || pitAt(at, holes)) return { ...d, ...at, strikesAt: 0 };
-        if (d.strikesAt === 0) return { ...d, ...at, strikesAt: state.tick + SENTRY.strikeEvery };
-        if (state.tick < d.strikesAt) return { ...d, ...at };
-        wounds.set(target.id, (wounds.get(target.id) ?? 0) + of('damage'));
-        return { ...d, ...at, strikesAt: state.tick + SENTRY.strikeEvery, supply: d.supply - 1 };
-      }
-    }
+    const beside = fromLip(d, target, SENTRY.speed, SENTRY.strikeEvery);
+    if (beside) return beside;
     const at = { ...approach(d.x, d.y, target.x, target.y, SENTRY.speed, SENTRY.reach), quarry: target.id };
     if (Math.hypot(target.x - at.x, target.y - at.y) > SENTRY.reach + 1e-9) return { ...d, ...at, strikesAt: 0 };
     // In reach: the first blow lands after one interval, then one every interval.

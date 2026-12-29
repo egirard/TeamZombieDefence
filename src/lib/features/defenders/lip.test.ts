@@ -103,3 +103,37 @@ describe('a sentry after a zombie caught in a pit', () => {
     expect(s.defenders[0].y).toBe(300);
   });
 });
+
+describe('a trooper after a zombie caught in a pit', () => {
+  const trooper = (x: number, y: number, extra: Partial<DefenderState> = {}): DefenderState => ({
+    id: 'd1', seat: 'bottom-1', kind: 'trooper', px: x, py: y, x, y, strikesAt: 0, quarry: null, health: 2, supply: 8, ...extra
+  });
+  it('keeps out of the pit as a sentry does: he comes along the lip and strikes it down from there', () => {
+    const start = field([zombie('z', 300, 300)], [trooper(420, 300)], [trench]);
+    const dug = pits([trench], 1);
+    const seen = ticks(start, 120);
+    const after = seen.filter((s) => s.zombies.length);
+    expect(after.length).toBeGreaterThan(60);
+    expect(after.every((s) => pitAt(s.defenders[0], dug) === null)).toBe(true);
+    expect(seen[seen.length - 1]).toMatchObject({ zombies: [], defeated: 1 });
+    // Two blows of his eight went on it.
+    expect(seen[seen.length - 1].defenders[0]).toMatchObject({ kind: 'trooper', supply: 6, health: 2 });
+    // In a battle with shallow ditches he marches into the ditch after it as before.
+    expect(ticks({ ...start, shallow: true }, 120).some((s) => s.defenders.length > 0 && pitAt(s.defenders[0], dug) !== null)).toBe(true);
+  });
+  it('stands 16 units from the line of the trench and strikes every 5 ticks, at more than his 25 units on open ground', () => {
+    const seen = ticks(field([zombie('z', 300, 290, { health: 99 })], [trooper(300, 380)], [trench]), 80);
+    const struck = seen.filter((t, i) => i > 0 && t.zombies[0].health < seen[i - 1].zombies[0].health).map((t) => t.tick);
+    // He has eight blows in him and leaves the field with the last.
+    expect(struck).toHaveLength(8);
+    expect(struck.slice(1).every((t, i) => t - struck[i] === 5)).toBe(true);
+    const at = seen.find((s) => s.tick === struck[0])!;
+    expect(at.defenders[0].y).toBeCloseTo(316);
+    expect(Math.hypot(at.zombies[0].x - at.defenders[0].x, at.zombies[0].y - at.defenders[0].y)).toBeGreaterThan(25);
+    expect(seen[seen.length - 1].defenders).toEqual([]);
+  });
+  it('marches into the trench after one that has climbed onto another: it is no longer caught', () => {
+    const s = advanceTo(field([zombie('up', 300, 300, { dx: 0, dy: 0, fell: 1, climbed: true, health: 99 })], [trooper(460, 300)], [trench], { tick: 1 }), 3);
+    expect(s.defenders[0].y).toBe(300);
+  });
+});

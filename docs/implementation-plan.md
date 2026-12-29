@@ -474,6 +474,15 @@ Landed in two commits.
 - Baselines changed: 050 is new (five). No other scenario changed: none has a sentry after a caught zombie.
 - Unit tests: `defenders/lip.test.ts` (the lip 2 units outside the edge on his side, across from the end of a trench, within 30 units of any zombie in it, on the other side at a corner and nowhere between three trenches; the way to it straight out first for one nearer the line; a sentry coming along the line of a trench never in it while the zombie lives, and in it with shallow ditches; his stand 16 units from the line and his blows 5 ticks apart at more than 25 units; keeping beside a wandering zombie; unhurt by a caught brute; a climbed zombie gone for as on open ground). The scripted battles are unchanged in outcome and `balance.test.ts` is untouched.
 
+### Slice 51: Troopers keep out of pits
+
+- Player-visible: a trooper whose nearest zombie is caught in a pit no longer marches into the trench after it. He goes to the lip across from it and strikes it down from there, as a sentry does.
+- Rules: "Troopers" and "Pits" in [rules.md](rules.md), RQ-67. `fromLip` in `defenders/sim.ts` is the sentry's rule of slice 50, now shared by the trooper with his own pace. No new state.
+- Scenario 051: the battle of scenarios 046 and 050 with a trooper recruited at tick 400. He is at the lip at tick 417, 16 units from the line of the ditch and more than 25 from the zombie; his blows land at ticks 422 and 427.
+- Baselines changed: 051 is new (four). No other scenario changed.
+- Unit tests: `defenders/lip.test.ts` (a trooper coming along the line of a trench never in it while the zombie lives, two of his eight blows spent, and in it with shallow ditches; his stand 16 units from the line, his eight blows 5 ticks apart at more than 25 units, and his leaving with the last; a climbed zombie marched on into the trench). The scripted battles are unchanged in outcome.
+- Also: [zombies.md](zombies.md), a listing of the seven zombies, the waves and the fourteen improvements as they are, for deciding on more levels and upgrades.
+
 ## Definition of complete
 
 Every slice above has landed with its scenario; four players can fight a full set of waves to a win or a loss on a 27" and a 55" table; every zombie tier, defender and work in [rules.md](rules.md) is implemented and none is marked planned; a reload at any moment restores the same battle.

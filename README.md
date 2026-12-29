@@ -10,6 +10,7 @@ Play the latest build: https://egirard.github.io/TeamZombieDefence/
 |---|---|
 | [`docs/vision.md`](docs/vision.md) | What the game should feel like, and what it is not |
 | [`docs/rules.md`](docs/rules.md) | The rules as implemented and as planned, with the open decisions |
+| [`docs/zombies.md`](docs/zombies.md) | Every zombie, the waves and the upgrades as they are today, on one page |
 | [`docs/implementation-plan.md`](docs/implementation-plan.md) | The slice sequence and scenario map |
 | [`docs/open-questions.md`](docs/open-questions.md) | Readings taken where something was open |
 | [`tests/e2e/README.md`](tests/e2e/README.md) | The scenarios that prove each slice, with screenshots |

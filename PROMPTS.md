@@ -220,3 +220,9 @@ zombies in ditches can't attack folks outside, so sentrys should stay just outsi
 please push and commit
 
 `OUTCOME: Pushed main with slices 049 (archers show their reload and arrows), 050 (sentries keep out of pits) and this prompt log.`
+
+## 37
+
+troopers should stay out of pits too; let's introduce more levels for the zombies, and increase the number of upgrades.  please list the current set of zombies to a documentation file, and I'll advise on how we can improve them
+
+`OUTCOME: Slice 051 committed (not pushed): troopers strike a caught zombie from the lip of the pit as sentries do (RQ-67). docs/zombies.md lists the seven zombies, the waves and the fourteen upgrades as they are. New zombie levels and more upgrades wait for the advice asked for.`

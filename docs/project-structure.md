@@ -26,6 +26,7 @@ The canonical layout of a project built from this template. Directories arrive s
 ├── docs/
 │   ├── vision.md                   # filled-in from the template
 │   ├── rules.md                    # implementation-oriented rules summary of the game
+│   ├── zombies.md                  # every zombie, the waves and the upgrades as they are, on one page
 │   ├── implementation-plan.md      # slice sequence and scenario map
 │   ├── assets.md                   # asset inventory and licences
 │   ├── <screen>-ux.md              # per-screen design notes as screens appear
