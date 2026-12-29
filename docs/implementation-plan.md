@@ -466,6 +466,14 @@ Landed in two commits.
 - Baselines changed: 049 is new (five). Redrawn with the ring, and the dot where an arrow had just flown: 012 (two), 032 (one), 045 (three), 047 (four) and 048 (three); nothing else in them differs (G-30).
 - Unit tests: `defenders/sim.test.ts` (the reload from nothing at taking aim to 44 of 45 the tick before the arrow and nothing again, a quicker hand, no more than full, none without a mark; the shot remembered, the dot a quarter, a half and three quarters of the way and then gone, and flying still when the arrow brought its mark down).
 
+### Slice 50: Sentries keep out of pits
+
+- Player-visible: a sentry after a zombie caught in a pit no longer walks into the trench. He runs to the lip across from it, keeps beside it as it wanders, and strikes it down from there.
+- Rules: "Sentries" and "Pits" in [rules.md](rules.md), RQ-66. `LIP` (2), `LIP_REACH` (30), `lipBeside` and `wayToLip` in `src/lib/features/works/rules.ts`; the sentry's tick in `defenders/sim.ts` takes the lip for a quarry that is caught (`fell` and not `climbed`), working out the pits once a tick and only then. No new state. Battles with shallow ditches (`pits=off`) are untouched.
+- Scenario 050: the battle of scenario 046. A sentry is posted at tick 400 across the ditch from the zombie caught at tick 378; at tick 416 he is at the lip, 16 units from the line of the ditch and more than 25 from the zombie; his blows land at ticks 421 and 426; he is unhurt and walks back to his post.
+- Baselines changed: 050 is new (five). No other scenario changed: none has a sentry after a caught zombie.
+- Unit tests: `defenders/lip.test.ts` (the lip 2 units outside the edge on his side, across from the end of a trench, within 30 units of any zombie in it, on the other side at a corner and nowhere between three trenches; the way to it straight out first for one nearer the line; a sentry coming along the line of a trench never in it while the zombie lives, and in it with shallow ditches; his stand 16 units from the line and his blows 5 ticks apart at more than 25 units; keeping beside a wandering zombie; unhurt by a caught brute; a climbed zombie gone for as on open ground). The scripted battles are unchanged in outcome and `balance.test.ts` is untouched.
+
 ## Definition of complete
 
 Every slice above has landed with its scenario; four players can fight a full set of waves to a win or a loss on a 27" and a 55" table; every zombie tier, defender and work in [rules.md](rules.md) is implemented and none is marked planned; a reload at any moment restores the same battle.

@@ -3,6 +3,7 @@ import { woundZombies } from '$features/zombies/sim';
 import { ARCHER, FLAMER, isBuilder, NETTER, SENTRY, TROOPER } from './rules';
 import { stepBuilder, type Site } from './builder';
 import { stat } from '$features/research/rules';
+import { LIP_REACH, lipBeside, pitAt, pits, wayToLip, type Dug } from '$features/works/rules';
 
 /** The zombie nearest to a sentry among those inside the circle he guards around his post. */
 export function guardTarget(d: DefenderState, zombies: readonly ZombieState[]): ZombieState | null {
@@ -133,6 +134,8 @@ export function stepDefenders(state: GameState): GameState {
   /** The works as the builders leave them, and the builders who leave the field, this tick. */
   let site: Site | null = null;
   const left = new Set<string>();
+  /** The ditches as pits, worked out once a sentry is after a zombie caught in one. */
+  let holes: Dug[] | null = null;
 
   const defenders = state.defenders.map((d): DefenderState => {
     if (isBuilder(d.kind)) {
@@ -185,6 +188,21 @@ export function stepDefenders(state: GameState): GameState {
     }
     const target = quarryOf(d, state.zombies);
     if (!target) return { ...d, ...approach(d.x, d.y, d.px, d.py, SENTRY.speed, 0), strikesAt: 0, quarry: null };
+    // A zombie caught in a pit strikes nobody, and he keeps out of the pit: he goes to the lip across from it and strikes it from there.
+    if (target.fell !== undefined && !target.climbed && !state.shallow) {
+      holes ??= pits(state.works, state.tick);
+      const hole = pitAt(target, holes);
+      const spot = hole && lipBeside(target, d, hole, holes);
+      if (spot) {
+        const way = wayToLip(d, spot, hole!);
+        const at = { ...approach(d.x, d.y, way.x, way.y, SENTRY.speed, 0), quarry: target.id };
+        if (Math.hypot(target.x - at.x, target.y - at.y) > LIP_REACH + 1e-9 || pitAt(at, holes)) return { ...d, ...at, strikesAt: 0 };
+        if (d.strikesAt === 0) return { ...d, ...at, strikesAt: state.tick + SENTRY.strikeEvery };
+        if (state.tick < d.strikesAt) return { ...d, ...at };
+        wounds.set(target.id, (wounds.get(target.id) ?? 0) + of('damage'));
+        return { ...d, ...at, strikesAt: state.tick + SENTRY.strikeEvery, supply: d.supply - 1 };
+      }
+    }
     const at = { ...approach(d.x, d.y, target.x, target.y, SENTRY.speed, SENTRY.reach), quarry: target.id };
     if (Math.hypot(target.x - at.x, target.y - at.y) > SENTRY.reach + 1e-9) return { ...d, ...at, strikesAt: 0 };
     // In reach: the first blow lands after one interval, then one every interval.

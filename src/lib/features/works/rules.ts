@@ -149,6 +149,46 @@ export function pitAt(p: Point, dug: readonly Dug[], pit?: number): Dug | null {
   return null;
 }
 
+/** How far outside a pit's edge a sentry stands to strike a zombie caught in it. */
+export const LIP = 2;
+/** From the lip he reaches a caught zombie wherever it is across the trench: the trench's width and the lip. */
+export const LIP_REACH = DITCH.width + LIP;
+
+/**
+ * Where a sentry at `from` stands to strike the zombie at `p`, caught in the dug part `hole`: on the lip of the pit straight across from
+ * the zombie, `LIP` outside the edge, on his own side of the trench. Where that spot is itself in a pit (the inside of a corner) it is the
+ * lip on the other side; `null` when both are, and he has no dry ground beside it.
+ */
+export function lipBeside(p: Point, from: Point, hole: Dug, dug: readonly Dug[]): Point | null {
+  const c = nearestOnSegment(p, hole.a, hole.b);
+  const length = Math.hypot(hole.b.x - hole.a.x, hole.b.y - hole.a.y);
+  // Across the trench; for a part with no length yet, away from it towards him.
+  const away = Math.hypot(from.x - c.x, from.y - c.y);
+  const n = length > 0 ? { x: -(hole.b.y - hole.a.y) / length, y: (hole.b.x - hole.a.x) / length } : away > 0 ? { x: (from.x - c.x) / away, y: (from.y - c.y) / away } : { x: 1, y: 0 };
+  const side = (from.x - c.x) * n.x + (from.y - c.y) * n.y < 0 ? -1 : 1;
+  const out = DITCH.width / 2 + LIP;
+  for (const s of [side, -side]) {
+    const spot = { x: c.x + n.x * s * out, y: c.y + n.y * s * out };
+    if (!pitAt(spot, dug)) return spot;
+  }
+  return null;
+}
+
+/**
+ * Where a sentry at `from` makes for on his way to the `spot` on the lip of `hole`: the spot itself, unless he is nearer the line of the
+ * trench than the lip is, on the lip's side (he is in the trench, or beyond its end). Then it is straight out to the lip's distance first,
+ * so that he comes along the lip and not down the trench.
+ */
+export function wayToLip(from: Point, spot: Point, hole: Dug): Point {
+  const length = Math.hypot(hole.b.x - hole.a.x, hole.b.y - hole.a.y);
+  if (length === 0) return spot;
+  const n = { x: -(hole.b.y - hole.a.y) / length, y: (hole.b.x - hole.a.x) / length };
+  const mine = (from.x - hole.a.x) * n.x + (from.y - hole.a.y) * n.y;
+  const its = (spot.x - hole.a.x) * n.x + (spot.y - hole.a.y) * n.y;
+  if (mine * its < 0 || Math.abs(mine) >= Math.abs(its) - 1e-9) return spot;
+  return { x: from.x + n.x * (its - mine), y: from.y + n.y * (its - mine) };
+}
+
 /**
  * The works once builders have gone from the field: of a stretch left unfinished with no builder
  * at it, a ditch stays as far as it was dug, finished there and then, and a wall goes, since a

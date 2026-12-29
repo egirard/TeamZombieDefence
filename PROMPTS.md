@@ -208,3 +208,9 @@ please push and commit so I can test the deployed version
 for archers, lets add some more informational animations: first, show a red "firing" dot move along the yellow dotted line when a shot is fired. second, add a reload cycle around the archer to show how soon they reload.
 
 `OUTCOME: Slice 049 committed (not pushed): a pale ring about an aiming archer fills over his reload, and each arrow is a red dot flying along his line of aim for 3 ticks. Drawing only, no rule changed (RQ-65); pictures of 012, 032, 045, 047 and 048 redrawn.`
+
+## 35
+
+zombies in ditches can't attack folks outside, so sentrys should stay just outside where they are safe but can still attack the ditched zombies.
+
+`OUTCOME: Slice 050 committed (not pushed): a sentry after a zombie caught in a pit runs to the lip, 2 units outside the trench, and strikes it from there (reach 30 across the trench); he no longer walks in. Sentries only; troopers unchanged (RQ-66). Scripted battles end as before.`
