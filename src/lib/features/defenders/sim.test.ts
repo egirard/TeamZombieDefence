@@ -3,6 +3,7 @@ import { advanceTo } from '$lib/game/sim';
 import type { DefenderState, GameState, ZombieState } from '$lib/game/state';
 import { battle, created, event, resetSequence } from '$lib/game/test-fixtures';
 import { reduce, reduceOne } from '$lib/game/reduce';
+import { arrowAt, reloaded } from './arrows';
 import { archerTarget, guardTarget, inFlame, nearestZombie, netTarget, quarryOf } from './sim';
 import { COST, DEFENDER_KINDS, FLAMER, NETTER, QUIVERED, SUPPLY, TROOPER } from './rules';
 
@@ -192,6 +193,39 @@ describe('an archer', () => {
     expect(s.defeated).toBe(1);
     expect(s.purses['bottom-1']).toBe(12);
     expect(advanceTo(s, 92).defenders[0]).toMatchObject({ x: 300, y: 300, quarry: null, strikesAt: 0 });
+  });
+  it('is seen reloading while he has a mark: from nothing as he takes aim to full the tick before the arrow, and from nothing again', () => {
+    const idle = archer(300, 300);
+    expect(reloaded(idle, 10, 45)).toBeNull();
+    let s = advanceTo(field([zombie('z', 300, 150, { dx: 0, dy: 0, health: 999 })], [idle]), 1);
+    expect(reloaded(s.defenders[0], 1, 45)).toBe(0);
+    s = advanceTo(s, 10);
+    expect(reloaded(s.defenders[0], 10, 45)).toBeCloseTo(0.2);
+    s = advanceTo(s, 45);
+    expect(reloaded(s.defenders[0], 45, 45)).toBeCloseTo(44 / 45);
+    s = advanceTo(s, 46);
+    expect(reloaded(s.defenders[0], 46, 45)).toBe(0);
+    // A quicker hand fills the ring in fewer ticks; a time past the shot is no more than full.
+    expect(reloaded(archer(300, 300, { strikesAt: 60 }), 45, 30)).toBe(0.5);
+    expect(reloaded(archer(300, 300, { strikesAt: 60 }), 70, 30)).toBe(1);
+    // With nothing left in range he stops reloading.
+    expect(reloaded(advanceTo({ ...s, zombies: [] }, 47).defenders[0], 47, 45)).toBeNull();
+  });
+  it('remembers the arrow he loosed, which is drawn on its way for three ticks to where it struck', () => {
+    let s = advanceTo(field([still('z', 300, 150)], [archer(300, 300)]), 45);
+    expect(s.defenders[0].shot).toBeUndefined();
+    expect(arrowAt(s.defenders[0], 45)).toBeNull();
+    s = advanceTo(s, 46);
+    expect(s.defenders[0].shot).toEqual({ at: 46, x: 300, y: 150 });
+    expect(arrowAt(s.defenders[0], 46)).toEqual({ x: 300, y: 262.5 });
+    expect(arrowAt(advanceTo(s, 47).defenders[0], 47)).toEqual({ x: 300, y: 225 });
+    expect(arrowAt(advanceTo(s, 48).defenders[0], 48)).toEqual({ x: 300, y: 187.5 });
+    expect(arrowAt(advanceTo(s, 49).defenders[0], 49)).toBeNull();
+    // The arrow that brings its mark down still flies to where the zombie stood.
+    s = advanceTo(s, 91);
+    expect(s.zombies).toEqual([]);
+    expect(s.defenders[0].shot).toEqual({ at: 91, x: 300, y: 150 });
+    expect(arrowAt(advanceTo(s, 92).defenders[0], 92)).toEqual({ x: 300, y: 225 });
   });
   it('never runs out of arrows: a hundred of them on, he is still at his post with nothing taken from him', () => {
     const s = advanceTo(field([zombie('z', 300, 150, { dx: 0, dy: 0, health: 999 })], [archer(300, 300, { supply: 1 })]), 4501);

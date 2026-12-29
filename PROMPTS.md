@@ -202,3 +202,9 @@ keep the cost for each category growing and do not reset at the start of each wa
 please push and commit so I can test the deployed version
 
 `OUTCOME: Pushed main with slices 047 (archers never run out), 048 (zombies go for archers), the price change (5772ae6) and this prompt log.`
+
+## 34
+
+for archers, lets add some more informational animations: first, show a red "firing" dot move along the yellow dotted line when a shot is fired. second, add a reload cycle around the archer to show how soon they reload.
+
+`OUTCOME: Slice 049 committed (not pushed): a pale ring about an aiming archer fills over his reload, and each arrow is a red dot flying along his line of aim for 3 ticks. Drawing only, no rule changed (RQ-65); pictures of 012, 032, 045, 047 and 048 redrawn.`

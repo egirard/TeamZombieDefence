@@ -352,7 +352,7 @@
     {#each view.defenders as defender (defender.id)}
       {@const mine = view.research}
       {#if defender.kind === 'archer'}
-        <Archer {defender} mark={view.zombies.find((z) => z.id === defender.quarry) ?? null} range={stat(mine, 'archer', 'range')} />
+        <Archer {defender} mark={view.zombies.find((z) => z.id === defender.quarry) ?? null} range={stat(mine, 'archer', 'range')} tick={view.tick} every={stat(mine, 'archer', 'shootEvery', view.quivers)} counted={view.quivers} />
       {:else if defender.kind === 'netter'}
         <Netter {defender} mark={view.zombies.find((z) => z.id === defender.quarry) ?? null} />
       {:else if defender.kind === 'flamer'}

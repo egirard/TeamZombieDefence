@@ -51,6 +51,8 @@ export interface DefenderState {
   health: number;
   /** The blows, nets or bursts it has left (a builder: stretches; an archer in a battle with counted arrows: arrows); each use takes one, and at 0 it leaves the field. An archer otherwise keeps the 1 he starts with. */
   supply: number;
+  /** An archer only: his last arrow, the tick it was loosed and where it struck. Only drawn: the arrow counts the tick it is loosed. */
+  shot?: { at: number; x: number; y: number };
   /** A builder only: where its circle round the hole starts, to a tenth of a unit (see `turn` in works/rings.ts). */
   sx?: number;
   sy?: number;

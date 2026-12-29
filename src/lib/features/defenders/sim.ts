@@ -170,7 +170,7 @@ export function stepDefenders(state: GameState): GameState {
       if (d.strikesAt === 0) return { ...d, quarry: mark.id, strikesAt: state.tick + of('shootEvery') };
       if (state.tick < d.strikesAt) return d.quarry === mark.id ? d : { ...d, quarry: mark.id };
       wounds.set(mark.id, (wounds.get(mark.id) ?? 0) + 1);
-      return { ...d, quarry: mark.id, strikesAt: state.tick + of('shootEvery'), supply: state.quivers ? d.supply - 1 : d.supply };
+      return { ...d, quarry: mark.id, strikesAt: state.tick + of('shootEvery'), supply: state.quivers ? d.supply - 1 : d.supply, shot: { at: state.tick, x: mark.x, y: mark.y } };
     }
     if (d.kind === 'trooper') {
       // A trooper has no post: he marches on the nearest zombie, wherever it is, and strikes it when in reach.
