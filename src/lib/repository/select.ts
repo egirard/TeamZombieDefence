@@ -1,15 +1,20 @@
 import type { GameRepository } from './game-repository';
 import { createLocalRepository, localHostUid } from './local-repository';
-import { gameroomAsked, lobbyAsked } from './lobby-open';
+import { lobbyAsked } from './lobby-open';
+import { gameroomAsked } from './gameroom';
+import { readFirebaseConfig } from './firebase-config';
 
 export type BackendName = 'local' | 'lobby' | 'firebase';
 
-export function selectBackend(search = typeof location === 'undefined' ? '' : location.search): BackendName {
+/** `shared` says whether there is a Firebase project to keep a Gameroom's games in. */
+export function selectBackend(search = typeof location === 'undefined' ? '' : location.search, shared = readFirebaseConfig(import.meta.env) !== null): BackendName {
   const q = new URLSearchParams(search);
   if (q.get('local') === '1') return 'local';
   // A Lobby room asked for in the address: the game is shared with every table that opens the same room.
-  // A launch by a Gameroom is shared the same way, through the room of the Gameroom's table.
-  if (lobbyAsked(search) || gameroomAsked(search)) return 'lobby';
+  if (lobbyAsked(search)) return 'lobby';
+  // A launch by a Gameroom: the game is kept in Firestore for every member the Gameroom sends. Without a project there is nowhere to
+  // keep it, and the table opens as this browser's own.
+  if (gameroomAsked(search) && shared) return 'firebase';
   if (q.get('firebase') === '1') return 'firebase';
   const env = (import.meta.env.VITE_DEFAULT_BACKEND as string | undefined) ?? 'local';
   return env === 'firebase' ? 'firebase' : 'local';

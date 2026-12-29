@@ -8,11 +8,11 @@ test.describe('053 - A Gameroom launches the game', () => {
     const robin = new TestStepHelper(page, testInfo, journal, 'Robin (join)');
     robin.setMetadata(
       'A Gameroom launches the game',
-      'A Gameroom (github.com/anicolao/gameroom) opens the game for every member of its room at the same address with the same `table` code: `launch=create` for the member who makes the game, `launch=join` for the others, and each member\'s `name`. Every one of those addresses lands in one game, in whatever order they are opened and however often. The game is shared as tables share a battle (scenario 052), through the Lobby room of the table code; this scenario uses the same stand-in for Lobby (`lobbySdk=loopback`).'
+      'A Gameroom (github.com/anicolao/gameroom) opens the game for every member of its room at the same address with the same `table` code: `launch=create` for the member who makes the game, `launch=join` for the others, and each member\'s `name`. Every one of those addresses lands in one game, in whatever order they are opened and however often. The game is kept in Firestore under the table code, and each screen signs in to Firebase anonymously, which needs no page of its own and so works inside the Gameroom\'s frame. This scenario uses the Firebase emulators.'
     );
     const other = await context.newPage();
     const alex = new TestStepHelper(other, testInfo, journal, 'Alex (create)');
-    const options = 'clock=manual&lobbySdk=loopback';
+    const options = 'clock=manual';
     const created = (p: Page) => p.evaluate(() => window.__TABLETOP__!.getEvents().filter((e) => e.type === 'game/created').length);
 
     await page.goto(`/?launch=join&table=0A10B203&name=Robin&${options}`);
@@ -31,7 +31,7 @@ test.describe('053 - A Gameroom launches the game', () => {
           expect(url.pathname).toBe('/table/');
           expect(Object.fromEntries(url.searchParams)).toMatchObject({ launch: 'join', table: '0A10B203', name: 'Robin' });
         } },
-        { spec: 'The table is in the room of the Gameroom\'s table code, GR-0A10B203', check: async () => {
+        { spec: 'The table shows the game of the Gameroom\'s table code, GR-0A10B203', check: async () => {
           await expect(page.getByTestId('room-code')).toHaveText('GR-0A10B203');
         } },
         { spec: 'Robin made no game: there is none yet, no seat to take, and a sign that the table is waiting', check: async () => {
@@ -50,9 +50,9 @@ test.describe('053 - A Gameroom launches the game', () => {
     await expect(page.getByTestId('seat-join-bottom-1')).toBeVisible();
 
     await alex.step('host-lays-the-game', {
-      description: 'Alex\'s address is opened: `?launch=create&table=0A10B203&name=Alex`. Alex lays the game in the same room, and Robin\'s table shows it',
+      description: 'Alex\'s address is opened: `?launch=create&table=0A10B203&name=Alex`. Alex lays the game, and Robin\'s table shows it',
       verifications: [
-        { spec: 'There is one game, Alex\'s, at both: the same room, the same seed', check: async () => {
+        { spec: 'There is one game, Alex\'s, at both: the same code, the same seed', check: async () => {
           for (const p of [page, other]) {
             await expect.poll(() => created(p)).toBe(1);
             expect(await gameState(p)).toMatchObject({ gameId: 'GR-0A10B203', seed: 1234, phase: 'lobby' });

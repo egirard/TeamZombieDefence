@@ -1,0 +1,32 @@
+rules_version = '2';
+
+// The record of a game a Gameroom launched: an append-only list of events. Anybody signed in (anonymously) may read a game and add
+// to it, under their own uid and with the server's time; nothing is ever changed or removed. See docs/state-and-persistence.md.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    match /games/{gameId}/events/{eventId} {
+      allow read: if signedIn() && gameId.matches('^GR-[A-Z0-9]{4,24}$');
+      allow create: if signedIn()
+        && gameId.matches('^GR-[A-Z0-9]{4,24}$')
+        && eventId.size() <= 80
+        && request.resource.data.keys().hasOnly(['type', 'payload', 'actorUid', 'uid', 'clientSeq', 'createdAt', 'schemaVersion', 'reducerVersion'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.type is string
+        && request.resource.data.type.size() <= 60
+        && request.resource.data.payload is map
+        && request.resource.data.actorUid is string
+        && request.resource.data.actorUid.size() <= 60
+        && request.resource.data.clientSeq is int;
+      allow update, delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

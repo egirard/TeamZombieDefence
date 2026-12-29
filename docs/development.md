@@ -137,7 +137,7 @@ The agent runner is prepared by `.github/workflows/agent-setup-steps.yml` (renam
 | Port 3000 in use | Stop the other process; do not change the port |
 | Playwright cannot find Chromium | `bunx playwright install --with-deps chromium` inside the shell |
 | Screenshots differ from CI | See "Determinism" in [e2e-test-guidelines.md](e2e-test-guidelines.md); fonts and GPU flags are pinned, never loosen tolerance |
-| Firebase emulator will not start | `jdk` must be in the flake; check ports 8186 and 9200 |
+| Firebase emulator will not start | `jdk` must be in the flake; check ports 8254 and 9254 (`firebase.json`) |
 | `pkill -f "relay.ts"` also kills the shell that ran it | The shell's own command line matched the pattern. Write it so it cannot match itself: `pkill -f "rela[y].ts"` |
 | The dev server ignores a `VITE_*` variable you just set | Vite reads them at start; restart `bun run dev`. Put the project's development defaults in the `dev` script (`VITE_RELAY_URL=${VITE_RELAY_URL:-ws://127.0.0.1:3001} vite dev …`) so the plain command plays the way the project is meant to be played |
 | E2E fails at once with "port 3001 already used" | A development relay is running; stop it before scenarios or hooks and start it again afterwards. Never restart it while a hook is running its scenarios |

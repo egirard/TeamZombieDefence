@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { base } from '$app/paths';
-  import { gameroomAsked } from '$lib/repository/lobby-open';
+  import { gameroomAsked } from '$lib/repository/gameroom';
   import Icon from '$lib/ui/Icon.svelte';
 
   // A table shared through Lobby: a new room, or the room another table shows the code of.

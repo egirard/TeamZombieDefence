@@ -12,22 +12,26 @@
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "test:unit": "vitest run",
     "test:unit:watch": "vitest",
-    "test:e2e": "bun run build:e2e && playwright test",
-    "test:e2e:update": "bun run build:e2e && playwright test --update-snapshots",
+    "test:e2e": "bun run build:e2e && firebase emulators:exec --project teamzd-e2e --only auth,firestore \"playwright test\"",
+    "test:e2e:update": "bun run build:e2e && firebase emulators:exec --project teamzd-e2e --only auth,firestore \"playwright test --update-snapshots\"",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:report": "playwright show-report",
     "verify:change": "bash scripts/verify-change.sh",
-    "build:e2e": "VITE_E2E=true VITE_GIT_HASH=e2e-test-commit VITE_DEFAULT_BACKEND=local vite build",
-    "test:e2e:only": "playwright test",
+    "build:e2e": "VITE_FIREBASE_API_KEY=e2e-api-key VITE_FIREBASE_AUTH_DOMAIN=teamzd-e2e.firebaseapp.com VITE_FIREBASE_PROJECT_ID=teamzd-e2e VITE_FIREBASE_APP_ID=1:1:web:e2e VITE_USE_FIREBASE_EMULATORS=true VITE_E2E=true VITE_GIT_HASH=e2e-test-commit VITE_DEFAULT_BACKEND=local vite build",
+    "test:e2e:only": "firebase emulators:exec --project teamzd-e2e --only auth,firestore \"playwright test\"",
+    "test:rules": "firebase emulators:exec --project teamzd-e2e --only firestore \"vitest run --config vitest.rules.config.ts\"",
+    "emulators": "firebase emulators:start --project teamzd-e2e --only auth,firestore",
     "diag": "bun run scripts/diag-server.ts"
   },
   "devDependencies": {
+    "@firebase/rules-unit-testing": "^5.0.1",
     "@playwright/test": "^1.50.0",
     "@sveltejs/adapter-static": "^3.0.8",
     "@sveltejs/kit": "^2.17.0",
     "@sveltejs/vite-plugin-svelte": "^5.0.0",
     "@types/bun": "^1.2.0",
     "@types/qrcode": "^1.5.5",
+    "firebase-tools": "15.25.0",
     "husky": "^9.1.7",
     "jsdom": "^26.0.0",
     "jsqr": "^1.4.0",
@@ -38,6 +42,7 @@
     "vitest": "^3.0.0"
   },
   "dependencies": {
+    "firebase": "^12.16.0",
     "qrcode": "^1.5.4"
   }
 }

@@ -125,7 +125,6 @@ export interface GameRepository {
 #### As built in this project (slice 52)
 
 - `src/lib/repository/lobby-open.ts` loads Lobby's client from the hosted service on demand (never for a local game), signs the table in by Lobby's redirect, creates (`?lobby=new`) or joins (`?lobby=<code>`) a private room, and hands back the room's `events` list: read with `state.events`, appended to with `state.ordered.events.push`. `VITE_LOBBY_URL` points it at another Lobby server.
-- A launch by a Gameroom (`?table=<code>&launch=create|join`, `gameroomAsked`) opens the room `GR-<code>`: `roomNamed` makes it with that code or joins it, whichever the order of arrival, and only `launch=create` may lay a game in it. Inside a Gameroom's frame the sign-in to the hosted Lobby does not finish (G-32 in open-questions.md).
 - `joinAddress` in the same file is the address another table joins with (`…/table/?lobby=<code>`); the table page shows it as a QR code (the `qrcode` package) above the room's code.
 - `src/lib/repository/lobby-repository.ts` is the `GameRepository` over that list. The room's order is the record's order; items that are no event, and second copies, are passed over. A table's name in the record is one per tab, kept in `sessionStorage`, so two tabs of one browser differ and a reload keeps it. Each table keeps a copy of the record in `localStorage` (`teamzd:lobby:<code>:events:v1`) and puts it back into a room that has lost it.
 - `src/lib/repository/lobby-loopback.ts` is a stand-in with the same shape that joins the tabs of one browser, for development and scenarios (`?lobbySdk=loopback`, honoured in development and E2E builds only). Scenario 052 uses it; the hosted service is not called by any test.
@@ -148,6 +147,17 @@ This is a compatibility backend for projects that need direct, host-authoritativ
 ### Firebase (legacy or project-specific)
 
 Firebase remains available for projects that already use it or have an explicit requirement for Firebase Auth, Firestore security rules, or emulator-based server-authoritative rules. It is not the default for new networked projects.
+
+#### In this project
+
+Firebase keeps the games a Gameroom launches (`?table=<code>&launch=create|join`, [rules.md](rules.md) RQ-70 and RQ-71), because a Gameroom shows the game in a frame on its own site, where Lobby's sign-in page cannot finish (G-32) and Firebase's anonymous sign-in, which has no page, can.
+
+- `src/lib/repository/gameroom.ts` reads the launch; the game is `GR-<code>`.
+- `src/lib/repository/firebase-config.ts` names the project: the constant `PROJECT` for the deployed game, or `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_PROJECT_ID` and `VITE_FIREBASE_APP_ID` (with `VITE_FIREBASE_AUTH_DOMAIN`) given to a build. These values are public. With neither, a launch opens an ordinary local table.
+- `src/lib/repository/firebase-open.ts` loads the SDK on demand (never for a local or a Lobby game), signs in anonymously, and with `VITE_USE_FIREBASE_EMULATORS=true` talks to the emulators (Auth 9254, Firestore 8254).
+- `src/lib/repository/firebase-repository.ts` is the `GameRepository`: one document for each event at `games/<gameId>/events/<eventId>`, with the event's fields, `uid` (who Firebase says wrote it) and `createdAt` (the server's time). The record is read from the server before the game is opened, then followed by a listener. Its order is `createdAt`, then id; an event the server has not taken yet is left out until it has.
+- `firestore.rules`: anybody signed in may read a game `GR-…` and add an event to it under their own uid with the server's time and only the known fields; nothing is updated or deleted; nothing else is kept. Tested in `tests/rules` against the emulator.
+- Publishing the rules to the real project is done by hand (`bunx firebase deploy --only firestore:rules --project <id>`, or pasted into the console); no CI job has credentials for it.
 
 ### Selecting a backend
 

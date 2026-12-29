@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import { base } from '$app/paths';
   import QRCode from 'qrcode';
-  import { gameroomAsked, joinAddress } from '$lib/repository/lobby-open';
+  import { joinAddress } from '$lib/repository/lobby-open';
   import { openGame, type Game } from '$lib/game/store';
   import type { AiModel, DefenderKind, GameState } from '$lib/game/state';
   import { initialState } from '$lib/game/state';
@@ -111,7 +111,7 @@
   const live = $derived(view.phase === 'playing' && !view.paused);
 
   // A table opened by a Gameroom: the Gameroom brings the players, each at a screen of their own, so no QR code is shown for more.
-  let gameroom = $state(false);
+  const gameroom = $derived(game?.gameroom ?? false);
   /** Told to join and here before the game: nothing is laid until the member who makes the game arrives. */
   const awaiting = $derived(gameroom && game !== null && gameState.seats.length === 0);
 
@@ -276,7 +276,6 @@
   onMount(() => {
     diagonal = readDiagonalInches();
     viewport = { w: innerWidth, h: innerHeight };
-    gameroom = gameroomAsked(location.search) !== null && new URLSearchParams(location.search).get('lobby') === null;
     let opened: Game | null = null;
     openGame({
       onChange: (g) => {

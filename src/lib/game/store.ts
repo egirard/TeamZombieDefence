@@ -7,6 +7,8 @@ import type { GameRepository, SyncStatus } from '$lib/repository/game-repository
 import { clearLocalGame, currentLocalGame, localGameExists, setCurrentLocalGame } from '$lib/repository/local-repository';
 import { openRepository, selectBackend } from '$lib/repository/select';
 import { openLobby } from '$lib/repository/lobby-open';
+import { gameroomAsked, gameroomGame } from '$lib/repository/gameroom';
+import { openFirebase } from '$lib/repository/firebase-open';
 import { createLobbyRepository, tableUid } from '$lib/repository/lobby-repository';
 import { generateRoomCode } from '$lib/tabletop/room-code';
 import { DEFAULT_LAYOUT, seatsFor, SIX_LAYOUT, type SeatLayout } from '$lib/tabletop/seats';
@@ -18,6 +20,8 @@ export interface Game {
   gameId: string;
   /** The code of the Lobby room the game is shared through, for another table to join with; `null` for a game of this browser alone. */
   shared: string | null;
+  /** A Gameroom launched this game: it brings the players, each at a screen of their own. */
+  gameroom: boolean;
   actorUid: string;
   state: GameState;
   events: GameEvent[];
@@ -105,9 +109,12 @@ export async function openGame(options: OpenGameOptions): Promise<Game> {
   const fresh = query.get('new') === '1' || ais.length > 0;
   const requested = query.get('gameId');
   // A game shared through Lobby is the room's: its code names it, and the game this browser keeps for itself is left as it is.
-  const room = selectBackend(search) === 'lobby' ? await openLobby(search) : null;
-  let gameId = room?.code ?? requested ?? (fresh ? null : currentLocalGame());
-  if (!room) {
+  const backend = selectBackend(search);
+  const room = backend === 'lobby' ? await openLobby(search) : null;
+  // A game a Gameroom launched is the Gameroom's table's, kept in Firestore: the same for every member it sends.
+  const launch = backend === 'firebase' ? gameroomAsked(search) : null;
+  let gameId = launch ? gameroomGame(launch.table) : (room?.code ?? requested ?? (fresh ? null : currentLocalGame()));
+  if (!room && !launch) {
     if (fresh && gameId) clearLocalGame(gameId);
     if (!gameId) {
       do gameId = generateRoomCode();
@@ -134,7 +141,8 @@ export async function openGame(options: OpenGameOptions): Promise<Game> {
     // Alone in a room nobody kept (every table was closed): this table's copy of the record is put back.
     await lobby.restore();
     repository = lobby;
-  } else ({ repository, actorUid } = await openRepository(gameId));
+  } else if (launch) ({ repository, actorUid } = await openFirebase(gameId));
+  else ({ repository, actorUid } = await openRepository(gameId));
   const reduce = createReducer();
   const seedForNewGame = readSeed(search) ?? randomSeed();
   // Diagnostics capture (docs/diagnostics.md): inactive unless a server URL is configured.
@@ -146,7 +154,8 @@ export async function openGame(options: OpenGameOptions): Promise<Game> {
 
   const game: Game = {
     gameId,
-    shared: room?.code ?? null,
+    shared: room?.code ?? (launch ? gameId : null),
+    gameroom: launch !== null,
     actorUid,
     state: initialState(),
     events: [],
@@ -161,7 +170,7 @@ export async function openGame(options: OpenGameOptions): Promise<Game> {
         thought = question;
         // An AI player is played by the table that seated it: of tables sharing a battle only one thinks for each.
         const mine = new Set(game.events.filter((e) => e.type === 'seat/taken' && e.payload.ai && e.actorUid === actorUid).map((e) => e.payload.seat));
-        for (const command of thoughts(game.state, upTo)) if (!room || mine.has(command.payload.seat)) await repository.append(command.type, command.payload);
+        for (const command of thoughts(game.state, upTo)) if ((!room && !launch) || mine.has(command.payload.seat)) await repository.append(command.type, command.payload);
       });
       return thinking;
     },
@@ -191,7 +200,7 @@ export async function openGame(options: OpenGameOptions): Promise<Game> {
   );
 
   // A table a Gameroom told to join lays no game: it waits for the one the member told to create lays.
-  if (game.events.length === 0 && (!room || room.lays)) {
+  if (game.events.length === 0 && launch?.launch !== 'join') {
     const waves = readWaves(search);
     const firstWave = readFirstWave(search);
     const purse = readPurse(search);

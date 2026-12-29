@@ -256,3 +256,9 @@ the lobby=new doesn't set the code.  please add an on-screen qr code in the corn
 please configure this game to support https://github.com/anicolao/gameroom - specifically, when launched by a gameroom we will accept additional url's for players that will connect.  on our end we will ensure all of those players land in the same game
 
 `OUTCOME: Slice 054 committed (not pushed): the game takes Gameroom's launch addresses (?table=<code>&launch=create|join&name=) and every member lands in one game, through the Lobby room GR-<code> (RQ-70, scenario 053). Not working yet inside a Gameroom's frame: the hosted Lobby's sign-in is refused in a frame on another site (G-32); a decision is needed.`
+
+## 43
+
+let's use a firebase backend and create the adaptor.  please let me know what I need to do to create the project in fb console
+
+`OUTCOME: Slice 055 committed (not pushed): the games a Gameroom launches are kept in Firestore with anonymous sign-in (adapter, rules, emulator-backed scenario 053 and rules tests; RQ-71). Lobby stays for tables sharing by code. Not live until the user makes the Firebase project: its web configuration goes in firebase-config.ts and firestore.rules is published. Steps for the console given in the reply.`

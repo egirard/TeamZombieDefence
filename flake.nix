@@ -11,8 +11,8 @@
       let pkgs = import nixpkgs { inherit system; };
       in {
         devShells.default = pkgs.mkShell {
-          # Add `jdk` here if the project uses the Firebase emulators.
-          packages = with pkgs; [ bun git ];
+          # `jdk` runs the Firebase emulators (Auth and Firestore) that the scenarios and the rules tests use.
+          packages = with pkgs; [ bun git jdk ];
           shellHook = ''
             # Keep Playwright browser downloads stable across `nix develop --command` invocations.
             export XDG_CACHE_HOME="$PWD/.cache"

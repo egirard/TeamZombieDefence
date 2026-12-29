@@ -508,6 +508,15 @@ Landed in two commits.
 - Unit tests: `lobby-repository.test.ts` (a launch read from the address, what is no launch, the room of a table code, the backend chosen).
 - Not done: it does not yet work inside a Gameroom's frame (G-32). Names at seats, closing the Gameroom's view from the game (`gameroom:close`), an entry in the Gameroom's catalogue.
 
+### Slice 55: A Gameroom's games are kept in Firebase
+
+- Player-visible: a member a Gameroom sends is in the game without passing through a sign-in page, so the launch works inside the Gameroom's frame (once the project is configured), and a game reopened days later is still there.
+- Rules: RQ-71 in [rules.md](rules.md), G-33 in [open-questions.md](open-questions.md); the backend in [state-and-persistence.md](state-and-persistence.md). `gameroom.ts` (the launch), `firebase-config.ts` (the project), `firebase-open.ts` (the SDK loaded on demand, anonymous sign-in, the emulators), `firebase-repository.ts` (the `GameRepository` over `games/<id>/events`), `firestore.rules`, `firebase.json`. `selectBackend` sends a Gameroom launch to Firebase when there is a project. The Lobby route for these launches (slice 54: `roomNamed`, a room with a chosen code) is taken out again.
+- Scenario 053, the same story, now through the Firebase emulators instead of the stand-in for Lobby. Its pictures did not change.
+- Unit tests: `gameroom.test.ts` (the launch, the backend chosen with and without a project, the project a build was given), `firebase-repository.test.ts` (the record in the server's order from any order read, ties by id, what the server has not taken left out, what is no event passed over, replayed to the game; the number of the next event).
+- Rules tests (`tests/rules`, `bun run test:rules`): an event taken under one's own uid with the server's time and read by another; nobody unsigned; no false uid, time, or extra field; nothing changed or removed; nothing but a Gameroom's games.
+- Not done: the real project (the user makes it; its configuration goes in `firebase-config.ts` and the rules are published from `firestore.rules`), names at seats, `gameroom:close`, a catalogue entry.
+
 ## Definition of complete
 
 Every slice above has landed with its scenario; four players can fight a full set of waves to a win or a loss on a 27" and a 55" table; every zombie tier, defender and work in [rules.md](rules.md) is implemented and none is marked planned; a reload at any moment restores the same battle.

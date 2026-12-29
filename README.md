@@ -30,7 +30,7 @@ It starts a fresh game and the battle at once. Add `&seed=1234` for the same bat
 
 Several tabletops can play one battle: open `…/table/?lobby=new` on the first, and on the others scan the QR code in its corner, open the address it then shows (`?lobby=<code>`), or type the code on the first page. See "Tables that share a battle" in [`docs/rules.md`](docs/rules.md).
 
-A [Gameroom](https://github.com/anicolao/gameroom) can launch the game for a group: the address for its catalogue is https://egirard.github.io/TeamZombieDefence/ and it takes Gameroom's `table`, `launch` and `name`. Every member lands in one game. It works with the addresses opened in tabs; inside a Gameroom's frame it stops at Lobby's sign-in (G-32 in [`docs/open-questions.md`](docs/open-questions.md)).
+A [Gameroom](https://github.com/anicolao/gameroom) can launch the game for a group: the address for its catalogue is https://egirard.github.io/TeamZombieDefence/ and it takes Gameroom's `table`, `launch` and `name`. Every member lands in one game, kept in Firebase. It needs the Firebase project's configuration in `src/lib/repository/firebase-config.ts` and the rules in `firestore.rules` published; see "Firebase" in [`docs/state-and-persistence.md`](docs/state-and-persistence.md).
 
 ## Running it
 

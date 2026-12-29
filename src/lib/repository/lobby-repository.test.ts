@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { GameEvent } from '$lib/game/events';
 import { reduce } from '$lib/game/reduce';
 import { createLobbyRepository, eventsOf, tableUid, type SharedStream } from './lobby-repository';
-import { gameroomAsked, gameroomRoom, joinAddress, lobbyAsked } from './lobby-open';
+import { joinAddress, lobbyAsked } from './lobby-open';
 import { selectBackend } from './select';
 
 /** A room's ordered list, as two tables in one room see it. */
@@ -113,32 +113,5 @@ describe('the address of a shared table', () => {
     expect(selectBackend('?lobby=ABC123')).toBe('lobby');
     expect(selectBackend('?new=1')).toBe('local');
     expect(selectBackend('?lobby=ABC123&local=1')).toBe('local');
-  });
-});
-
-describe('a launch by a Gameroom', () => {
-  it('is read from the address: the table code, who makes the game, and the member\'s name', () => {
-    expect(gameroomAsked('?launch=create&table=0A10B203&name=Alex')).toEqual({ table: '0A10B203', launch: 'create', name: 'Alex' });
-    expect(gameroomAsked('?table=0a10b203&launch=join')).toEqual({ table: '0A10B203', launch: 'join', name: null });
-  });
-
-  it('is none without a table code and one of the two launches', () => {
-    expect(gameroomAsked('?launch=create')).toBeNull();
-    expect(gameroomAsked('?table=0A10B203')).toBeNull();
-    expect(gameroomAsked('?table=0A10B203&launch=watch')).toBeNull();
-    expect(gameroomAsked('?table=a b&launch=join')).toBeNull();
-    expect(gameroomAsked('?table=ABC&launch=join')).toBeNull();
-    expect(gameroomAsked('?lobby=new')).toBeNull();
-  });
-
-  it('opens one Lobby room for one table code, a code that Lobby and this project\'s own addresses both take', () => {
-    expect(gameroomRoom('0A10B203')).toBe('GR-0A10B203');
-    expect(lobbyAsked(`?lobby=${gameroomRoom('0A10B203')}`)).toBe('GR-0A10B203');
-    expect(lobbyAsked(`?lobby=${gameroomRoom('A'.repeat(24))}`)).not.toBeNull();
-  });
-
-  it('is shared through Lobby as a room asked for by its code is', () => {
-    expect(selectBackend('?launch=join&table=0A10B203&name=Robin')).toBe('lobby');
-    expect(selectBackend('?launch=join')).not.toBe('lobby');
   });
 });

@@ -49,14 +49,8 @@ class LoopbackClient implements LobbyClientLike {
     return { user: { alias: 'loopback' } };
   }
   async startRedirectAuth() {}
-  async createRoom(options?: { code?: string }) {
+  async createRoom() {
     const rooms = readJson<string[]>(ROOMS, []);
-    if (options?.code) {
-      // A code the maker chose: refused when the room is there already, as the hosted service refuses it.
-      if (rooms.includes(options.code)) throw new Error('Room code already exists for this base_url');
-      localStorage.setItem(ROOMS, JSON.stringify([...rooms, options.code]));
-      return { code: options.code };
-    }
     // Codes are given out in order (LOOPAA, LOOPAB, …) so that a scenario knows the one it will be shown.
     const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
     let n = rooms.length;
@@ -69,10 +63,8 @@ class LoopbackClient implements LobbyClientLike {
     return { code };
   }
   async joinRoom({ code }: { code: string }) {
+    // A scenario names its own room: joining one nobody made makes it.
     const rooms = readJson<string[]>(ROOMS, []);
-    // A Gameroom's room is there only once somebody has made it, as at the hosted service.
-    if (code.startsWith('GR-') && !rooms.includes(code)) throw new Error('Room not found');
-    // Otherwise a scenario names its own room: joining one nobody made makes it.
     if (!rooms.includes(code)) localStorage.setItem(ROOMS, JSON.stringify([...rooms, code]));
     return new LoopbackRoom(code);
   }
