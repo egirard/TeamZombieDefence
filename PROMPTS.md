@@ -214,3 +214,9 @@ for archers, lets add some more informational animations: first, show a red "fir
 zombies in ditches can't attack folks outside, so sentrys should stay just outside where they are safe but can still attack the ditched zombies.
 
 `OUTCOME: Slice 050 committed (not pushed): a sentry after a zombie caught in a pit runs to the lip, 2 units outside the trench, and strikes it from there (reach 30 across the trench); he no longer walks in. Sentries only; troopers unchanged (RQ-66). Scripted battles end as before.`
+
+## 36
+
+please push and commit
+
+`OUTCOME: Pushed main with slices 049 (archers show their reload and arrows), 050 (sentries keep out of pits) and this prompt log.`
