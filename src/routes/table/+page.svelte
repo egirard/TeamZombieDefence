@@ -446,6 +446,10 @@
   {/if}
 
   <div class="corner">
+    {#if game?.shared}
+      <!-- The code another table joins this battle with. -->
+      <span class="room" data-testid="room-code" aria-label={`Shared table ${game.shared}`}>{game.shared}</span>
+    {/if}
     <span class="status" role="status" data-status={status} data-e2e-status-area aria-label="Connection status"><span class="dot"></span></span>
     <span class="build" data-testid="build-marker">{__GIT_HASH__.slice(0, 7)}</span>
   </div>
@@ -565,6 +569,11 @@
     font-size: 0.75rem;
     opacity: 0.55;
     pointer-events: none;
+  }
+  .room {
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: #e8d8b0;
   }
   .status {
     width: 0.6rem;

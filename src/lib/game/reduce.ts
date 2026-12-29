@@ -27,8 +27,11 @@ export function reduceOne(state: GameState, event: GameEvent): GameState {
   const tick = event.payload.tick;
   if (tick !== undefined) {
     if (typeof tick !== 'number' || !Number.isInteger(tick) || tick < 0) return reject(state, event, 'tick must be a whole number');
-    if (tick < state.tick) return reject(state, event, `stale tick ${tick}, the battle is at ${state.tick}`);
-    at = advanceTo(state, tick);
+    // An event stamped with a tick the battle has passed comes from a table whose clock is behind, or whose word took a moment to
+    // arrive (tables that share a battle each stamp with their own clock). The record of a clock is then nothing new; anything else
+    // happens now, at the tick the battle is at. The order of the record alone decides, so every table replays the same battle.
+    if (tick < state.tick && event.type === 'time/advanced' && state.phase !== 'lobby') return state;
+    at = tick < state.tick ? state : advanceTo(state, tick);
   }
   // A paused battle takes no orders: only the clock's own events, and players sitting down.
   if (at.paused && ORDERS.has(event.type)) return reject(state, event, 'the battle is paused');

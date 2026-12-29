@@ -122,6 +122,13 @@ export interface GameRepository {
 - Lobby can be used without setting up a project-specific server. Self-host Lobby only when a project needs its own policy, persistence, or infrastructure. See [the Lobby project](https://github.com/flackr/lobby) and the hosted Lobby service.
 - Lobby is preferred over both the dumb relay and Firebase for new networked projects: it provides rooms, persistence, ordered state events, P2P delivery, and reconnectable peers in one backend.
 
+#### As built in this project (slice 52)
+
+- `src/lib/repository/lobby-open.ts` loads Lobby's client from the hosted service on demand (never for a local game), signs the table in by Lobby's redirect, creates (`?lobby=new`) or joins (`?lobby=<code>`) a private room, and hands back the room's `events` list: read with `state.events`, appended to with `state.ordered.events.push`. `VITE_LOBBY_URL` points it at another Lobby server.
+- `src/lib/repository/lobby-repository.ts` is the `GameRepository` over that list. The room's order is the record's order; items that are no event, and second copies, are passed over. A table's name in the record is one per tab, kept in `sessionStorage`, so two tabs of one browser differ and a reload keeps it. Each table keeps a copy of the record in `localStorage` (`teamzd:lobby:<code>:events:v1`) and puts it back into a room that has lost it.
+- `src/lib/repository/lobby-loopback.ts` is a stand-in with the same shape that joins the tabs of one browser, for development and scenarios (`?lobbySdk=loopback`, honoured in development and E2E builds only). Scenario 052 uses it; the hosted service is not called by any test.
+- Checked by hand against `https://lobby.serializer.ca` on 2026-12-29 with two browsers signed in as guests: a room made and joined by its code, seats taken at both, the battle started at one and advanced at the other, a reload of one table, and both closed and one reopened (its copy put back).
+
 ### Local + relay
 
 `createLocalRepository(gameId, actorUid)` plus `attachRelay(repository, relayUrl, gameId)`

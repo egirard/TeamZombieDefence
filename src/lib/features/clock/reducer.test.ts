@@ -43,10 +43,26 @@ describe('time/advanced', () => {
 });
 
 describe('tick stamps', () => {
-  it('reject an event from the past and leave the battle where it was', () => {
-    const s = reduce([...started(), event('time/advanced', { tick: 100 }), event('time/advanced', { tick: 40 })]);
+  it('pass over the record of a clock that is behind: the battle stays where it is and nothing is refused', () => {
+    const s = reduce([...started(), event('time/advanced', { tick: 100 }), event('time/advanced', { tick: 40 }, 'other-table')]);
     expect(s.tick).toBe(100);
-    expect(s.diagnostics[0].reason).toBe('stale tick 40, the battle is at 100');
+    expect(s.diagnostics).toEqual([]);
+    // The battle it leaves is the one without it.
+    expect(s).toEqual(reduce([...started(), event('time/advanced', { tick: 100 })]));
+  });
+  it('take an order stamped with a tick the battle has passed as given now', () => {
+    const late = reduce([...started(), event('time/advanced', { tick: 100 }), event('general/ordered', { seat: 'bottom-1', x: 700, y: 500, tick: 40 }, 'other-table')]);
+    expect(late.tick).toBe(100);
+    expect(late.diagnostics).toEqual([]);
+    expect(late.generals[0]).toMatchObject({ tx: 700, ty: 500 });
+    // It is the battle of the same order stamped with the tick it arrived at.
+    const now = reduce([...started(), event('time/advanced', { tick: 100 }), event('general/ordered', { seat: 'bottom-1', x: 700, y: 500, tick: 100 })]);
+    expect(late.generals).toEqual(now.generals);
+    expect(late.zombies).toEqual(now.zombies);
+  });
+  it('still refuse a late order the rules refuse: one given to a paused battle', () => {
+    const s = reduce([...started(), event('time/advanced', { tick: 100 }), event('game/paused', { seat: 'bottom-1', tick: 100 }), event('general/ordered', { seat: 'bottom-1', x: 700, y: 500, tick: 40 })]);
+    expect(s.diagnostics.map((d) => d.reason)).toEqual(['the battle is paused']);
   });
   it('reject a tick that is not a whole number', () => {
     const s = reduce([...started(), event('time/advanced', { tick: 1.5 }), event('time/advanced', { tick: 'soon' })]);

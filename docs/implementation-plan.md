@@ -483,6 +483,14 @@ Landed in two commits.
 - Unit tests: `defenders/lip.test.ts` (a trooper coming along the line of a trench never in it while the zombie lives, two of his eight blows spent, and in it with shallow ditches; his stand 16 units from the line, his eight blows 5 ticks apart at more than 25 units, and his leaving with the last; a climbed zombie marched on into the trench). The scripted battles are unchanged in outcome.
 - Also: [zombies.md](zombies.md), a listing of the seven zombies, the waves and the fourteen improvements as they are, for deciding on more levels and upgrades.
 
+### Slice 52: Tables share a battle
+
+- Player-visible: several tabletops play one battle. The first page offers a shared table and a box for a code; a table opened with `?lobby=new` shows its room's code in its corner, and a table that opens that room shows the same game. Seats taken, the start, orders, recruits, pauses and research at one table happen at all of them.
+- Rules: "Tables that share a battle" in [rules.md](rules.md), RQ-68; the backend in [state-and-persistence.md](state-and-persistence.md). `lobby-open.ts`, `lobby-repository.ts` and `lobby-loopback.ts` in `src/lib/repository`; `selectBackend` chooses Lobby when a room is asked for; `openGame` opens the room before anything else and gives the game its code (`Game.shared`). In `reduce.ts` an event stamped with a tick already passed happens now, and a stale `time/advanced` is passed over, where both were refused. An AI seat's thinking is done by the table whose `seat/taken` seated it.
+- Scenario 052: two tables in one room. The first makes the room and lays the game; the second joins and finds it; a seat is taken at each and both show both; the battle is started at the second and its clock run at the first; a sentry and orders from both; the first is reloaded and is where it was.
+- Baselines changed: 052 is new (five).
+- Unit tests: `lobby-repository.test.ts` (one record for two tables in the room's order, replayed to one battle; a table's events numbered on after a reload; what is no event and second copies passed over; the copy kept and put back, and not into another room; a tab's name; the address; the backend chosen). `clock/reducer.test.ts` (a slower clock's record passed over, a late order given now and equal to the same order stamped now, a late order to a paused battle still refused) in place of the test that a stale tick is refused.
+
 ## Definition of complete
 
 Every slice above has landed with its scenario; four players can fight a full set of waves to a win or a loss on a 27" and a 55" table; every zombie tier, defender and work in [rules.md](rules.md) is implemented and none is marked planned; a reload at any moment restores the same battle.

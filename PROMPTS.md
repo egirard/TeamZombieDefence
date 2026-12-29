@@ -226,3 +226,9 @@ please push and commit
 troopers should stay out of pits too; let's introduce more levels for the zombies, and increase the number of upgrades.  please list the current set of zombies to a documentation file, and I'll advise on how we can improve them
 
 `OUTCOME: Slice 051 committed (not pushed): troopers strike a caught zombie from the lip of the pit as sentries do (RQ-67). docs/zombies.md lists the seven zombies, the waves and the fourteen upgrades as they are. New zombie levels and more upgrades wait for the advice asked for.`
+
+## 38
+
+please adapt the game to use lobby to enable multiple tabletops to connect to the same game state
+
+`OUTCOME: Slice 052 committed (not pushed): a table opened with ?lobby=new or ?lobby=<code> shares its game through a Lobby room, and every table in the room replays one record. Late orders now happen at the current tick instead of being refused (RQ-68). Scenario 052 uses a stand-in for Lobby; the hosted service was checked by hand with two guest browsers.`

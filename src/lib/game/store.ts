@@ -5,7 +5,9 @@ import type { GameEvent, GameEventType } from './events';
 import { exposeDebug } from './debug';
 import type { GameRepository, SyncStatus } from '$lib/repository/game-repository';
 import { clearLocalGame, currentLocalGame, localGameExists, setCurrentLocalGame } from '$lib/repository/local-repository';
-import { openRepository } from '$lib/repository/select';
+import { openRepository, selectBackend } from '$lib/repository/select';
+import { openLobby } from '$lib/repository/lobby-open';
+import { createLobbyRepository, tableUid } from '$lib/repository/lobby-repository';
 import { generateRoomCode } from '$lib/tabletop/room-code';
 import { DEFAULT_LAYOUT, seatsFor, SIX_LAYOUT, type SeatLayout } from '$lib/tabletop/seats';
 import { parseAi, THINK_TICKS } from '$features/ai/players';
@@ -14,6 +16,8 @@ import { configureDiagnostics, log as diagLog, snapshot as diagSnapshot } from '
 
 export interface Game {
   gameId: string;
+  /** The code of the Lobby room the game is shared through, for another table to join with; `null` for a game of this browser alone. */
+  shared: string | null;
   actorUid: string;
   state: GameState;
   events: GameEvent[];
@@ -100,21 +104,37 @@ export async function openGame(options: OpenGameOptions): Promise<Game> {
   const ais = (parseAi(query.get('ai'), seatsFor(layout).map((seat) => seat.id)) ?? []).flatMap((ai, i) => (ai ? [{ seat: seatsFor(layout)[i].id, ai }] : []));
   const fresh = query.get('new') === '1' || ais.length > 0;
   const requested = query.get('gameId');
-  let gameId = requested ?? (fresh ? null : currentLocalGame());
-  if (fresh && gameId) clearLocalGame(gameId);
-  if (!gameId) {
-    do gameId = generateRoomCode();
-    while (localGameExists(gameId));
+  // A game shared through Lobby is the room's: its code names it, and the game this browser keeps for itself is left as it is.
+  const room = selectBackend(search) === 'lobby' ? await openLobby(search) : null;
+  let gameId = room?.code ?? requested ?? (fresh ? null : currentLocalGame());
+  if (!room) {
+    if (fresh && gameId) clearLocalGame(gameId);
+    if (!gameId) {
+      do gameId = generateRoomCode();
+      while (localGameExists(gameId));
+    }
+    setCurrentLocalGame(gameId);
   }
-  setCurrentLocalGame(gameId);
+  if (!gameId) throw new Error('no game to open');
   // Drop one-shot parameters so a reload resumes this game instead of creating another.
   if (query.has('new') || query.has('ai') || query.has('seed') || query.has('gameId') || query.has('waves') || query.has('from') || query.has('research') || query.has('hunger') || query.has('purse') || query.has('prices') || query.has('courage') || query.has('pits') || query.has('arrows') || query.has('archers')) {
-    for (const k of ['new', 'ai', 'seed', 'gameId', 'waves', 'from', 'research', 'hunger', 'purse', 'prices', 'courage', 'pits', 'arrows', 'archers', 'seats', 'diag']) query.delete(k);
-    const rest = query.toString();
+    // Opening a Lobby room may have changed the address (the room's code in place of `new`, the sign-in's answer taken out): what is
+    // dropped is dropped from the address as it is now.
+    const now = new URLSearchParams(location.search);
+    for (const k of ['new', 'ai', 'seed', 'gameId', 'waves', 'from', 'research', 'hunger', 'purse', 'prices', 'courage', 'pits', 'arrows', 'archers', 'seats', 'diag']) now.delete(k);
+    const rest = now.toString();
     history.replaceState(history.state, '', `${location.pathname}${rest ? `?${rest}` : ''}`);
   }
 
-  const { repository, actorUid } = await openRepository(gameId);
+  let repository: GameRepository;
+  let actorUid: string;
+  if (room) {
+    actorUid = tableUid();
+    const lobby = createLobbyRepository(room.stream, room.code, actorUid);
+    // Alone in a room nobody kept (every table was closed): this table's copy of the record is put back.
+    await lobby.restore();
+    repository = lobby;
+  } else ({ repository, actorUid } = await openRepository(gameId));
   const reduce = createReducer();
   const seedForNewGame = readSeed(search) ?? randomSeed();
   // Diagnostics capture (docs/diagnostics.md): inactive unless a server URL is configured.
@@ -126,6 +146,7 @@ export async function openGame(options: OpenGameOptions): Promise<Game> {
 
   const game: Game = {
     gameId,
+    shared: room?.code ?? null,
     actorUid,
     state: initialState(),
     events: [],
@@ -138,7 +159,9 @@ export async function openGame(options: OpenGameOptions): Promise<Game> {
         const question = `${game.events.length}:${Math.floor(upTo / THINK_TICKS)}`;
         if (question === thought) return;
         thought = question;
-        for (const command of thoughts(game.state, upTo)) await repository.append(command.type, command.payload);
+        // An AI player is played by the table that seated it: of tables sharing a battle only one thinks for each.
+        const mine = new Set(game.events.filter((e) => e.type === 'seat/taken' && e.payload.ai && e.actorUid === actorUid).map((e) => e.payload.seat));
+        for (const command of thoughts(game.state, upTo)) if (!room || mine.has(command.payload.seat)) await repository.append(command.type, command.payload);
       });
       return thinking;
     },
