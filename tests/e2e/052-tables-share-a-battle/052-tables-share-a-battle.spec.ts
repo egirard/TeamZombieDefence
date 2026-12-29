@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { ScenarioJournal, TestStepHelper } from '../helpers/test-step-helper';
+import jsQR from 'jsqr';
 import { advance, gameState, orderGeneral } from '../helpers/battle';
 
 test.describe('052 - Tables share a battle', () => {
@@ -8,16 +9,30 @@ test.describe('052 - Tables share a battle', () => {
     const first = new TestStepHelper(page, testInfo, journal, 'First table');
     first.setMetadata(
       'Tables share a battle',
-      'A table opened with a Lobby room in its address (`?lobby=<code>`, or `?lobby=new` for a new room) shares its game with every other table that opens the same room. Each table appends what its players do to the room\'s one ordered record and replays it, so all of them show the same battle. The room\'s code is shown in the corner of the table for the next one to join with. This scenario joins two tables through a stand-in for Lobby that connects the tabs of one browser (`lobbySdk=loopback`); the hosted Lobby service is not called.'
+      'A table opened with a Lobby room in its address (`?lobby=<code>`, or `?lobby=new` for a new room) shares its game with every other table that opens the same room. Each table appends what its players do to the room\'s one ordered record and replays it, so all of them show the same battle. The room\'s code is shown in the corner of the table, and above it, until the battle runs, a QR code of the address the next table joins with. This scenario joins two tables through a stand-in for Lobby that connects the tabs of one browser (`lobbySdk=loopback`); the hosted Lobby service is not called.'
     );
     const other = await context.newPage();
     const second = new TestStepHelper(other, testInfo, journal, 'Second table');
     const options = 'clock=manual&lobbySdk=loopback';
+    /** Reads the QR code a table shows, as a camera would: the picture's own pixels, decoded. */
+    const scan = async (p: Page) => {
+      const pixels = await p.getByTestId('join-qr').locator('img').evaluate(async (img: HTMLImageElement) => {
+        await img.decode();
+        const canvas = document.createElement('canvas');
+        canvas.width = img.naturalWidth;
+        canvas.height = img.naturalHeight;
+        const ctx = canvas.getContext('2d')!;
+        ctx.drawImage(img, 0, 0);
+        return { data: Array.from(ctx.getImageData(0, 0, canvas.width, canvas.height).data), width: canvas.width, height: canvas.height };
+      });
+      return jsQR(new Uint8ClampedArray(pixels.data), pixels.width, pixels.height)?.data ?? null;
+    };
     const battle = async (p: Page) => {
       const s = await gameState(p);
       return { phase: s.phase, tick: s.tick, seats: s.seats, zombies: s.zombies, generals: s.generals, defenders: s.defenders, purses: s.purses, hqs: s.hqs, diagnostics: s.diagnostics };
     };
 
+    let joinUrl = '';
     await page.goto(`/table/?lobby=new&${options}&seed=1234&waves=1&research=off&hunger=off&prices=flat&courage=off&pits=off&arrows=counted&archers=feared`);
     await expect(page.getByTestId('seat-join-bottom-1')).toBeVisible();
 
@@ -36,17 +51,33 @@ test.describe('052 - Tables share a battle', () => {
           const query = new URL(page.url()).searchParams;
           expect(query.get('lobby')).toBe('LOOPAA');
           expect(query.has('seed')).toBe(false);
+        } },
+        { spec: 'Above the code is a QR code. Scanned, it reads the address of this table with the room\'s code and nothing else: what another table opens to join', check: async () => {
+          await expect(page.getByTestId('join-qr')).toBeVisible();
+          joinUrl = `${new URL(page.url()).origin}/table/?lobby=LOOPAA`;
+          expect(await scan(page)).toBe(joinUrl);
+          await expect(page.getByTestId('join-qr')).toHaveAttribute('data-url', joinUrl);
+        } },
+        { spec: 'The QR code is 30 mm across on this 55 inch screen, or 132 pixels where that would be fewer, and lies on nothing a player touches', check: async () => {
+          const box = (await page.getByTestId('join-qr').boundingBox())!;
+          expect(Math.round(box.width)).toBe(132);
+          expect(Math.round(box.height)).toBe(132);
+          for (const id of ['seat-rail-bottom-1', 'seat-rail-right-1']) {
+            const rail = (await page.getByTestId(id).boundingBox())!;
+            expect(box.x + box.width <= rail.x || rail.x + rail.width <= box.x || box.y + box.height <= rail.y || rail.y + rail.height <= box.y).toBe(true);
+          }
         } }
       ]
     });
 
-    await other.goto(`/table/?lobby=LOOPAA&${options}`);
+    // The second table opens the address the first one's QR code gave (with this scenario's stand-in for Lobby and its manual clock).
+    await other.goto(`${joinUrl}&${options}`);
     await expect(other.getByTestId('seat-join-top-1')).toBeVisible();
     await other.getByTestId('seat-join-top-1').click();
     await page.getByTestId('seat-join-bottom-1').click();
 
     await second.step('both-seated', {
-      description: 'The second table opens the same room and finds the game there. A player sits down at its top edge, and one at the bottom edge of the first table',
+      description: 'The second table opens the address read from the QR code and finds the game there. A player sits down at its top edge, and one at the bottom edge of the first table',
       verifications: [
         { spec: 'The second table made no game of its own: there is still one, with the first table\'s seed', check: async () => {
           const events = await other.evaluate(() => window.__TABLETOP__!.getEvents());
@@ -64,6 +95,9 @@ test.describe('052 - Tables share a battle', () => {
           const events = await page.evaluate(() => window.__TABLETOP__!.getEvents());
           const takers = events.filter((e) => e.type === 'seat/taken').map((e) => e.actorUid);
           expect(new Set(takers).size).toBe(2);
+        } },
+        { spec: 'The second table shows the same QR code, for a third', check: async () => {
+          expect(await scan(other)).toBe(joinUrl);
         } }
       ]
     });
@@ -81,6 +115,12 @@ test.describe('052 - Tables share a battle', () => {
           expect(a).toMatchObject({ phase: 'playing', tick: 100 });
           expect(a.zombies.length).toBeGreaterThan(0);
           expect(await battle(other)).toEqual(a);
+        } },
+        { spec: 'While the battle runs the QR code is put away at both tables; the room\'s code stays', check: async () => {
+          for (const p of [page, other]) {
+            await expect(p.getByTestId('join-qr')).toHaveCount(0);
+            await expect(p.getByTestId('room-code')).toHaveText('LOOPAA');
+          }
         } }
       ]
     });

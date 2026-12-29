@@ -28,7 +28,7 @@ A seat can be held by one of two AI players, careless or careful: hold a seat's 
 
 It starts a fresh game and the battle at once. Add `&seed=1234` for the same battle every time and `&waves=1` for a short one. On the dev server the same addresses begin `http://127.0.0.1:3000/table/`. See "AI players" in [`docs/rules.md`](docs/rules.md).
 
-Several tabletops can play one battle: open `…/table/?lobby=new` on the first, and on the others the address it then shows (`?lobby=<code>`), or type the code on the first page. See "Tables that share a battle" in [`docs/rules.md`](docs/rules.md).
+Several tabletops can play one battle: open `…/table/?lobby=new` on the first, and on the others scan the QR code in its corner, open the address it then shows (`?lobby=<code>`), or type the code on the first page. See "Tables that share a battle" in [`docs/rules.md`](docs/rules.md).
 
 ## Running it
 

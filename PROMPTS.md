@@ -238,3 +238,15 @@ please adapt the game to use lobby to enable multiple tabletops to connect to th
 push and commit
 
 `OUTCOME: Nothing was left uncommitted. Slices 051 and 052 and this entry pushed to origin/main.`
+
+## 40
+
+what url should the second table use?
+
+`OUTCOME: Answered: the second table opens the first table's address after it has changed to ?lobby=<code>, or types the code on the first page. No code changed.`
+
+## 41
+
+the lobby=new doesn't set the code.  please add an on-screen qr code in the corner to join the table (with the proper url encoded.)
+
+`OUTCOME: Slice 053 committed (not pushed): a shared table shows a QR code of its join address above the room code, put away while the battle runs (RQ-69); scenario 052 scans it and joins from what it reads. The ?lobby=new fault could not be reproduced on the deployed site (five tries each got a code); nothing changed there.`

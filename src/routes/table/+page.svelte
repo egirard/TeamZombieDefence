@@ -1,6 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import { base } from '$app/paths';
+  import QRCode from 'qrcode';
+  import { joinAddress } from '$lib/repository/lobby-open';
   import { openGame, type Game } from '$lib/game/store';
   import type { AiModel, DefenderKind, GameState } from '$lib/game/state';
   import { initialState } from '$lib/game/state';
@@ -86,6 +88,8 @@
 
   const k = $derived(mmPerPx(diagonal, viewport.w, viewport.h));
   const target = $derived(pxFor(12, k));
+  // The code another table scans to join: 30 mm across, and never so few pixels that a camera cannot read it.
+  const qrSize = $derived(pxFor(30, k, 132));
 
   function seatState(seat: Seat) {
     return gameState.seats.find((s) => s.id === seat.id) ?? { id: seat.id, uid: null, name: null };
@@ -105,6 +109,15 @@
 
   /** The battle is running: units move and seats give orders. */
   const live = $derived(view.phase === 'playing' && !view.paused);
+
+  // A shared table's address as a QR code, for another table to scan and join.
+  let joinQr = $state<{ url: string; image: string } | null>(null);
+  $effect(() => {
+    const code = game?.shared;
+    if (!code) return;
+    const url = joinAddress(location.origin, base, code);
+    QRCode.toDataURL(url, { errorCorrectionLevel: 'M', margin: 2, width: 330, color: { dark: '#1c2a2e', light: '#fffaf0' } }).then((image) => (joinQr = { url, image }));
+  });
 
   const pause = (seat: Seat) => {
     // What a seat had chosen and not yet placed is put down: nothing is placed while the battle is stopped.
@@ -445,6 +458,13 @@
     </button>
   {/if}
 
+  {#if joinQr && !live}
+    <!-- Another table scans this to join the battle. It is put away while the battle runs: the corner is part of the field. -->
+    <div class="join-qr" data-testid="join-qr" data-url={joinQr.url} style="--qr:{qrSize}px" role="img" aria-label={`Scan to join this table: ${joinQr.url}`}>
+      <img src={joinQr.image} alt="" />
+    </div>
+  {/if}
+
   <div class="corner">
     {#if game?.shared}
       <!-- The code another table joins this battle with. -->
@@ -569,6 +589,22 @@
     font-size: 0.75rem;
     opacity: 0.55;
     pointer-events: none;
+  }
+  .join-qr {
+    position: absolute;
+    right: 1.5rem;
+    bottom: 3rem;
+    width: var(--qr);
+    height: var(--qr);
+    border-radius: 0.4rem;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .join-qr img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
   }
   .room {
     font-weight: 700;

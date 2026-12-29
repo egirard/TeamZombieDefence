@@ -491,6 +491,14 @@ Landed in two commits.
 - Baselines changed: 052 is new (five).
 - Unit tests: `lobby-repository.test.ts` (one record for two tables in the room's order, replayed to one battle; a table's events numbered on after a reload; what is no event and second copies passed over; the copy kept and put back, and not into another room; a tab's name; the address; the backend chosen). `clock/reducer.test.ts` (a slower clock's record passed over, a late order given now and equal to the same order stamped now, a late order to a paused battle still refused) in place of the test that a stale tick is refused.
 
+### Slice 53: A QR code to join a shared table
+
+- Player-visible: a shared table shows, above its room's code, a QR code of the address another table opens to join. It is put away while the battle runs.
+- Rules: "Tables that share a battle" in [rules.md](rules.md), RQ-69. `joinAddress` in `lobby-open.ts`; the picture is drawn by the `qrcode` package in the table page.
+- Scenario 052, extended (steps 1 to 3): the QR code is scanned from its own pixels (`jsqr`) and reads the room's address; the second table opens the address read; both tables show it until the battle runs and neither while it does.
+- Baselines changed: 052's first two (the QR code in the corner before the battle).
+- Unit tests: `lobby-repository.test.ts` (the address is the table's page with the code and nothing else, and asks for that room).
+
 ## Definition of complete
 
 Every slice above has landed with its scenario; four players can fight a full set of waves to a win or a loss on a 27" and a 55" table; every zombie tier, defender and work in [rules.md](rules.md) is implemented and none is marked planned; a reload at any moment restores the same battle.

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { GameEvent } from '$lib/game/events';
 import { reduce } from '$lib/game/reduce';
 import { createLobbyRepository, eventsOf, tableUid, type SharedStream } from './lobby-repository';
-import { lobbyAsked } from './lobby-open';
+import { joinAddress, lobbyAsked } from './lobby-open';
 import { selectBackend } from './select';
 
 /** A room's ordered list, as two tables in one room see it. */
@@ -101,6 +101,13 @@ describe('the address of a shared table', () => {
     expect(lobbyAsked('?lobby=')).toBeNull();
     expect(lobbyAsked('?lobby=a b')).toBeNull();
     expect(lobbyAsked('?new=1')).toBeNull();
+  });
+
+  it('is the table\'s page with the room\'s code and nothing else, for another table to open', () => {
+    expect(joinAddress('https://egirard.github.io', '/TeamZombieDefence', 'GVSUGZ')).toBe('https://egirard.github.io/TeamZombieDefence/table/?lobby=GVSUGZ');
+    expect(joinAddress('http://127.0.0.1:3000', '', 'LOOPAA')).toBe('http://127.0.0.1:3000/table/?lobby=LOOPAA');
+    // The address it gives is one that asks for that room.
+    expect(lobbyAsked(new URL(joinAddress('http://a.test', '', 'ABC123')).search)).toBe('ABC123');
   });
   it('chooses Lobby when a room is asked for, and this browser alone otherwise or when told to', () => {
     expect(selectBackend('?lobby=ABC123')).toBe('lobby');

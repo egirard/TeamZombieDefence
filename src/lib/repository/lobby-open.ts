@@ -35,6 +35,11 @@ export function lobbyAsked(search: string): string | null {
   return raw.toLowerCase() === 'new' ? 'new' : /^[A-Za-z0-9-]{3,32}$/.test(raw) ? raw.toUpperCase() : null;
 }
 
+/** The address another table opens to join the room: the table's own page with the room's code and nothing else. */
+export function joinAddress(origin: string, basePath: string, code: string): string {
+  return `${origin}${basePath}/table/?lobby=${encodeURIComponent(code)}`;
+}
+
 function loadScript(src: string): Promise<void> {
   return new Promise((resolve, reject) => {
     const script = document.createElement('script');
