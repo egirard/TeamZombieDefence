@@ -190,7 +190,8 @@ export async function openGame(options: OpenGameOptions): Promise<Game> {
     }
   );
 
-  if (game.events.length === 0) {
+  // A table a Gameroom told to join lays no game: it waits for the one the member told to create lays.
+  if (game.events.length === 0 && (!room || room.lays)) {
     const waves = readWaves(search);
     const firstWave = readFirstWave(search);
     const purse = readPurse(search);

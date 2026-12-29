@@ -1,6 +1,6 @@
 import type { GameRepository } from './game-repository';
 import { createLocalRepository, localHostUid } from './local-repository';
-import { lobbyAsked } from './lobby-open';
+import { gameroomAsked, lobbyAsked } from './lobby-open';
 
 export type BackendName = 'local' | 'lobby' | 'firebase';
 
@@ -8,7 +8,8 @@ export function selectBackend(search = typeof location === 'undefined' ? '' : lo
   const q = new URLSearchParams(search);
   if (q.get('local') === '1') return 'local';
   // A Lobby room asked for in the address: the game is shared with every table that opens the same room.
-  if (lobbyAsked(search)) return 'lobby';
+  // A launch by a Gameroom is shared the same way, through the room of the Gameroom's table.
+  if (lobbyAsked(search) || gameroomAsked(search)) return 'lobby';
   if (q.get('firebase') === '1') return 'firebase';
   const env = (import.meta.env.VITE_DEFAULT_BACKEND as string | undefined) ?? 'local';
   return env === 'firebase' ? 'firebase' : 'local';

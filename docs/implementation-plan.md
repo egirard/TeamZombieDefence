@@ -499,6 +499,15 @@ Landed in two commits.
 - Baselines changed: 052's first two (the QR code in the corner before the battle).
 - Unit tests: `lobby-repository.test.ts` (the address is the table's page with the code and nothing else, and asks for that room).
 
+### Slice 54: A Gameroom launches the game
+
+- Player-visible: the addresses a Gameroom opens for its members (`?table=<code>&launch=create|join&name=<name>`) all land in one game. A member told to join who is there first sees a sign that the table is waiting, and the seats once the member told to create has laid the game.
+- Rules: "Tables that share a battle" in [rules.md](rules.md), RQ-70; G-32 in [open-questions.md](open-questions.md). `gameroomAsked`, `gameroomRoom` and `roomNamed` in `lobby-open.ts`; `openLobby` says whether this table may lay a game (`lays`) and `openGame` obeys; the first page hands a launch on to the table; `static/gameroom-launch.json`.
+- Scenario 053: the member told to join opens first and waits; the member told to create lays the game and both have it; a seat each and a battle to tick 100 at both; both addresses opened again, and there is still one game.
+- Baselines changed: 053 is new (four).
+- Unit tests: `lobby-repository.test.ts` (a launch read from the address, what is no launch, the room of a table code, the backend chosen).
+- Not done: it does not yet work inside a Gameroom's frame (G-32). Names at seats, closing the Gameroom's view from the game (`gameroom:close`), an entry in the Gameroom's catalogue.
+
 ## Definition of complete
 
 Every slice above has landed with its scenario; four players can fight a full set of waves to a win or a loss on a 27" and a 55" table; every zombie tier, defender and work in [rules.md](rules.md) is implemented and none is marked planned; a reload at any moment restores the same battle.

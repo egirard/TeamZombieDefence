@@ -250,3 +250,9 @@ what url should the second table use?
 the lobby=new doesn't set the code.  please add an on-screen qr code in the corner to join the table (with the proper url encoded.)
 
 `OUTCOME: Slice 053 committed (not pushed): a shared table shows a QR code of its join address above the room code, put away while the battle runs (RQ-69); scenario 052 scans it and joins from what it reads. The ?lobby=new fault could not be reproduced on the deployed site (five tries each got a code); nothing changed there.`
+
+## 42
+
+please configure this game to support https://github.com/anicolao/gameroom - specifically, when launched by a gameroom we will accept additional url's for players that will connect.  on our end we will ensure all of those players land in the same game
+
+`OUTCOME: Slice 054 committed (not pushed): the game takes Gameroom's launch addresses (?table=<code>&launch=create|join&name=) and every member lands in one game, through the Lobby room GR-<code> (RQ-70, scenario 053). Not working yet inside a Gameroom's frame: the hosted Lobby's sign-in is refused in a frame on another site (G-32); a decision is needed.`

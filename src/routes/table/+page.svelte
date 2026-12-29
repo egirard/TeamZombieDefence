@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import { base } from '$app/paths';
   import QRCode from 'qrcode';
-  import { joinAddress } from '$lib/repository/lobby-open';
+  import { gameroomAsked, joinAddress } from '$lib/repository/lobby-open';
   import { openGame, type Game } from '$lib/game/store';
   import type { AiModel, DefenderKind, GameState } from '$lib/game/state';
   import { initialState } from '$lib/game/state';
@@ -110,11 +110,16 @@
   /** The battle is running: units move and seats give orders. */
   const live = $derived(view.phase === 'playing' && !view.paused);
 
+  // A table opened by a Gameroom: the Gameroom brings the players, each at a screen of their own, so no QR code is shown for more.
+  let gameroom = $state(false);
+  /** Told to join and here before the game: nothing is laid until the member who makes the game arrives. */
+  const awaiting = $derived(gameroom && game !== null && gameState.seats.length === 0);
+
   // A shared table's address as a QR code, for another table to scan and join.
   let joinQr = $state<{ url: string; image: string } | null>(null);
   $effect(() => {
     const code = game?.shared;
-    if (!code) return;
+    if (!code || gameroom) return;
     const url = joinAddress(location.origin, base, code);
     QRCode.toDataURL(url, { errorCorrectionLevel: 'M', margin: 2, width: 330, color: { dark: '#1c2a2e', light: '#fffaf0' } }).then((image) => (joinQr = { url, image }));
   });
@@ -271,6 +276,7 @@
   onMount(() => {
     diagonal = readDiagonalInches();
     viewport = { w: innerWidth, h: innerHeight };
+    gameroom = gameroomAsked(location.search) !== null && new URLSearchParams(location.search).get('lobby') === null;
     let opened: Game | null = null;
     openGame({
       onChange: (g) => {
@@ -441,7 +447,7 @@
       onresume={view.phase === 'playing' && view.paused && seat.id in view.purses ? resume : null}
       onabandon={view.phase === 'playing' && view.paused && seat.id in view.purses ? abandoning(seat) : null}
       onagain={view.phase === 'lost' || view.phase === 'won' || view.phase === 'abandoned' ? again : null}
-      canjoin={view.phase === 'lobby' || view.phase === 'playing'}
+      canjoin={!awaiting && (view.phase === 'lobby' || view.phase === 'playing')}
       onjoin={join}
       onai={seatAi}
     />
@@ -456,6 +462,13 @@
     <button class="relay" data-testid="seats-toggle" data-seats={seats.length} aria-label={six ? 'Lay the table for four seats' : 'Lay the table for six seats'} onclick={relay}>
       <Icon name={six ? 'seats4' : 'seats6'} size="2.2em" />
     </button>
+  {/if}
+
+  {#if awaiting}
+    <!-- Here before the game: the member who makes it has not arrived. The sign reads the same from every side. -->
+    <div class="awaiting" data-testid="awaiting-game" role="status" aria-label="Waiting for the game to be made">
+      <Icon name="player" size="2.2em" /><Icon name="becomes" size="1.6em" /><Icon name="table" size="2.2em" />
+    </div>
   {/if}
 
   {#if joinQr && !live}
@@ -588,6 +601,20 @@
     gap: 0.6rem;
     font-size: 0.75rem;
     opacity: 0.55;
+    pointer-events: none;
+  }
+  .awaiting {
+    position: absolute;
+    left: 50%;
+    top: calc(50% + var(--target) * 2.2);
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.5rem 0.9rem;
+    border-radius: 2rem;
+    background: rgba(232, 216, 176, 0.12);
+    color: #e8d8b0;
     pointer-events: none;
   }
   .join-qr {

@@ -19,7 +19,7 @@ export interface LobbyClientLike {
   handleRedirectCallback(): Promise<unknown>;
   restoreSession(): Promise<unknown>;
   startRedirectAuth(options: { scopes: string[] }): Promise<unknown>;
-  createRoom(options: { name: string; visibility: 'private' }): Promise<{ code: string | null }>;
+  createRoom(options: { name: string; visibility: 'private'; code?: string }): Promise<{ code: string | null }>;
   joinRoom(options: { code: string }): Promise<LobbyRoomLike>;
 }
 export interface LobbySdk {
@@ -38,6 +38,43 @@ export function lobbyAsked(search: string): string | null {
 /** The address another table opens to join the room: the table's own page with the room's code and nothing else. */
 export function joinAddress(origin: string, basePath: string, code: string): string {
   return `${origin}${basePath}/table/?lobby=${encodeURIComponent(code)}`;
+}
+
+/**
+ * A launch by a Gameroom (github.com/anicolao/gameroom): it opens the game for every member of its room with the same `table` code,
+ * `launch=create` for the one who starts the game and `launch=join` for the others, and each member's `name`.
+ */
+export interface GameroomLaunch {
+  table: string;
+  launch: 'create' | 'join';
+  name: string | null;
+}
+export function gameroomAsked(search: string): GameroomLaunch | null {
+  const query = new URLSearchParams(search);
+  const table = query.get('table')?.trim() ?? '';
+  const launch = query.get('launch');
+  if (!/^[A-Za-z0-9]{4,24}$/.test(table) || (launch !== 'create' && launch !== 'join')) return null;
+  return { table: table.toUpperCase(), launch, name: query.get('name')?.trim() || null };
+}
+/** The Lobby room of a Gameroom's table: one room for one table code, whoever asks and however often, apart from the rooms tables make for themselves. */
+export const gameroomRoom = (table: string) => `GR-${table}`;
+
+/**
+ * The room with a code both sides already know. Whoever comes first makes it and the rest join it: a member told to join may be there
+ * before the one told to create, and the one told to create comes back to the same address at every reload.
+ */
+async function roomNamed(client: LobbyClientLike, code: string, first: 'create' | 'join'): Promise<LobbyRoomLike> {
+  const make = () => client.createRoom({ name: 'Team Zombie Defence', visibility: 'private', code }).catch(() => null);
+  if (first === 'create') {
+    await make();
+    return client.joinRoom({ code });
+  }
+  try {
+    return await client.joinRoom({ code });
+  } catch {
+    await make();
+    return client.joinRoom({ code });
+  }
 }
 
 function loadScript(src: string): Promise<void> {
@@ -65,10 +102,12 @@ async function sdk(search: string): Promise<LobbySdk> {
  * Joins the room asked for in the address and returns its code and its list of events, ready to read. A table that is not signed in to
  * Lobby is sent there to sign in (or carry on as a guest) and comes back to the same address; the promise then never settles, since
  * the page is leaving. With `?lobby=new` a room is made first and the address is changed to its code, so that a reload, or the address
- * given to another table, opens the same room.
+ * given to another table, opens the same room. A table launched by a Gameroom opens the room of the Gameroom's table code, and only the
+ * member told to create may lay a game in it (`lays`): the others wait for that game.
  */
-export async function openLobby(search: string): Promise<{ code: string; stream: SharedStream }> {
-  const asked = lobbyAsked(search);
+export async function openLobby(search: string): Promise<{ code: string; stream: SharedStream; lays: boolean }> {
+  const launch = lobbyAsked(search) ? null : gameroomAsked(search);
+  const asked = launch ? gameroomRoom(launch.table) : lobbyAsked(search);
   if (!asked) throw new Error('no Lobby room was asked for');
   const { LobbyClient } = await sdk(search);
   const client = new LobbyClient({ serverUrl: LOBBY_URL, baseUrl: `${location.origin}${base}`, persistSession: true });
@@ -86,11 +125,12 @@ export async function openLobby(search: string): Promise<{ code: string; stream:
     query.set('lobby', code);
     history.replaceState(history.state, '', `${location.pathname}?${query}`);
   }
-  const room = await client.joinRoom({ code });
+  const room = launch ? await roomNamed(client, code, launch.launch) : await client.joinRoom({ code });
   const state = room.defineState({ events: [] });
   await state.ready;
   return {
     code,
+    lays: launch?.launch !== 'join',
     stream: {
       read: () => state.events.get(),
       watch: (changed) => state.events.on(() => changed()),

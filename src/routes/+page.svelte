@@ -1,11 +1,18 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { base } from '$app/paths';
+  import { gameroomAsked } from '$lib/repository/lobby-open';
   import Icon from '$lib/ui/Icon.svelte';
 
   // A table shared through Lobby: a new room, or the room another table shows the code of.
   let code = $state('');
   const wanted = $derived(code.trim().toUpperCase());
   const valid = $derived(/^[A-Z0-9-]{3,32}$/.test(wanted));
+
+  // A Gameroom opens the game at this address for each of its members: they go straight to the table, with everything it sent.
+  onMount(() => {
+    if (gameroomAsked(location.search)) location.replace(`${base}/table/${location.search}`);
+  });
 </script>
 
 <svelte:head><title>Team Zombie Defence</title></svelte:head>
