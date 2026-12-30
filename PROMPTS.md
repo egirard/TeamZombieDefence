@@ -297,3 +297,9 @@ const app = initializeApp(firebaseConfig);
 I updated the firestore.rules - please verify
 
 `OUTCOME: Verified against the project: signed in anonymously, a GR- game is read and a valid event added; reads without sign-in, other paths, another uid, unknown fields, updates and deletes are all refused. One test event is left in games/GR-RULESCHECK. G-33 updated; committed, not pushed.`
+
+## 47
+
+push and commit and give me the url that the gameroom expects to use
+
+`OUTCOME: Pushed 053 to 059 to origin/main. The address for the Gameroom catalogue is https://egirard.github.io/TeamZombieDefence/ (Gameroom adds table, launch and name).`
