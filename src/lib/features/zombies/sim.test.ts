@@ -4,7 +4,7 @@ import { reduce } from '$lib/game/reduce';
 import { advanceTo } from '$lib/game/sim';
 import { battle, created, event, resetSequence } from '$lib/game/test-fixtures';
 import type { GameState, ZombieState } from '$lib/game/state';
-import { ANNOUNCE, announcing, horde, HUNGER, kindOf, LULL, nearestHq, newcomers, noticedHq, randomHeading, RUNNER, SHAMBLER, waveEvery, WAVES, waveSize, woundZombies, ZOMBIE_NAMES } from './sim';
+import { ANNOUNCE, announcing, horde, HUNGER, kindOf, LULL, nearestHq, newcomers, noticedHq, randomHeading, RUNNER, SHAMBLER, TURN, turned, waveEvery, WAVES, waveSize, woundZombies, ZOMBIE_NAMES } from './sim';
 
 beforeEach(resetSequence);
 
@@ -17,6 +17,95 @@ describe('randomHeading', () => {
       expect(h.next).not.toBe(p);
       p = h.next;
     }
+  });
+});
+
+describe('turned', () => {
+  it('turns a heading through an angle, and leaves it a unit vector', () => {
+    for (const angle of [-TURN, -0.5, 0, 0.3, TURN, Math.PI / 2]) {
+      const t = turned(0.6, 0.8, angle);
+      expect(t.dx).toBeCloseTo(0.6 * Math.cos(angle) - 0.8 * Math.sin(angle), 12);
+      expect(t.dy).toBeCloseTo(0.6 * Math.sin(angle) + 0.8 * Math.cos(angle), 12);
+      expect(Math.hypot(t.dx, t.dy)).toBeCloseTo(1, 12);
+    }
+  });
+  it('turns 60 degrees at the most', () => {
+    expect(TURN).toBeCloseTo((60 * Math.PI) / 180, 12);
+  });
+});
+
+describe('a wandering zombie', () => {
+  /** The quiet field: nothing to notice, and no hunger. Every tick of 1500, with the headings of all ten zombies. */
+  const quiet = (options: Record<string, unknown> = {}) => {
+    let s = battle(1234, ['bottom-1'], { waves: 1, hunger: 'off', ...options });
+    s = { ...s, hqs: [], generals: [] };
+    const ticks: GameState[] = [];
+    for (let t = 1; t <= 1500; t++) ticks.push((s = advanceTo(s, t)));
+    return ticks;
+  };
+  /** The angle between two headings, in degrees. */
+  const between = (a: ZombieState, b: ZombieState) => (Math.acos(Math.min(1, Math.max(-1, a.dx * b.dx + a.dy * b.dy))) * 180) / Math.PI;
+  const atEdge = (z: ZombieState) => z.x <= 12 || z.x >= WORLD.width - 12 || z.y <= 12 || z.y >= WORLD.height - 12;
+
+  it('turns no more than 60 degrees from its way at the end of a leg', () => {
+    const ticks = quiet();
+    let turns = 0;
+    let widest = 0;
+    for (let i = 1; i < ticks.length; i++) {
+      for (const now of ticks[i].zombies) {
+        const was = ticks[i - 1].zombies.find((z) => z.id === now.id);
+        if (!was || (was.dx === 0 && was.dy === 0) || (now.dx === 0 && now.dy === 0)) continue;
+        if (was.dx === now.dx && was.dy === now.dy) continue;
+        turns += 1;
+        widest = Math.max(widest, between(was, now));
+      }
+    }
+    expect(turns).toBeGreaterThan(50);
+    expect(widest).toBeLessThanOrEqual(60 + 1e-9);
+    expect(widest).toBeGreaterThan(45);
+  });
+  it('stops at the edge of the field, with no heading, and takes any heading from there', () => {
+    const ticks = quiet();
+    let stops = 0;
+    let sharp = 0;
+    for (let i = 1; i < ticks.length - 1; i++) {
+      for (const now of ticks[i].zombies) {
+        if (now.dx !== 0 || now.dy !== 0) continue;
+        stops += 1;
+        expect(atEdge(now)).toBe(true);
+        expect(now.legEnds).toBe(ticks[i].tick);
+        const was = ticks[i - 1].zombies.find((z) => z.id === now.id)!;
+        const next = ticks[i + 1].zombies.find((z) => z.id === now.id)!;
+        // A heading that leads off the field stops it again; any other it keeps.
+        if (next.dx === 0 && next.dy === 0) continue;
+        expect(Math.hypot(next.dx, next.dy)).toBeCloseTo(1, 12);
+        if ((was.dx !== 0 || was.dy !== 0) && between(was, next) > 60) sharp += 1;
+      }
+    }
+    expect(stops).toBeGreaterThan(5);
+    expect(sharp).toBeGreaterThan(0);
+  });
+  it('is of a battle with turning wandering unless the game was created with aimless wandering, and nothing else can be asked for', () => {
+    expect(reduce([created()]).aimless).toBe(false);
+    expect(reduce([created('ABCDE', undefined, { wander: 'aimless' })]).aimless).toBe(true);
+    expect(reduce([created('ABCDE', undefined, { wander: 'straight' })]).diagnostics).toHaveLength(1);
+  });
+  it('gets further from the hole than one that wanders aimlessly', () => {
+    const reach = (ticks: GameState[]) => Math.max(...ticks.slice(0, 600).flatMap((s) => s.zombies.map((z) => Math.hypot(z.x - 800, z.y - 450))));
+    expect(reach(quiet())).toBeGreaterThan(reach(quiet({ wander: 'aimless' })));
+  });
+  it('of a battle with aimless wandering takes a fresh heading every leg, and keeps it at the edge', () => {
+    const ticks = quiet({ wander: 'aimless' });
+    expect(ticks[0].aimless).toBe(true);
+    let widest = 0;
+    for (let i = 1; i < ticks.length; i++) {
+      for (const now of ticks[i].zombies) {
+        expect(now.dx !== 0 || now.dy !== 0).toBe(true);
+        const was = ticks[i - 1].zombies.find((z) => z.id === now.id);
+        if (was) widest = Math.max(widest, between(was, now));
+      }
+    }
+    expect(widest).toBeGreaterThan(120);
   });
 });
 
@@ -234,8 +323,12 @@ describe('shamblers attacking a headquarters', () => {
     expect(s.hqs[0].health).toBe(0);
     expect(advanceTo(s, 900)).toBe(s);
   });
-  it('lose the seeded one-wave battle at tick 961 when nobody defends', () => {
+  it('lose the seeded one-wave battle at tick 893 when nobody defends', () => {
     const s = advanceTo(battle(1234, ['bottom-1'], { waves: 1 }), 5000);
+    expect(s).toMatchObject({ phase: 'lost', tick: 893 });
+  });
+  it('lose it at tick 961, as they used to, in a battle with aimless wandering', () => {
+    const s = advanceTo(battle(1234, ['bottom-1'], { waves: 1, wander: 'aimless' }), 5000);
     expect(s).toMatchObject({ phase: 'lost', tick: 961 });
   });
 });

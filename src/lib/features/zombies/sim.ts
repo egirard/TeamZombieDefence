@@ -201,13 +201,50 @@ export function randomHeading(position: number): { dx: number; dy: number; next:
   }
 }
 
-/** Starts a new wandering leg at `tick`: a fresh heading held for 40 to 120 ticks. */
-function newLeg(z: ZombieState, tick: number, position: number): { zombie: ZombieState; next: number } {
-  const heading = randomHeading(position);
-  const length = draw(heading.next);
+/** The furthest a wanderer turns from its way at the end of a leg, to either side: 60 degrees. */
+export const TURN = Math.PI / 3;
+
+/**
+ * A heading turned through `angle` radians (no more than a right angle either way). The sine and
+ * cosine are summed as series and the result normalised, so that, like `randomHeading`, it
+ * depends only on IEEE arithmetic and sqrt and every screen of a shared table turns alike.
+ */
+export function turned(dx: number, dy: number, angle: number): { dx: number; dy: number } {
+  const a2 = angle * angle;
+  let sin = angle;
+  let cos = 1;
+  let term = angle;
+  let even = 1;
+  for (let n = 1; n <= 8; n++) {
+    even = (-even * a2) / ((2 * n - 1) * (2 * n));
+    term = (-term * a2) / ((2 * n) * (2 * n + 1));
+    cos += even;
+    sin += term;
+  }
+  const x = dx * cos - dy * sin;
+  const y = dx * sin + dy * cos;
+  const d = Math.sqrt(x * x + y * y);
+  return { dx: x / d, dy: y / d };
+}
+
+/**
+ * Starts a new wandering leg at `tick`, held for 40 to 120 ticks. A zombie that has a heading
+ * turns from it, up to `TURN` either way; one that has none (fresh from the hole, stopped at a
+ * limit, or back from something else), and every zombie of a battle with `aimless` wandering,
+ * takes any heading at all.
+ */
+function newLeg(z: ZombieState, tick: number, position: number, aimless: boolean): { zombie: ZombieState; next: number } {
   const tier = TIERS[z.kind];
+  if (aimless || (z.dx === 0 && z.dy === 0)) {
+    const heading = randomHeading(position);
+    const length = draw(heading.next);
+    const ticks = tier.legMin + Math.floor(length.value * (tier.legMax - tier.legMin + 1));
+    return { zombie: { ...z, dx: heading.dx, dy: heading.dy, legEnds: tick + ticks }, next: length.next };
+  }
+  const turn = draw(position);
+  const length = draw(turn.next);
   const ticks = tier.legMin + Math.floor(length.value * (tier.legMax - tier.legMin + 1));
-  return { zombie: { ...z, dx: heading.dx, dy: heading.dy, legEnds: tick + ticks }, next: length.next };
+  return { zombie: { ...z, ...turned(z.dx, z.dy, (turn.value * 2 - 1) * TURN), legEnds: tick + ticks }, next: length.next };
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -543,18 +580,23 @@ export function stepZombies(state: GameState): GameState {
     }
 
     if (z.mood !== 'wander' || state.tick >= z.legEnds) {
-      const leg = newLeg({ ...z, mood: 'wander', strikesAt: 0 }, state.tick, wander);
+      // Back from something else it has lost its way, and takes any heading; at the end of a leg it turns from the one it had.
+      const from = z.mood === 'wander' || state.aimless ? z : { ...z, dx: 0, dy: 0 };
+      const leg = newLeg({ ...from, mood: 'wander', strikesAt: 0 }, state.tick, wander, state.aimless);
       z = leg.zombie;
       wander = leg.next;
     }
     const x = z.x + z.dx * speed;
     const y = z.y + z.dy * speed;
     const c = inField({ x, y });
-    // At the edge of the field, at a wall, or (a stalker) at a death site the leg is over: it turns on its next tick.
+    // At the edge of the field, at a wall, or (a stalker) at a death site the leg is over: it stops, and on its next tick takes
+    // a heading that owes nothing to the one that brought it there (in a battle with aimless wandering it keeps the heading it will not use again).
+    const stopped = state.aimless ? {} : { dx: 0, dy: 0 };
     const wall = walls.length ? wallStopping(z, c, walls) : null;
     // A wanderer that happens on the foot of a ladder wanders over the wall.
-    if ((wall && !atLadder(z, wall, ladders)) || (dread.length && graveStopping(z, c, dread))) zombies.push({ ...z, legEnds: state.tick });
-    else zombies.push({ ...z, x: c.x, y: c.y, legEnds: c.x !== x || c.y !== y ? state.tick : z.legEnds });
+    if ((wall && !atLadder(z, wall, ladders)) || (dread.length && graveStopping(z, c, dread))) zombies.push({ ...z, ...stopped, legEnds: state.tick });
+    else if (c.x !== x || c.y !== y) zombies.push({ ...z, ...stopped, x: c.x, y: c.y, legEnds: state.tick });
+    else zombies.push({ ...z, x: c.x, y: c.y });
   }
 
   let { emerged, nextEmergence, wave, waveLeft, waveSize: size, waveBegan } = state;
@@ -570,7 +612,7 @@ export function stepZombies(state: GameState): GameState {
     emerged += 1;
     waveLeft -= 1;
     const fresh: ZombieState = { id: `z${emerged}`, kind, born: state.tick, x: HOLE.x, y: HOLE.y, dx: 0, dy: 0, legEnds: 0, mood: 'wander', health: TIERS[kind].health, strikesAt: 0, heldUntil: 0 };
-    const leg = newLeg(fresh, state.tick, wander);
+    const leg = newLeg(fresh, state.tick, wander, state.aimless);
     zombies.push(leg.zombie);
     wander = leg.next;
     nextEmergence = waveLeft > 0 ? state.tick + waveEvery(wave, size) : wave < state.waves ? state.tick + LULL : 0;

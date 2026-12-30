@@ -262,3 +262,8 @@ please configure this game to support https://github.com/anicolao/gameroom - spe
 let's use a firebase backend and create the adaptor.  please let me know what I need to do to create the project in fb console
 
 `OUTCOME: Slice 055 committed (not pushed): the games a Gameroom launches are kept in Firestore with anonymous sign-in (adapter, rules, emulator-backed scenario 053 and rules tests; RQ-71). Lobby stays for tables sharing by code. Not live until the user makes the Firebase project: its web configuration goes in firebase-config.ts and firestore.rules is published. Steps for the console given in the reply.`
+
+## 44
+
+we're going to change zombie characteristics, and probably add more types and/or upgraded versions of existing types so we can have more than 7 rounds of game.  First. let's convert the "wander aimlessly" to be "wander in a given direction, then make a random turn from -60 to +60 degrees from the previous direction; stopping when they hit a limit and moving in a different arbitrary direction.  Next, let's introduce packs that move together towards a target (not just a single zombie getting brave, but instead all of them move towards the target.
+First level is shamblers; second level is shamblers at twice the rate of the first; next we get a pure stalker level, then shamblers and stalkers, then shamblers stalkers and brutes, then stalkers and brutes, then just brutes.  at any point in that, if there are walls then we will introduce a repeat level including ladders, then another repeat with breakers; if there are ditches, then we repeat the current level adding diggers.  After all of these are exhausted, a triple number of shamblers (allows for gaining cash) followed by a triple round of brutes.

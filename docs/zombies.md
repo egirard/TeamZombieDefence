@@ -22,7 +22,7 @@ Every zombie strikes for **1 damage every 20 ticks**, whatever it strikes: no ti
 
 These hold for all seven tiers unless a tier says otherwise.
 
-- **Wanders, then gets hungry.** It walks a random heading for 40 to 120 ticks, then another. After 300 ticks out of the hole it is hungry: with nothing in sight it marches on the nearest headquarters.
+- **Wanders, then gets hungry.** It leaves the hole on a random heading and walks it for 40 to 120 ticks, then turns up to 60 degrees to either side of it and walks on, and so on; at the edge of the field, a wall or (a stalker) a death site it stops and sets off in any direction. After 300 ticks out of the hole it is hungry: with nothing in sight it marches on the nearest headquarters.
 - **Acts only on what it notices.** Inside its notice range, in this order:
   1. a **fighter** (trooper, sentry, net-thrower, flamethrower): by itself it runs from one within two thirds of its notice range and keeps running until he is out of sight;
   2. a **target**: the nearest of a headquarters, a general, a builder (ditch digger, wall builder) and an archer. It attacks a headquarters, carries a general off after holding him 12 ticks, and strikes a builder or an archer.

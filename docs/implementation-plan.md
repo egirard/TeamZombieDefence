@@ -517,6 +517,15 @@ Landed in two commits.
 - Rules tests (`tests/rules`, `bun run test:rules`): an event taken under one's own uid with the server's time and read by another; nobody unsigned; no false uid, time, or extra field; nothing changed or removed; nothing but a Gameroom's games.
 - Not done: the real project (the user makes it; its configuration goes in `firebase-config.ts` and the rules are published from `firestore.rules`), names at seats, `gameroom:close`, a catalogue entry.
 
+### Slice 56: Zombies wander in turns
+
+- Player-visible: a wandering zombie keeps to its way. At the end of a leg it turns up to 60 degrees to either side of the heading it had, where it used to take a fresh one; at the edge of the field, a wall or a death site it stops and sets off in any direction. The horde spreads further and faster from the hole.
+- Rules: Tier 1 (Wander) in [rules.md](rules.md), RQ-72; G-34 in [open-questions.md](open-questions.md). `newLeg`, `turned` and `TURN` in `src/lib/features/zombies/sim.ts`; a zombie stopped at a limit has no heading (`dx` and `dy` both 0). `aimless` in the state, from `wander: 'aimless'` on `game/created` (`?wander=aimless`), is the old wandering.
+- Scenario 054: the first zombie of a quiet battle walks its first leg, turns 58 degrees, then 8.7, 35.8, 27.4 and 3.6, comes to the top edge, stops there with no heading, and sets off 147 degrees round from the way it came.
+- Unit tests (`zombies/sim.test.ts`): a heading turned through an angle; no turn of more than 60 degrees in 1500 ticks of a quiet wave; a stop at the edge with no heading and any heading after it; further from the hole than aimless wanderers; the option. The seeded battles are pinned again: an undefended one-wave battle is lost at tick 893 (961 with aimless wandering, which is pinned too).
+- Balance: the careful seats win 27 of the 30 scripted battles, where they won all (see Balance in rules.md). Left as it is: the waves change next.
+- The 53 earlier scenarios ask for aimless wandering through the scenario helper and did not change.
+
 ## Definition of complete
 
 Every slice above has landed with its scenario; four players can fight a full set of waves to a win or a loss on a 27" and a 55" table; every zombie tier, defender and work in [rules.md](rules.md) is implemented and none is marked planned; a reload at any moment restores the same battle.

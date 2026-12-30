@@ -113,7 +113,7 @@ export interface ZombieState {
   born: number;
   x: number;
   y: number;
-  /** Unit heading of the current wandering leg. */
+  /** Unit heading of the current wandering leg. Both 0 while it has none: stopped at a limit, it takes any heading next. */
   dx: number;
   dy: number;
   /** Tick at which the current leg ends and a new heading is chosen. */
@@ -163,6 +163,8 @@ export interface GameState {
   startingPurse: number;
   /** A battle without hunger: zombies wander for as long as nothing takes their attention, and never march. */
   hungerOff: boolean;
+  /** A battle with aimless wandering: a wanderer takes a fresh heading at the end of every leg, where otherwise it turns from the one it had. */
+  aimless: boolean;
   /** A battle without courage: zombies run from every fighter they notice, however many of them there are. */
   timid: boolean;
   /** A battle with shallow ditches: a ditch only slows the zombies in it, and none is caught in one. */
@@ -225,6 +227,7 @@ export function initialState(): GameState {
     pricesFall: false,
     startingPurse: 10,
     hungerOff: false,
+    aimless: false,
     timid: false,
     shallow: false,
     quivers: false,

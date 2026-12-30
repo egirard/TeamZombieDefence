@@ -45,7 +45,7 @@ test.describe('053 - A Gameroom launches the game', () => {
       ]
     });
 
-    await other.goto(`/?launch=create&table=0A10B203&name=Alex&${options}&seed=1234&waves=1&research=off&hunger=off&prices=flat&courage=off&pits=off&arrows=counted&archers=feared`);
+    await other.goto(`/?launch=create&table=0A10B203&name=Alex&${options}&seed=1234&waves=1&research=off&hunger=off&prices=flat&courage=off&pits=off&arrows=counted&archers=feared&wander=aimless`);
     await expect(other.getByTestId('seat-join-top-1')).toBeVisible();
     await expect(page.getByTestId('seat-join-bottom-1')).toBeVisible();
 

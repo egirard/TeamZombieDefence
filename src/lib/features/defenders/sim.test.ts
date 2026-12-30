@@ -164,13 +164,13 @@ describe('a shambler that notices a sentry', () => {
 });
 
 describe('the seeded battle with one sentry in front of the headquarters', () => {
-  it('wins a one-wave battle at tick 1173 without a scratch, where the undefended one had fallen at 961', () => {
+  it('wins a one-wave battle at tick 1407 for three blows on the headquarters, where the undefended one had fallen at 893', () => {
     let s = battle(1234, ['bottom-1'], { waves: 1 });
     s = { ...s, defenders: [sentry(223, 660)], purses: { 'bottom-1': 5 } };
     s = advanceTo(s, 2250);
     expect(s).toMatchObject({ phase: 'won', defeated: 10, purses: { 'bottom-1': 25 } });
-    expect(s.tick).toBe(1173);
-    expect(s.hqs[0].health).toBe(20);
+    expect(s.tick).toBe(1407);
+    expect(s.hqs[0].health).toBe(17);
   });
 });
 

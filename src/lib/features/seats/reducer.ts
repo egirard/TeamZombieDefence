@@ -11,7 +11,7 @@ export function reduceSeats(state: GameState, event: GameEvent): GameState | str
   switch (event.type) {
     case 'game/created': {
       if (state.gameId) return 'game already created';
-      const { gameId, seats, seed, waves, firstWave, research, hunger, purse, prices, courage, pits, arrows, archers } = event.payload as { gameId?: string; seats?: SeatLayout; seed?: number; waves?: number; firstWave?: number; research?: string; hunger?: string; purse?: number; prices?: string; courage?: string; pits?: string; arrows?: string; archers?: string };
+      const { gameId, seats, seed, waves, firstWave, research, hunger, purse, prices, courage, pits, arrows, archers, wander } = event.payload as { gameId?: string; seats?: SeatLayout; seed?: number; waves?: number; firstWave?: number; research?: string; hunger?: string; purse?: number; prices?: string; courage?: string; pits?: string; arrows?: string; archers?: string; wander?: string };
       if (!gameId || !seats) return 'game/created needs gameId and seats';
       if (!Number.isInteger(seed) || seed! <= 0) return 'game/created needs a positive integer seed';
       // A battle is the full set of waves unless the game was created as a shorter one.
@@ -30,12 +30,14 @@ export function reduceSeats(state: GameState, event: GameEvent): GameState | str
       if (arrows !== undefined && arrows !== 'counted') return 'archers never run out unless arrows are counted';
       // And zombies go for an archer unless the game was created with archers they run from.
       if (archers !== undefined && archers !== 'feared') return 'zombies go for archers unless archers are feared';
+      // A wanderer turns from the way it was going unless the game was created with aimless wandering.
+      if (wander !== undefined && wander !== 'aimless') return 'zombies wander in turns unless wandering is aimless';
       // Every seat starts with 10 coins unless the game was created with a different purse.
       if (purse !== undefined && (!Number.isInteger(purse) || purse < 0 || purse > 999)) return 'a seat starts with 0 to 999 coins';
       // Each recruit of a kind makes the next dearer unless the game was created with flat prices.
       if (prices !== undefined && prices !== 'flat' && prices !== 'waves') return 'prices rise with each recruit unless they are flat, or fall back with the waves';
       const seatStates: SeatState[] = seatsFor(seats).map((s) => ({ id: s.id, uid: null, name: null }));
-      return { ...state, gameId, hostUid: event.actorUid, seed: seed!, seats: seatStates, waves: waves ?? WAVES.length, firstWave: firstWave ?? 1, researchOff: research === 'off', hungerOff: hunger === 'off', startingPurse: purse ?? STARTING_PURSE, flatPrices: prices === 'flat', pricesFall: prices === 'waves', timid: courage === 'off', shallow: pits === 'off', quivers: arrows === 'counted', fearedArchers: archers === 'feared' };
+      return { ...state, gameId, hostUid: event.actorUid, seed: seed!, seats: seatStates, waves: waves ?? WAVES.length, firstWave: firstWave ?? 1, researchOff: research === 'off', hungerOff: hunger === 'off', startingPurse: purse ?? STARTING_PURSE, flatPrices: prices === 'flat', pricesFall: prices === 'waves', timid: courage === 'off', shallow: pits === 'off', quivers: arrows === 'counted', fearedArchers: archers === 'feared', aimless: wander === 'aimless' };
     }
     // The occupant is `payload.uid` when the host appends on behalf of a table tap or a phone
     // intent, and the actor otherwise (a client that appends its own events, e.g. Firebase).

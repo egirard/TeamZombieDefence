@@ -91,6 +91,9 @@ const readQuivers = (search: string) => new URLSearchParams(search).get('arrows'
 /** `?archers=feared` asks for a battle in which zombies run from an archer as from any fighter, and do not go for him. */
 const readFearedArchers = (search: string) => new URLSearchParams(search).get('archers') === 'feared';
 
+/** `?wander=aimless` asks for a battle in which a wandering zombie takes a fresh heading every leg, and does not turn from the one it had. */
+const readAimless = (search: string) => new URLSearchParams(search).get('wander') === 'aimless';
+
 /** A fresh seed for a new game. Drawn here, at the edge of the app; the game itself only ever sees the seed. */
 function randomSeed(): number {
   return crypto.getRandomValues(new Uint32Array(1))[0] || 1;
@@ -124,11 +127,11 @@ export async function openGame(options: OpenGameOptions): Promise<Game> {
   }
   if (!gameId) throw new Error('no game to open');
   // Drop one-shot parameters so a reload resumes this game instead of creating another.
-  if (query.has('new') || query.has('ai') || query.has('seed') || query.has('gameId') || query.has('waves') || query.has('from') || query.has('research') || query.has('hunger') || query.has('purse') || query.has('prices') || query.has('courage') || query.has('pits') || query.has('arrows') || query.has('archers')) {
+  if (query.has('new') || query.has('ai') || query.has('seed') || query.has('gameId') || query.has('waves') || query.has('from') || query.has('research') || query.has('hunger') || query.has('purse') || query.has('prices') || query.has('courage') || query.has('pits') || query.has('arrows') || query.has('archers') || query.has('wander')) {
     // Opening a Lobby room may have changed the address (the room's code in place of `new`, the sign-in's answer taken out): what is
     // dropped is dropped from the address as it is now.
     const now = new URLSearchParams(location.search);
-    for (const k of ['new', 'ai', 'seed', 'gameId', 'waves', 'from', 'research', 'hunger', 'purse', 'prices', 'courage', 'pits', 'arrows', 'archers', 'seats', 'diag']) now.delete(k);
+    for (const k of ['new', 'ai', 'seed', 'gameId', 'waves', 'from', 'research', 'hunger', 'purse', 'prices', 'courage', 'pits', 'arrows', 'archers', 'wander', 'seats', 'diag']) now.delete(k);
     const rest = now.toString();
     history.replaceState(history.state, '', `${location.pathname}${rest ? `?${rest}` : ''}`);
   }
@@ -204,7 +207,7 @@ export async function openGame(options: OpenGameOptions): Promise<Game> {
     const waves = readWaves(search);
     const firstWave = readFirstWave(search);
     const purse = readPurse(search);
-    await game.append('game/created', { gameId, seats: layout, seed: seedForNewGame, ...(waves ? { waves } : {}), ...(firstWave ? { firstWave } : {}), ...(readResearchOff(search) ? { research: 'off' } : {}), ...(readHungerOff(search) ? { hunger: 'off' } : {}), ...(purse !== null ? { purse } : {}), ...(readPrices(search) ? { prices: readPrices(search) } : {}), ...(readTimid(search) ? { courage: 'off' } : {}), ...(readShallow(search) ? { pits: 'off' } : {}), ...(readQuivers(search) ? { arrows: 'counted' } : {}), ...(readFearedArchers(search) ? { archers: 'feared' } : {}) });
+    await game.append('game/created', { gameId, seats: layout, seed: seedForNewGame, ...(waves ? { waves } : {}), ...(firstWave ? { firstWave } : {}), ...(readResearchOff(search) ? { research: 'off' } : {}), ...(readHungerOff(search) ? { hunger: 'off' } : {}), ...(purse !== null ? { purse } : {}), ...(readPrices(search) ? { prices: readPrices(search) } : {}), ...(readTimid(search) ? { courage: 'off' } : {}), ...(readShallow(search) ? { pits: 'off' } : {}), ...(readQuivers(search) ? { arrows: 'counted' } : {}), ...(readFearedArchers(search) ? { archers: 'feared' } : {}), ...(readAimless(search) ? { wander: 'aimless' } : {}) });
     // The canned battle: the AI players asked for sit down and the first of them starts it.
     for (const { seat, ai } of ais) await game.append('seat/taken', { seat, uid: `ai:${seat}`, ai });
     if (ais.length > 0) await game.append('game/started', { seat: ais[0].seat, tick: 0 });
