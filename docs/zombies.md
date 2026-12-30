@@ -26,7 +26,7 @@ These hold for all seven tiers unless a tier says otherwise.
 - **Acts only on what it notices.** Inside its notice range, in this order:
   1. a **fighter** (trooper, sentry, net-thrower, flamethrower): by itself it runs from one within two thirds of its notice range and keeps running until he is out of sight;
   2. a **target**: the nearest of a headquarters, a general, a builder (ditch digger, wall builder) and an archer. It attacks a headquarters, carries a general off after holding him 12 ticks, and strikes a builder or an archer.
-- **Takes courage in a pack.** With two other zombies within 80 units it is not afraid: it goes for the nearest fighter and strikes him.
+- **Goes with its pack.** Three or more zombies, each within 80 units of another, are a pack, however long the chain. None of it is afraid, and when one of them notices a fighter the whole pack goes for him and strikes him.
 - **Is caught by a pit.** One that walks into a ditch cannot get out by itself. It wanders the length of the pit and strikes nobody, until a zombie that fell in before it is within reach to climb out over. Sentries and troopers strike it from the lip.
 - **Is stopped by a wall** and finds its way round the end, or over a ladder.
 - **Is held by a net** where it stands until the net gives, and is no company to a pack meanwhile.

@@ -33,7 +33,7 @@ test.describe('052 - Tables share a battle', () => {
     };
 
     let joinUrl = '';
-    await page.goto(`/table/?lobby=new&${options}&seed=1234&waves=1&research=off&hunger=off&prices=flat&courage=off&pits=off&arrows=counted&archers=feared&wander=aimless`);
+    await page.goto(`/table/?lobby=new&${options}&seed=1234&waves=1&research=off&hunger=off&prices=flat&courage=off&pits=off&arrows=counted&archers=feared&wander=aimless&packs=loose`);
     await expect(page.getByTestId('seat-join-bottom-1')).toBeVisible();
 
     await first.step('room-opened', {

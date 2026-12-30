@@ -4,7 +4,7 @@ import { reduce } from '$lib/game/reduce';
 import type { DefenderState, GameState, ZombieState } from '$lib/game/state';
 import { battle, created, resetSequence } from '$lib/game/test-fixtures';
 import { HEALTH } from '$features/defenders/rules';
-import { COURAGE, fearRange, inPack, RUNNER, SHAMBLER, STALKER } from './sim';
+import { COURAGE, fearRange, inPack, packsOf, RUNNER, SHAMBLER, STALKER } from './sim';
 
 beforeEach(resetSequence);
 
@@ -118,6 +118,83 @@ describe('zombies in a pack', () => {
     const ditch = { id: 'w1', seat: 'bottom-1' as const, kind: 'ditch' as const, ax: 420, ay: 200, bx: 420, by: 400, startedAt: 0, doneAt: 0, health: 3 };
     const s = advanceTo(field(three({ kind: 'digger' }), [unarmed(300, 300)], { works: [ditch] }), 1);
     expect(s.zombies.every((z) => z.mood === 'approach' && z.x < 380)).toBe(true);
+  });
+});
+
+describe('a pack that moves together', () => {
+  /** Three in a line, 70 units apart: each end has only the middle one within 80. */
+  const line = (extra: Partial<ZombieState> = {}) => [zombie('a', 380, 300, extra), zombie('b', 450, 300, extra), zombie('c', 520, 300, extra)];
+  const second = (x: number, y: number) => unarmed(x, y, { id: 'd2' });
+
+  it('is every zombie joined to the others through zombies within 80 units: a line is one pack', () => {
+    expect(packsOf(line(), 0)).toEqual([0, 0, 0]);
+    expect(packsOf([zombie('a', 380, 300), zombie('b', 450, 300), zombie('c', 531, 300)], 0)).toEqual([-1, -1, -1]);
+    expect(packsOf([zombie('a', 380, 300), zombie('b', 450, 300)], 0)).toEqual([-1, -1]);
+  });
+  it('is named by the first of its zombies, and two packs out of reach of each other are two', () => {
+    const far = [zombie('d', 660, 300), zombie('e', 670, 300), zombie('f', 680, 300)];
+    expect(packsOf([zombie('x', 100, 100), ...line(), ...far], 0)).toEqual([-1, 1, 1, 1, 4, 4, 4]);
+    // One between them, within 80 of each, makes them one.
+    expect(packsOf([...line(), ...far, zombie('g', 590, 300)], 0)).toEqual([0, 0, 0, 0, 0, 0, 0]);
+  });
+  it('does not count a zombie caught in a net, nor is it joined through one', () => {
+    const held = [zombie('a', 380, 300), zombie('b', 450, 300, { heldUntil: 50 }), zombie('c', 520, 300), zombie('d', 590, 300)];
+    expect(packsOf(held, 49)).toEqual([-1, -1, -1, -1]);
+    expect(packsOf(held, 50)).toEqual([0, 0, 0, 0]);
+  });
+  it('goes for the fighter one of its zombies notices, all of it: those that do not notice him too', () => {
+    // Only the nearest is within a shambler's 90 units of him; the furthest is 220 off.
+    const s = advanceTo(field(line(), [unarmed(300, 300)]), 1);
+    expect(moods(s)).toEqual(['approach', 'approach', 'approach']);
+    expect(s.zombies.map((z) => z.x)).toEqual([378.8, 448.8, 518.8]);
+  });
+  it('comes on to him and strikes him, the last of it too', () => {
+    let s = field(line({ health: 99 }), [defender('sentry', 300, 300, { strikesAt: 99999, quarry: 'nobody', px: 300, py: 300 })]);
+    s = advanceTo(s, 400);
+    expect(s.defenders).toEqual([]);
+  });
+  it('has no zombie that is afraid, not the one at the end of the line with a fighter at its side', () => {
+    // 50 units from the first, well within the 60 it would run from him at by itself.
+    expect(moods(advanceTo(field(line(), [unarmed(330, 300)]), 1))).toEqual(['approach', 'approach', 'approach']);
+    expect(moods(advanceTo(field(line().slice(0, 2), [unarmed(330, 300)]), 1))).toEqual(['flee', 'wander']);
+  });
+  it('goes for one fighter: of two it notices, the one nearest to any of its zombies', () => {
+    // The first is 80 from one fighter, the last 70 from the other: the whole pack goes for that one, the first walking away from the fighter it notices.
+    const s = advanceTo(field(line(), [unarmed(300, 300), second(590, 300)]), 1);
+    expect(moods(s)).toEqual(['approach', 'approach', 'approach']);
+    expect(s.zombies.map((z) => z.x)).toEqual([381.2, 451.2, 521.2]);
+  });
+  it('takes a brute with it: he goes for the pack\'s fighter, not the one nearest to himself', () => {
+    const pack = [zombie('a', 380, 300, { kind: 'brute', health: 10 }), zombie('b', 450, 300), zombie('c', 520, 300)];
+    const s = advanceTo(field(pack, [unarmed(300, 300), second(590, 300)]), 1);
+    expect(s.zombies[0]).toMatchObject({ mood: 'approach', x: 381.3 });
+  });
+  it('does not go for a fighter none of its zombies sees: a wall hides him from them all', () => {
+    const wall = { id: 'w1', seat: 'bottom-1' as const, kind: 'wall' as const, ax: 340, ay: 100, bx: 340, by: 500, startedAt: 0, doneAt: 0, health: 5 };
+    expect(moods(advanceTo(field(line(), [unarmed(300, 300)], { works: [wall] }), 1))).toEqual(['wander', 'wander', 'wander']);
+  });
+  it('loses the zombie that falls more than 80 units behind: it is by itself again', () => {
+    const s = advanceTo(field([zombie('a', 380, 300), zombie('b', 450, 300), zombie('c', 531, 300)], [unarmed(330, 300)]), 1);
+    expect(moods(s)).toEqual(['flee', 'wander', 'wander']);
+  });
+});
+
+describe('a battle with loose packs', () => {
+  const loose = (zombies: ZombieState[], defenders: DefenderState[]) => ({ ...battle(1234, ['bottom-1'], { packs: 'loose', archers: 'feared' }), nextEmergence: Infinity, generals: [], hqs: [], zombies, defenders });
+  const line = () => [zombie('a', 380, 300), zombie('b', 450, 300), zombie('c', 520, 300)];
+
+  it('is asked for when the game is created, and for nothing else', () => {
+    expect(battle().loosePacks).toBe(false);
+    expect(loose([], []).loosePacks).toBe(true);
+    expect(reduce([created('ABCDE', undefined, { packs: 'tight' })]).diagnostics).toHaveLength(1);
+  });
+  it('has zombies that each count their own company and go for the fighter they notice themselves, as before packs moved together', () => {
+    // The ends of the line have one zombie within 80 units each: no pack. The first lets a fighter 80 units off be, and runs from one at 50.
+    expect(moods(advanceTo(loose(line(), [unarmed(300, 300)]), 1))).toEqual(['wander', 'wander', 'wander']);
+    expect(moods(advanceTo(loose(line(), [unarmed(330, 300)]), 1))).toEqual(['flee', 'wander', 'wander']);
+    // Three about one another are a pack, and those that notice him go for him.
+    const three = [zombie('a', 380, 300), zombie('b', 380, 330), zombie('c', 380, 270)];
+    expect(moods(advanceTo(loose(three, [unarmed(300, 300)]), 1))).toEqual(['approach', 'approach', 'approach']);
   });
 });
 

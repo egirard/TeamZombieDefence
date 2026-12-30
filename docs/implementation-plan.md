@@ -526,6 +526,15 @@ Landed in two commits.
 - Balance: the careful seats win 27 of the 30 scripted battles, where they won all (see Balance in rules.md). Left as it is: the waves change next.
 - The 53 earlier scenarios ask for aimless wandering through the scenario helper and did not change.
 
+### Slice 57: Packs move together
+
+- Player-visible: when one zombie of a pack notices a fighter, the whole pack turns on him, those far out of their own notice range too. A pack is every zombie joined to the others through zombies within 80 units of one another, from three up, so a chain from the hole is one pack; none of it is afraid.
+- Rules: Courage in [rules.md](rules.md), RQ-73; G-35 in [open-questions.md](open-questions.md). `packsOf` in `src/lib/features/zombies/sim.ts` (the packs, found through a grid of squares 80 units wide), and in `stepZombies` the fighter each pack is after, worked out only while a fighter is on the field. `loosePacks` in the state, from `packs: 'loose'` on `game/created` (`?packs=loose`), is the old pack: courage for each zombie by itself.
+- Scenario 055: at a table of four a sentry is posted 215 units from the hole, where one shambler of a pack of nine notices him; all nine go for him, the furthest 305 units off; he cuts down seven and is struck down at tick 310, and the pack wanders again.
+- Unit tests (`zombies/packs.test.ts`): what a pack is (a line, a gap, two packs and what joins them, a netted zombie); all of it going for a fighter one notices; no zombie of it afraid; one fighter of two; a brute going with it; a fighter hidden from them all; the one left behind; the option, and loose packs as they were.
+- Balance: the careful seats win 23 of the 30 scripted battles (4 of 10 at a table of four). Left as it is: the waves change next.
+- The earlier scenarios ask for loose packs through the scenario helper, or on their own addresses, and did not change.
+
 ## Definition of complete
 
 Every slice above has landed with its scenario; four players can fight a full set of waves to a win or a loss on a 27" and a 55" table; every zombie tier, defender and work in [rules.md](rules.md) is implemented and none is marked planned; a reload at any moment restores the same battle.

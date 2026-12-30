@@ -171,6 +171,47 @@ export function inPack(z: ZombieState, zombies: readonly ZombieState[], tick: nu
   return false;
 }
 
+/**
+ * The packs on the field: for each zombie, the number of its pack, or -1 if it has none. Zombies
+ * within `COURAGE.range` of one another are together, and so are those joined through others, so
+ * a pack is as long as its chain; it is a pack from `COURAGE.pack` zombies up. One caught in a
+ * net is no company and is in none.
+ */
+export function packsOf(zombies: readonly ZombieState[], tick: number): number[] {
+  const root = zombies.map((_, i) => i);
+  const find = (i: number): number => {
+    while (root[i] !== i) i = root[i] = root[root[i]];
+    return i;
+  };
+  const free = (z: ZombieState) => tick >= z.heldUntil;
+  // Only neighbours can be within range: each zombie is looked for in its own square of the field and the eight about it.
+  const squares = new Map<number, number[]>();
+  const square = (z: ZombieState) => Math.floor(z.x / COURAGE.range) * 4096 + Math.floor(z.y / COURAGE.range);
+  for (let i = 0; i < zombies.length; i++) {
+    const z = zombies[i];
+    if (!free(z)) continue;
+    const own = square(z);
+    for (let cx = -1; cx <= 1; cx++) {
+      for (let cy = -1; cy <= 1; cy++) {
+        for (const j of squares.get(own + cx * 4096 + cy) ?? []) {
+          const o = zombies[j];
+          if (Math.hypot(o.x - z.x, o.y - z.y) > COURAGE.range) continue;
+          const a = find(i);
+          const b = find(j);
+          // The earlier zombie names the pack, so the numbering does not depend on the order they were joined in.
+          if (a !== b) root[Math.max(a, b)] = Math.min(a, b);
+        }
+      }
+    }
+    const here = squares.get(own);
+    if (here) here.push(i);
+    else squares.set(own, [i]);
+  }
+  const size = new Map<number, number>();
+  for (let i = 0; i < zombies.length; i++) if (free(zombies[i])) size.set(find(i), (size.get(find(i)) ?? 0) + 1);
+  return zombies.map((z, i) => (free(z) && size.get(find(i))! >= COURAGE.pack ? find(i) : -1));
+}
+
 /** A zombie that is out of the pit: on open ground again, with nothing left of its fall. */
 function outOfPit(z: ZombieState): ZombieState {
   if (z.fell === undefined && z.climbed === undefined) return z;
@@ -368,6 +409,26 @@ export function stepZombies(state: GameState): GameState {
   /** The ditches as pits: a zombie in one cannot get out by itself. None in a battle with shallow ditches. */
   const holes = !state.shallow && state.works.length ? pits(state.works, state.tick) : [];
 
+  /**
+   * The packs, and the fighter each is after: of all its zombies see, the one nearest to any of them. The whole pack goes
+   * for him, those that do not notice him too. Worked out only while a fighter is on the field; never in a battle without
+   * courage, nor in one with loose packs, where each zombie goes for the one it notices itself.
+   */
+  const packs = !state.timid && !state.loosePacks && state.zombies.length >= COURAGE.pack && state.defenders.some((d) => !isPrey(d.kind, feared)) ? packsOf(state.zombies, state.tick) : null;
+  const quarry = new Map<number, { fighter: DefenderState; distance: number }>();
+  if (packs) {
+    for (let i = 0; i < state.zombies.length; i++) {
+      if (packs[i] < 0) continue;
+      const z = state.zombies[i];
+      const notice = TIERS[z.kind].notice;
+      const fighter = noticedThreat(z, ways ? state.defenders.filter((d) => Math.hypot(d.x - z.x, d.y - z.y) <= notice && !hidden(z, d)) : state.defenders, notice, feared);
+      if (!fighter) continue;
+      const distance = Math.hypot(fighter.x - z.x, fighter.y - z.y);
+      const best = quarry.get(packs[i]);
+      if (!best || distance < best.distance) quarry.set(packs[i], { fighter, distance });
+    }
+  }
+
   for (let index = 0; index < state.zombies.length; index++) {
     let z = state.zombies[index];
     // Caught in a net: it stands where it is until the net gives.
@@ -461,12 +522,21 @@ export function stepZombies(state: GameState): GameState {
       return walk(to, hq);
     };
 
-    // A brute goes for a defender only if no wall hides him, and so does a zombie that has numbers; one without runs
-    // from a fighter well inside its notice range, seen or not (in a battle without courage, from any in it, pack or no pack).
-    const fighter = tier.fights ? noticedThreat(z, seen(state.defenders), tier.notice, feared) : state.timid ? null : noticedThreat(z, state.defenders, tier.notice, feared);
-    const bold = tier.fights || (fighter !== null && inPack(z, state.zombies, state.tick));
-    // One that is running keeps running until he is out of its notice range: it does not turn round at the edge of its fear.
-    const defender = !bold ? noticedThreat(z, state.defenders, state.timid || z.mood === 'flee' ? tier.notice : fearRange(tier), feared) : tier.fights ? fighter : noticedThreat(z, seen(state.defenders), tier.notice, feared);
+    let defender: DefenderState | null;
+    let bold: boolean;
+    if (packs && packs[index] >= 0) {
+      // In a pack it is not afraid, and goes for the fighter the pack is after, whether or not it notices him itself.
+      // A brute whose pack is after nobody is still a brute.
+      defender = quarry.get(packs[index])?.fighter ?? null;
+      bold = true;
+    } else {
+      // A brute goes for a defender only if no wall hides him, and so does a zombie that takes courage from a loose pack; one without runs
+      // from a fighter well inside its notice range, seen or not (in a battle without courage, from any in it, pack or no pack).
+      const fighter = tier.fights ? noticedThreat(z, seen(state.defenders), tier.notice, feared) : state.timid || packs ? null : noticedThreat(z, state.defenders, tier.notice, feared);
+      bold = tier.fights || (fighter !== null && inPack(z, state.zombies, state.tick));
+      // One that is running keeps running until he is out of its notice range: it does not turn round at the edge of its fear.
+      defender = !bold ? noticedThreat(z, state.defenders, state.timid || z.mood === 'flee' ? tier.notice : fearRange(tier), feared) : tier.fights ? fighter : noticedThreat(z, seen(state.defenders), tier.notice, feared);
+    }
     if (defender && bold) {
       // A brute, or a zombie in a pack, goes for a defender it notices before anything else: up to him, then a blow every interval.
       const reach = tier.radius + DEFENDER_RADIUS;

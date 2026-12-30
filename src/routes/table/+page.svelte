@@ -79,6 +79,7 @@
     if (gameState.quivers) query.set('arrows', 'counted');
     if (gameState.fearedArchers) query.set('archers', 'feared');
     if (gameState.aimless) query.set('wander', 'aimless');
+    if (gameState.loosePacks) query.set('packs', 'loose');
     if (gameState.startingPurse !== STARTING_PURSE) query.set('purse', String(gameState.startingPurse));
     query.set('new', '1');
     location.assign(`${base}/table/?${query}`);
@@ -266,6 +267,7 @@
     if (gameState.quivers) query.set('arrows', 'counted');
     if (gameState.fearedArchers) query.set('archers', 'feared');
     if (gameState.aimless) query.set('wander', 'aimless');
+    if (gameState.loosePacks) query.set('packs', 'loose');
     if (gameState.startingPurse !== STARTING_PURSE) query.set('purse', String(gameState.startingPurse));
     location.assign(`${base}/table/?${query}`);
   }

@@ -167,6 +167,8 @@ export interface GameState {
   aimless: boolean;
   /** A battle without courage: zombies run from every fighter they notice, however many of them there are. */
   timid: boolean;
+  /** A battle with loose packs: a pack gives each of its zombies courage, and each goes for the fighter it notices itself, where otherwise the whole pack goes for one. */
+  loosePacks: boolean;
   /** A battle with shallow ditches: a ditch only slows the zombies in it, and none is caught in one. */
   shallow: boolean;
   /** A battle with counted arrows: an archer has a quiver that empties and a quicker hand, as before archers stopped running out. */
@@ -229,6 +231,7 @@ export function initialState(): GameState {
     hungerOff: false,
     aimless: false,
     timid: false,
+    loosePacks: false,
     shallow: false,
     quivers: false,
     fearedArchers: false,
