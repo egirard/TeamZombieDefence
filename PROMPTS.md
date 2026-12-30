@@ -303,3 +303,9 @@ I updated the firestore.rules - please verify
 push and commit and give me the url that the gameroom expects to use
 
 `OUTCOME: Pushed 053 to 059 to origin/main. The address for the Gameroom catalogue is https://egirard.github.io/TeamZombieDefence/ (Gameroom adds table, launch and name).`
+
+## 48
+
+we need to have an icon and a favicon.  please review the three files in static and determine if these can be used for a splash screen (a background before the game starts), a favicon, and the larger icon will simply be deployed so we can access it via web
+
+`OUTCOME: Slice 060 committed (not pushed): the favicon picture, cut out of its white ground, is the favicon, home-screen and manifest icon; the larger icon is deployed at icons/icon-1024.jpg; originals moved to art/. The splash picture is usable but not wired in: its title is spelt "Defense", and its cone and football zombies are close to another game's. Awaiting the user's word.`

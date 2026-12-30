@@ -553,6 +553,13 @@ Landed in two commits.
 - Checked by hand against the project: anonymous sign-in is accepted; reading `games/GR-…/events` is refused, so `firestore.rules` is not yet published there.
 - Since then the user published the rules, and they were checked against the project (G-33). Not done: the game in a real Gameroom's frame.
 
+### Slice 60: Icons
+
+- Player-visible: a browser tab, a bookmark and a home screen show the game's badge (a zombie's head on a shield) in place of the drawn circle; a larger picture of the game is at `icons/icon-1024.jpg` for a catalogue.
+- The user's three pictures are kept in `art/`, not deployed (7 MB as given). The icons in `static/` are made from them; how is in [assets.md](assets.md). `static/icons/app.svg` is gone.
+- Scenario 057: the table names its icons, each is there at its size, and so is the larger icon.
+- Not done: the splash screen. `art/SplashScreen.jpeg` is waiting on the user's word (the spelling of its title, its shape, its likeness to another game's zombies; see assets.md).
+
 ## Definition of complete
 
 Every slice above has landed with its scenario; four players can fight a full set of waves to a win or a loss on a 27" and a 55" table; every zombie tier, defender and work in [rules.md](rules.md) is implemented and none is marked planned; a reload at any moment restores the same battle.

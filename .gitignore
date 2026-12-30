@@ -12,3 +12,4 @@ playwright-report/
 .firebase/
 *.log
 /diagnostics/
+*:Zone.Identifier
