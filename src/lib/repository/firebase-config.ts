@@ -9,8 +9,15 @@ export interface FirebaseWebConfig {
   appId: string;
 }
 
-/** The project of the deployed game. `null` until there is one: a Gameroom launch then opens an ordinary table of this browser's own. */
-export const PROJECT: FirebaseWebConfig | null = null;
+/** The project of the deployed game. Were it `null`, a Gameroom launch would open an ordinary table of this browser's own. */
+export const PROJECT: FirebaseWebConfig | null = {
+  apiKey: 'AIzaSyCJdBg1FXEN2T_zaGWuMtUAavVpzAx9OXw',
+  authDomain: 'team-zombie-defence.firebaseapp.com',
+  projectId: 'team-zombie-defence',
+  storageBucket: 'team-zombie-defence.firebasestorage.app',
+  messagingSenderId: '645617089522',
+  appId: '1:645617089522:web:928e7f239c047c8a72c96b'
+};
 
 /** The configuration a build was given (`VITE_FIREBASE_*`, as the scenarios' build is), or else the deployed project's. */
 export function readFirebaseConfig(env: Record<string, unknown>): FirebaseWebConfig | null {

@@ -40,6 +40,8 @@ describe('the Firebase project', () => {
 
   it('is otherwise the deployed one, whatever part of another was given', () => {
     const deployed = readFirebaseConfig({});
+    expect(deployed?.projectId).toBe('team-zombie-defence');
+    expect(selectBackend('?launch=join&table=0A10B203&name=Robin')).toBe('firebase');
     expect(readFirebaseConfig({ VITE_FIREBASE_API_KEY: 'k' })).toEqual(deployed);
     expect(readFirebaseConfig({ VITE_FIREBASE_API_KEY: 'k', VITE_FIREBASE_PROJECT_ID: '', VITE_FIREBASE_APP_ID: 'a' })).toEqual(deployed);
   });

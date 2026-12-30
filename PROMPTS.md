@@ -269,3 +269,25 @@ we're going to change zombie characteristics, and probably add more types and/or
 First level is shamblers; second level is shamblers at twice the rate of the first; next we get a pure stalker level, then shamblers and stalkers, then shamblers stalkers and brutes, then stalkers and brutes, then just brutes.  at any point in that, if there are walls then we will introduce a repeat level including ladders, then another repeat with breakers; if there are ditches, then we repeat the current level adding diggers.  After all of these are exhausted, a triple number of shamblers (allows for gaining cash) followed by a triple round of brutes.
 
 `OUTCOME: Three slices committed (not pushed). 056: wanderers turn up to 60 degrees from their way at the end of a leg, stop at a limit and set off in any direction (RQ-72). 057: a pack is a chain of zombies within 80 units and goes for one fighter together (RQ-73). 058: nine levels, with a level played again for ladder zombies, breakers (walls) and diggers (ditches), then triple shamblers and triple brutes (RQ-74). Old behaviour kept as options for the 53 earlier scenarios. Not retuned: careful scripted seats now win 14 of 30 battles. New kinds and upgraded versions not started.`
+
+## 45
+
+// Import the functions you need from the SDKs you need
+import { initializeApp } from "firebase/app";
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
+
+// Your web app's Firebase configuration
+const firebaseConfig = {
+  apiKey: "AIzaSyCJdBg1FXEN2T_zaGWuMtUAavVpzAx9OXw",
+  authDomain: "team-zombie-defence.firebaseapp.com",
+  projectId: "team-zombie-defence",
+  storageBucket: "team-zombie-defence.firebasestorage.app",
+  messagingSenderId: "645617089522",
+  appId: "1:645617089522:web:928e7f239c047c8a72c96b"
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+
+`OUTCOME: Slice 059 committed (not pushed): the configuration is PROJECT in firebase-config.ts, so a Gameroom launch of the deployed game is kept in the project team-zombie-defence. Checked against it: anonymous sign-in is accepted, reading a game is refused, so firestore.rules is still to be published by the user.`

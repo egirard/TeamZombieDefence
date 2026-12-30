@@ -544,6 +544,15 @@ Landed in two commits.
 - Balance: the careful seats win 14 of the 30 scripted battles (2 of 10 alone). Not retuned (see Balance in rules.md).
 - Not done, and said in the prompt to be coming: changed characteristics, more kinds, upgraded versions of kinds.
 
+### Slice 59: The deployed game's Firebase project
+
+- Player-visible: a Gameroom's launch of the deployed game opens a game kept in Firestore, in the project `team-zombie-defence`, where before it opened a table of that browser's own.
+- `PROJECT` in `src/lib/repository/firebase-config.ts` is the web configuration the user gave (prompt 45). These values are public.
+- Scenario: none new. Scenario 053 covers the launch against the emulators, with a configuration of its build's own; a real project cannot be used by a scenario (G-33).
+- Unit tests (`repository/gameroom.test.ts`): the deployed project is the one named, and a launch with no other configuration goes to Firebase.
+- Checked by hand against the project: anonymous sign-in is accepted; reading `games/GR-…/events` is refused, so `firestore.rules` is not yet published there.
+- Not done: publishing the rules (the user's sign-in is needed), and the game in a real Gameroom's frame.
+
 ## Definition of complete
 
 Every slice above has landed with its scenario; four players can fight a full set of waves to a win or a loss on a 27" and a 55" table; every zombie tier, defender and work in [rules.md](rules.md) is implemented and none is marked planned; a reload at any moment restores the same battle.
