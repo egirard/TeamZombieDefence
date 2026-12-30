@@ -551,7 +551,7 @@ Landed in two commits.
 - Scenario: none new. Scenario 053 covers the launch against the emulators, with a configuration of its build's own; a real project cannot be used by a scenario (G-33).
 - Unit tests (`repository/gameroom.test.ts`): the deployed project is the one named, and a launch with no other configuration goes to Firebase.
 - Checked by hand against the project: anonymous sign-in is accepted; reading `games/GR-…/events` is refused, so `firestore.rules` is not yet published there.
-- Not done: publishing the rules (the user's sign-in is needed), and the game in a real Gameroom's frame.
+- Since then the user published the rules, and they were checked against the project (G-33). Not done: the game in a real Gameroom's frame.
 
 ## Definition of complete
 

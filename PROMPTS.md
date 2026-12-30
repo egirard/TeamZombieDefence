@@ -291,3 +291,9 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 
 `OUTCOME: Slice 059 committed (not pushed): the configuration is PROJECT in firebase-config.ts, so a Gameroom launch of the deployed game is kept in the project team-zombie-defence. Checked against it: anonymous sign-in is accepted, reading a game is refused, so firestore.rules is still to be published by the user.`
+
+## 46
+
+I updated the firestore.rules - please verify
+
+`OUTCOME: Verified against the project: signed in anonymously, a GR- game is read and a valid event added; reads without sign-in, other paths, another uid, unknown fields, updates and deletes are all refused. One test event is left in games/GR-RULESCHECK. G-33 updated; committed, not pushed.`
