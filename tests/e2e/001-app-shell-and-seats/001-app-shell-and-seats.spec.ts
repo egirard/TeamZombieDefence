@@ -9,7 +9,7 @@ test.describe('001 - App shell and seats', () => {
       'The table opens with a seat on each edge. A player at the bottom edge takes a seat; the rail shows them, faces them, and is still there after the table reloads.'
     );
 
-    await page.goto('/table/?new=1&gameId=ABCDE&seed=1234');
+    await page.goto('/table/?new=1&gameId=ABCDE&seed=1234&seats=4');
 
     await steps.step('empty-table', {
       description: 'The table shows four empty seats around the board',

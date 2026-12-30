@@ -567,6 +567,15 @@ Landed in two commits.
 - Scenario 058: the first page's background is the picture and its controls are shown; the table it opens is unchanged. The helper pictures only the table, so the first page was looked at by hand at 1920 by 1080, 1200 by 1200 and 2560 by 1080.
 - Not done: a picture on the table itself before the battle starts (the request may have meant that; see the reply to prompt 49).
 
+### Slice 62: The table grows, and seats swap
+
+- Player-visible: a table opens with four seats and no control to choose a number; taking a seat on a long edge opens a second place on each long edge (six seats); before the battle a player on a long edge with a free place beside them can swap to it. With no seats control, the screen-size control is at the hole by itself.
+- Rules: Seats in [rules.md](rules.md), RQ-75. `grow` and `other` in `src/lib/features/seats/reducer.ts`; the event `seat/swapped`; `fixedSeats` and `grown` in the state; `table: 'fixed'` on `game/created` (`?seats=4`).
+- Scenario 059: four seats; a short edge taken, still four; the top edge taken, six; the swap, there and offered back; the place left taken by another, no swap; a battle begun, no swap.
+- The scenarios before this one open a fixed table of four (`seats=4` in `openTable` and in the addresses of 001, 002, 008, 044, 052, 053), so their baselines are unchanged. The baselines of 057 and 058 change: a plain table has no seats control.
+- Unit tests (`seats/reducer.test.ts`): stays at four on the short edges; grows on a long edge with nobody moved; the new places; no second place before; the fixed table; the swap with headquarters, general and purse; there and back; every refusal.
+- Not done: leaving a seat from the table, and a swap during the battle.
+
 ## Definition of complete
 
 Every slice above has landed with its scenario; four players can fight a full set of waves to a win or a loss on a 27" and a 55" table; every zombie tier, defender and work in [rules.md](rules.md) is implemented and none is marked planned; a reload at any moment restores the same battle.

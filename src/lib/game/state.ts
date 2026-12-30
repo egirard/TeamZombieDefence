@@ -147,6 +147,10 @@ export interface GameState {
   hostUid: string | null;
   seed: number | null;
   seats: SeatState[];
+  /** A table laid for four seats that stays at four. Otherwise a table of four becomes one of six when a seat on a long edge is taken. */
+  fixedSeats: boolean;
+  /** The table was laid for four and has become one of six. */
+  grown: boolean;
   hqs: HqState[];
   generals: GeneralState[];
   /** What the table has learned to post or build, beyond what is known from the start, and the improvements it has bought: whichever seat paid, every seat has them. */
@@ -228,6 +232,8 @@ export function initialState(): GameState {
     hostUid: null,
     seed: null,
     seats: [],
+    fixedSeats: false,
+    grown: false,
     hqs: [],
     generals: [],
     research: [],

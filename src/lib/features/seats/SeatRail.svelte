@@ -38,10 +38,12 @@
     /** False once the battle is over: nobody sits down at a lost battle. */
     canjoin?: boolean;
     onjoin: (seat: Seat) => void;
+    /** Set before the battle at a seat on a long edge whose other place is free: moves this player there. */
+    onswap?: (() => void) | null;
     /** Seats an AI player here: offered when the join control is held down instead of tapped. */
     onai?: ((seat: Seat, model: AiModel) => void) | null;
   }
-  let { seat, state: sitter, onstart = null, purse = null, tally = null, wave = null, recruits = null, onrecruit, research = null, onpause = null, onresume = null, onabandon = null, onagain = null, canjoin = true, onjoin, onai = null }: Props = $props();
+  let { seat, state: sitter, onstart = null, purse = null, tally = null, wave = null, recruits = null, onrecruit, research = null, onpause = null, onresume = null, onabandon = null, onagain = null, canjoin = true, onjoin, onswap = null, onai = null }: Props = $props();
 
   const taken = $derived(Boolean(sitter.uid));
 
@@ -125,7 +127,7 @@
       {#if research?.chosen}
         <ResearchPanel seat={seat.id} kinds={research.kinds} chosen={research.chosen} shift={seat.edge === 'bottom' || seat.edge === 'left' ? research.shift : -research.shift} onsize={research.onsize} onchoose={research.choose} onlearn={research.learn} onimprove={research.improve} />
       {/if}
-      {#if recruits || onstart || onagain || onpause || onresume || onabandon}
+      {#if recruits || onstart || onagain || onpause || onresume || onabandon || onswap}
       <div class="row actions">
       {#if recruits}
         {#snippet control(recruit: NonNullable<Props['recruits']>[number])}
@@ -159,6 +161,11 @@
         <button class="action research" data-testid="seat-research-{seat.id}" data-ready={research.ready} aria-label={`Research: ${research.ready} to learn now`} aria-pressed={research.chosen !== null} onclick={research.toggle}>
           <Icon name="research" />
           {#if research.ready > 0}<span class="cost ready">{research.ready}</span>{/if}
+        </button>
+      {/if}
+      {#if onswap}
+        <button class="action" data-testid="seat-swap-{seat.id}" aria-label="Move to the other place on this side" onclick={onswap}>
+          <Icon name="swap" />
         </button>
       {/if}
       {#if onstart}

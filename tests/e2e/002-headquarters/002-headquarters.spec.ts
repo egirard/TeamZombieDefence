@@ -9,7 +9,7 @@ test.describe('002 - Headquarters', () => {
       'The zombie hole is in the centre of the field. When a player takes a seat, their headquarters rises on the field in front of them, in their colour and at full health. Every headquarters is the same distance from the hole, so the one on a long edge stands part-way along it.'
     );
 
-    await page.goto('/table/?new=1&gameId=ABCDE&seed=1234');
+    await page.goto('/table/?new=1&gameId=ABCDE&seed=1234&seats=4');
 
     await steps.step('hole-in-the-centre', {
       description: 'The zombie hole is in the centre of an empty field',

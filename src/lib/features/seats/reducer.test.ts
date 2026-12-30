@@ -36,7 +36,7 @@ describe('seat/taken', () => {
   });
   it('uses payload.uid as the occupant when the host appends for a tap or a phone', () => {
     const s = reduce([created(), event('seat/taken', { seat: 'bottom-1', uid: 'table:bottom-1' }), event('seat/taken', { seat: 'top-1', uid: 'phone:abc', name: 'Bo' })]);
-    expect(s.seats.map((x) => x.uid)).toEqual(['table:bottom-1', null, 'phone:abc', null]);
+    expect(s.seats.map((x) => x.uid)).toEqual(['table:bottom-1', null, null, 'phone:abc', null, null]);
     expect(s.diagnostics).toEqual([]);
   });
   it('rejects a second seat for the same occupant', () => {
@@ -142,5 +142,67 @@ describe('seat/taken by an AI player', () => {
   it('is forgotten when the seat is left', () => {
     const s = reduce([created(), event('seat/taken', { seat: 'top-1', uid: 'ai:top-1', ai: 'careful' }), event('seat/left', { uid: 'ai:top-1' })]);
     expect(s.seats.find((seat) => seat.id === 'top-1')).toEqual({ id: 'top-1', uid: null, name: null });
+  });
+});
+
+describe('a table of four that grows', () => {
+  const ids = (s: { seats: { id: string }[] }) => s.seats.map((x) => x.id);
+  it('stays at four while only the short edges are sat at', () => {
+    const s = reduce([created(), event('seat/taken', { seat: 'left-1', uid: 'table:left-1' }), event('seat/taken', { seat: 'right-1', uid: 'table:right-1' })]);
+    expect(ids(s)).toEqual(['bottom-1', 'right-1', 'top-1', 'left-1']);
+    expect(s.grown).toBe(false);
+  });
+  it('becomes a table of six when a long edge is sat at, and nobody moves', () => {
+    const four = reduce([created(), event('seat/taken', { seat: 'left-1', uid: 'table:left-1' })]);
+    const s = reduce([created(), event('seat/taken', { seat: 'left-1', uid: 'table:left-1' }), event('seat/taken', { seat: 'top-1', uid: 'table:top-1' })]);
+    expect(ids(s)).toEqual(['bottom-1', 'bottom-2', 'right-1', 'top-1', 'top-2', 'left-1']);
+    expect(s.grown).toBe(true);
+    expect(s.seats.filter((x) => x.uid).map((x) => x.id)).toEqual(['top-1', 'left-1']);
+    expect(s.hqs.find((h) => h.seat === 'left-1')).toEqual(four.hqs[0]);
+    expect(s.diagnostics).toEqual([]);
+  });
+  it('lets the new places be taken', () => {
+    const s = reduce([created(), event('seat/taken', { seat: 'bottom-1', uid: 'table:bottom-1' }), event('seat/taken', { seat: 'bottom-2', uid: 'table:bottom-2' }), event('seat/taken', { seat: 'top-2', uid: 'table:top-2' })]);
+    expect(s.hqs.map((h) => h.seat)).toEqual(['bottom-1', 'bottom-2', 'top-2']);
+    expect(s.diagnostics).toEqual([]);
+  });
+  it('has no second place on a long edge before one is sat at', () => {
+    const s = reduce([created(), event('seat/taken', { seat: 'bottom-2', uid: 'table:bottom-2' })]);
+    expect(s.diagnostics.map((d) => d.reason)).toEqual(['no such seat bottom-2']);
+  });
+  it('stays at four when it was created fixed, and takes no other word for it', () => {
+    const s = reduce([created('ABCDE', undefined, { table: 'fixed' }), event('seat/taken', { seat: 'bottom-1', uid: 'table:bottom-1' })]);
+    expect(ids(s)).toEqual(['bottom-1', 'right-1', 'top-1', 'left-1']);
+    expect(s.fixedSeats).toBe(true);
+    expect(reduce([created('ABCDE', undefined, { table: 'round' })]).diagnostics[0].reason).toBe('a table of four grows unless it is fixed');
+  });
+});
+
+describe('seat/swapped', () => {
+  const seated = () => [created(), event('seat/taken', { seat: 'bottom-1', uid: 'table:bottom-1', name: 'Ada' })];
+  it('moves a player to the other place on a long edge, with headquarters, general and purse', () => {
+    const there = reduce([created('ABCDE', { bottom: 2, top: 2, left: 1, right: 1 }), event('seat/taken', { seat: 'bottom-2', uid: 'table:bottom-2', name: 'Ada' })]);
+    const s = reduce([...seated(), event('seat/swapped', { seat: 'bottom-1', uid: 'table:bottom-2' })]);
+    expect(s.seats.find((x) => x.id === 'bottom-1')).toEqual({ id: 'bottom-1', uid: null, name: null });
+    expect(s.seats.find((x) => x.id === 'bottom-2')).toEqual({ id: 'bottom-2', uid: 'table:bottom-2', name: 'Ada' });
+    expect(s.hqs).toEqual(there.hqs);
+    expect(s.generals).toEqual(there.generals);
+    expect(s.purses).toEqual(there.purses);
+    expect(s.diagnostics).toEqual([]);
+  });
+  it('leaves the place it came from free for another, and goes back again', () => {
+    const s = reduce([...seated(), event('seat/swapped', { seat: 'bottom-1', uid: 'table:bottom-2' }), event('seat/taken', { seat: 'bottom-1', uid: 'table:bottom-1' })]);
+    expect(s.hqs.map((h) => h.seat)).toEqual(['bottom-2', 'bottom-1']);
+    const back = reduce([...seated(), event('seat/swapped', { seat: 'bottom-1', uid: 'table:bottom-2' }), event('seat/swapped', { seat: 'bottom-2', uid: 'table:bottom-1' })]);
+    expect(back.hqs).toEqual(reduce(seated()).hqs);
+    expect(back.seats).toEqual(reduce(seated()).seats);
+  });
+  it('is refused when the other place is taken, on a short edge, at an empty seat, and once the battle has begun', () => {
+    const reason = (...more: ReturnType<typeof event>[]) => reduce([...seated(), ...more]).diagnostics.map((d) => d.reason);
+    expect(reason(event('seat/taken', { seat: 'bottom-2', uid: 'table:bottom-2' }), event('seat/swapped', { seat: 'bottom-1', uid: 'table:bottom-2' }))).toEqual(['seat bottom-2 is taken']);
+    expect(reason(event('seat/taken', { seat: 'left-1', uid: 'table:left-1' }), event('seat/swapped', { seat: 'left-1' }))).toEqual(['no other place on the edge of left-1']);
+    expect(reason(event('seat/swapped', { seat: 'top-1' }))).toEqual(['nobody sits at top-1']);
+    expect(reason(event('game/started', { seat: 'bottom-1', tick: 0 }), event('seat/swapped', { seat: 'bottom-1', uid: 'table:bottom-2' }))).toEqual(['seats are swapped before the battle']);
+    expect(reduce([created('ABCDE', undefined, { table: 'fixed' }), event('seat/taken', { seat: 'bottom-1', uid: 'table:bottom-1' }), event('seat/swapped', { seat: 'bottom-1' })]).diagnostics.map((d) => d.reason)).toEqual(['no other place on the edge of bottom-1']);
   });
 });

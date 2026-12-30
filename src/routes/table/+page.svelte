@@ -44,6 +44,7 @@
   import { manualClock } from '$lib/game/debug';
   import type { GameEventType } from '$lib/game/events';
   import { layoutOf, seatsFor, type Seat, type SeatId } from '$lib/tabletop/seats';
+  import { other } from '$features/seats/reducer';
   import { mmPerPx, otherDiagonal, pxFor, readDiagonalInches, writeDiagonalInches } from '$lib/tabletop/screen';
 
   let game = $state<Game | null>(null);
@@ -68,8 +69,7 @@
   /** Lays the table for the other number of seats. Offered only while nobody has sat down, since it clears the table. */
   function relay() {
     const query = new URLSearchParams(location.search);
-    if (six) query.delete('seats');
-    else query.set('seats', '6');
+    query.set('seats', six ? '4' : '6');
     if (gameState.researchOff) query.set('research', 'off');
     if (gameState.hungerOff) query.set('hunger', 'off');
     if (gameState.flatPrices) query.set('prices', 'flat');
@@ -151,6 +151,15 @@
     }
   });
 
+  // A player on a long edge may move to the other place on it while that is free and the battle has not begun.
+  const swapping = (seat: Seat) => {
+    const to = other(seat.id);
+    const mine = gameState.seats.find((s) => s.id === seat.id);
+    if (view.phase !== 'lobby' || !to || !mine?.uid || mine.ai) return null;
+    const there = gameState.seats.find((s) => s.id === to);
+    if (!there || there.uid) return null;
+    return () => command('seat/swapped', { seat: seat.id, uid: `table:${to}` });
+  };
   const join = (seat: Seat) => command('seat/taken', { seat: seat.id, uid: `table:${seat.id}` });
   // An AI player takes a seat as a person does; from then on the table plays for it.
   const seatAi = (seat: Seat, model: AiModel) => command('seat/taken', { seat: seat.id, uid: `ai:${seat.id}`, ai: model });
@@ -257,8 +266,10 @@
   function again() {
     const query = new URLSearchParams(location.search);
     query.set('new', '1');
-    // The new table is laid as this one was.
-    if (six) query.set('seats', '6');
+    // The new table is laid as this one was: one that grew from four starts at four again.
+    if (gameState.fixedSeats) query.set('seats', '4');
+    else if (six && !gameState.grown) query.set('seats', '6');
+    else query.delete('seats');
     if (gameState.researchOff) query.set('research', 'off');
     if (gameState.hungerOff) query.set('hunger', 'off');
     if (gameState.flatPrices) query.set('prices', 'flat');
@@ -454,19 +465,22 @@
       onagain={view.phase === 'lost' || view.phase === 'won' || view.phase === 'abandoned' ? again : null}
       canjoin={!awaiting && (view.phase === 'lobby' || view.phase === 'playing')}
       onjoin={join}
+      onswap={swapping(seat)}
       onai={seatAi}
     />
   {/each}
 
   {#if view.phase === 'lobby' && gameState.seats.length > 0 && !gameState.seats.some((s) => s.uid)}
-    <!-- Before anyone sits down: lay the table for four or for six. The sign reads the same from every side. -->
+    <!-- Before anyone sits down at a table laid for a fixed four, or for six: lay it for the other number. A table opened plainly has no such control: it becomes one of six when a long edge is sat at. -->
     <!-- And say how big this screen is, so that controls are the size of a fingertip on it. -->
-    <button class="relay screen" data-testid="screen-size" data-diagonal={diagonal} data-target={target} aria-label={`This screen is ${diagonal} inches; tap if it is ${otherDiagonal(diagonal)}`} onclick={resize}>
+    <button class="relay" class:screen={gameState.fixedSeats || six} data-testid="screen-size" data-diagonal={diagonal} data-target={target} aria-label={`This screen is ${diagonal} inches; tap if it is ${otherDiagonal(diagonal)}`} onclick={resize}>
       <Icon name={diagonal === 27 ? 'screen-small' : 'screen-large'} size="2.2em" />
     </button>
+    {#if gameState.fixedSeats || six}
     <button class="relay" data-testid="seats-toggle" data-seats={seats.length} aria-label={six ? 'Lay the table for four seats' : 'Lay the table for six seats'} onclick={relay}>
       <Icon name={six ? 'seats4' : 'seats6'} size="2.2em" />
     </button>
+    {/if}
   {/if}
 
   {#if awaiting}

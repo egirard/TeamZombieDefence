@@ -321,3 +321,15 @@ Added splashscreen2 - thanks for catching the typo.  also changed the imagery us
 push and commit
 
 `OUTCOME: Pushed 060 and 061 to origin/main.`
+
+## 51
+
+let's make the game startup less confusing.  start with the four seat mode, and when a player joins on one of the long axes switch to the six player layout.  for the players on the sides, give them a "swap" to switch to the other location on that side (in case they are closer to that position.)  Also, what is the second button near the centre supposed to do?
+
+`OUTCOME: Slice 062 committed (not pushed): a table opens with four seats and no seats control; a seat taken on a long edge makes it six; a player on a long edge swaps to the free place on that side before the battle (RQ-75). The second button near the centre says how big the screen is (27 or 55 inches) so controls are fingertip-sized; it now sits at the hole alone. Earlier scenarios open a fixed table of four (?seats=4).`
+
+## 52
+
+are we able to play in lobby OR firebase mode at this point?  If so, then we should prefer lobby and use that for multi-player unless the game was launched from gameroom.
+
+`OUTCOME: Yes, both work, and that is already how a table is chosen: a table that shares a battle (the first page's shared-table control, a code, or the QR code) goes through Lobby; Firebase is used only for a Gameroom launch. Nothing changed.`

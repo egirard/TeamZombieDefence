@@ -1,6 +1,6 @@
 <script lang="ts">
   // Inline SVG icons. Every icon is direction-agnostic and carries no text.
-  interface Props { name: 'sit' | 'player' | 'robot' | 'careless' | 'careful' | 'table' | 'play' | 'again' | 'coin' | 'sword' | 'spear' | 'skull' | 'hole' | 'bow' | 'wave' | 'ditch' | 'wall' | 'net' | 'flame' | 'pause' | 'flag' | 'yes' | 'no' | 'seats4' | 'seats6' | 'screen-small' | 'screen-large' | 'research' | 'lock' | 'up' | 'becomes'; size?: string }
+  interface Props { name: 'sit' | 'player' | 'robot' | 'careless' | 'careful' | 'table' | 'play' | 'again' | 'coin' | 'sword' | 'spear' | 'skull' | 'hole' | 'bow' | 'wave' | 'ditch' | 'wall' | 'net' | 'flame' | 'pause' | 'flag' | 'yes' | 'no' | 'seats4' | 'seats6' | 'screen-small' | 'screen-large' | 'research' | 'lock' | 'up' | 'becomes' | 'swap'; size?: string }
   let { name, size = '1.6em' }: Props = $props();
 </script>
 
@@ -20,6 +20,9 @@
     <rect x="4" y="8" width="16" height="12" rx="2.5" /><path d="M12 8V4" /><circle cx="12" cy="3.2" r="1" fill="currentColor" /><circle cx="8.8" cy="13" r="1.7" /><circle cx="15.2" cy="13" r="1.7" /><path d="M9.5 17.3h5" />
   {:else if name === 'table'}
     <rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="12" cy="12" r="4" />
+  {:else if name === 'swap'}
+    <!-- Two arrows passing each other: change places along the edge. -->
+    <path d="M4 8h15" /><path d="M15 4l4 4-4 4" /><path d="M20 16H5" /><path d="M9 12l-4 4 4 4" />
   {:else if name === 'play'}
     <path d="M7 4l13 8-13 8z" fill="currentColor" />
   {:else if name === 'again'}

@@ -49,7 +49,7 @@ function readWaves(search: string): number | null {
   return Number.isInteger(n) && n > 0 ? n : null;
 }
 
-/** `?seats=6` asks for the table of six seats, two on each long edge. Anything else means four. */
+/** `?seats=6` asks for the table of six seats, two on each long edge, from the start. Anything else means four. */
 function readLayout(search: string): SeatLayout {
   return new URLSearchParams(search).get('seats') === '6' ? SIX_LAYOUT : DEFAULT_LAYOUT;
 }
@@ -100,6 +100,9 @@ const readLoosePacks = (search: string) => new URLSearchParams(search).get('pack
 /** `?programme=tiers` asks for a battle of the seven waves by tiers, each bringing a new kind, in place of the levels. */
 const readTiered = (search: string) => new URLSearchParams(search).get('programme') === 'tiers';
 
+/** `?seats=4` asks for a table of four that stays at four, whoever sits where. */
+const readFixedSeats = (search: string) => new URLSearchParams(search).get('seats') === '4';
+
 /** A fresh seed for a new game. Drawn here, at the edge of the app; the game itself only ever sees the seed. */
 function randomSeed(): number {
   return crypto.getRandomValues(new Uint32Array(1))[0] || 1;
@@ -133,7 +136,7 @@ export async function openGame(options: OpenGameOptions): Promise<Game> {
   }
   if (!gameId) throw new Error('no game to open');
   // Drop one-shot parameters so a reload resumes this game instead of creating another.
-  if (query.has('new') || query.has('ai') || query.has('seed') || query.has('gameId') || query.has('waves') || query.has('from') || query.has('research') || query.has('hunger') || query.has('purse') || query.has('prices') || query.has('courage') || query.has('pits') || query.has('arrows') || query.has('archers') || query.has('wander') || query.has('packs') || query.has('programme')) {
+  if (query.has('new') || query.has('ai') || query.has('seed') || query.has('gameId') || query.has('waves') || query.has('from') || query.has('research') || query.has('hunger') || query.has('purse') || query.has('prices') || query.has('courage') || query.has('pits') || query.has('arrows') || query.has('archers') || query.has('wander') || query.has('packs') || query.has('programme') || query.has('seats')) {
     // Opening a Lobby room may have changed the address (the room's code in place of `new`, the sign-in's answer taken out): what is
     // dropped is dropped from the address as it is now.
     const now = new URLSearchParams(location.search);
@@ -213,7 +216,7 @@ export async function openGame(options: OpenGameOptions): Promise<Game> {
     const waves = readWaves(search);
     const firstWave = readFirstWave(search);
     const purse = readPurse(search);
-    await game.append('game/created', { gameId, seats: layout, seed: seedForNewGame, ...(waves ? { waves } : {}), ...(firstWave ? { firstWave } : {}), ...(readResearchOff(search) ? { research: 'off' } : {}), ...(readHungerOff(search) ? { hunger: 'off' } : {}), ...(purse !== null ? { purse } : {}), ...(readPrices(search) ? { prices: readPrices(search) } : {}), ...(readTimid(search) ? { courage: 'off' } : {}), ...(readShallow(search) ? { pits: 'off' } : {}), ...(readQuivers(search) ? { arrows: 'counted' } : {}), ...(readFearedArchers(search) ? { archers: 'feared' } : {}), ...(readAimless(search) ? { wander: 'aimless' } : {}), ...(readLoosePacks(search) ? { packs: 'loose' } : {}), ...(readTiered(search) ? { programme: 'tiers' } : {}) });
+    await game.append('game/created', { gameId, seats: layout, seed: seedForNewGame, ...(waves ? { waves } : {}), ...(firstWave ? { firstWave } : {}), ...(readResearchOff(search) ? { research: 'off' } : {}), ...(readHungerOff(search) ? { hunger: 'off' } : {}), ...(purse !== null ? { purse } : {}), ...(readPrices(search) ? { prices: readPrices(search) } : {}), ...(readTimid(search) ? { courage: 'off' } : {}), ...(readShallow(search) ? { pits: 'off' } : {}), ...(readQuivers(search) ? { arrows: 'counted' } : {}), ...(readFearedArchers(search) ? { archers: 'feared' } : {}), ...(readAimless(search) ? { wander: 'aimless' } : {}), ...(readLoosePacks(search) ? { packs: 'loose' } : {}), ...(readTiered(search) ? { programme: 'tiers' } : {}), ...(readFixedSeats(search) ? { table: 'fixed' } : {}) });
     // The canned battle: the AI players asked for sit down and the first of them starts it.
     for (const { seat, ai } of ais) await game.append('seat/taken', { seat, uid: `ai:${seat}`, ai });
     if (ais.length > 0) await game.append('game/started', { seat: ais[0].seat, tick: 0 });

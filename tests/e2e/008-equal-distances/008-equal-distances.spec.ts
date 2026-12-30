@@ -17,7 +17,7 @@ test.describe('008 - Equal distances', () => {
       return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
     };
 
-    await page.goto('/table/?new=1&gameId=ABCDE&seed=1234');
+    await page.goto('/table/?new=1&gameId=ABCDE&seed=1234&seats=4');
 
     await steps.step('long-edge-seats-off-centre', {
       description: 'On the empty table the bottom seat is towards the left and the top seat towards the right; the side seats are at the middle of their edges',
