@@ -315,3 +315,9 @@ we need to have an icon and a favicon.  please review the three files in static 
 Added splashscreen2 - thanks for catching the typo.  also changed the imagery used.  please evaluate
 
 `OUTCOME: Both new pictures are good: the title reads "Defence" and the cone and football zombies are gone. Slice 061 committed (not pushed): the second splash picture is the background of the first page, with the controls over it near the bottom, and the second larger icon replaces the first at icons/icon-1024.jpg. Originals in art/.`
+
+## 50
+
+push and commit
+
+`OUTCOME: Pushed 060 and 061 to origin/main.`
