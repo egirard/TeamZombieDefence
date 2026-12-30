@@ -3,7 +3,7 @@ import { advanceTo } from '$lib/game/sim';
 import type { GameState, WorkState, ZombieState } from '$lib/game/state';
 import { battle, resetSequence } from '$lib/game/test-fixtures';
 import { distanceToSegment, RAZE_REACH, WALL } from '$features/works/rules';
-import { BREAKER, kindOf, SHAMBLER, WAVES } from './sim';
+import { BREAKER, kindOf, SHAMBLER, TIER_WAVES } from './sim';
 
 beforeEach(resetSequence);
 
@@ -29,9 +29,9 @@ describe('breakers', () => {
     expect(RAZE_REACH.wall).toBe(20);
   });
   it('come with the sixth wave, the first zombie of it and every fifth after, and with the seventh', () => {
-    expect([0, 1, 2, 3, 4, 5].map((i) => kindOf(6, i))).toEqual(['breaker', 'runner', 'stalker', 'brute', 'digger', 'breaker']);
-    for (let wave = 1; wave <= 5; wave++) expect(WAVES[wave - 1].mix).not.toContain('breaker');
-    expect(WAVES[6].mix).toContain('breaker');
+    expect([0, 1, 2, 3, 4, 5].map((i) => kindOf(TIER_WAVES[6 - 1], i))).toEqual(['breaker', 'runner', 'stalker', 'brute', 'digger', 'breaker']);
+    for (let wave = 1; wave <= 5; wave++) expect(TIER_WAVES[wave - 1].mix).not.toContain('breaker');
+    expect(TIER_WAVES[6].mix).toContain('breaker');
   });
   it('walk straight to the nearest point of a standing wall within 140 units, and stop 20 units from its line', () => {
     let s = advanceTo(field([breaker(730, 400)], [wall()]), 10);

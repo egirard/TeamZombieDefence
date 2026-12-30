@@ -3,7 +3,7 @@ import type { GameEvent } from '$lib/game/events';
 import type { GameState, SeatState } from '$lib/game/state';
 import { parseSeatId, seatsFor, type SeatLayout } from '$lib/tabletop/seats';
 import { raiseHq } from '$features/hq/reducer';
-import { WAVES } from '$features/zombies/sim';
+import { programme } from '$features/zombies/sim';
 import { isAiModel } from '$features/ai/players';
 
 // A reducer step returns the new state, a string diagnostic, or null to say "not mine".
@@ -11,13 +11,16 @@ export function reduceSeats(state: GameState, event: GameEvent): GameState | str
   switch (event.type) {
     case 'game/created': {
       if (state.gameId) return 'game already created';
-      const { gameId, seats, seed, waves, firstWave, research, hunger, purse, prices, courage, pits, arrows, archers, wander, packs } = event.payload as { gameId?: string; seats?: SeatLayout; seed?: number; waves?: number; firstWave?: number; research?: string; hunger?: string; purse?: number; prices?: string; courage?: string; pits?: string; arrows?: string; archers?: string; wander?: string; packs?: string };
+      const { gameId, seats, seed, waves, firstWave, research, hunger, purse, prices, courage, pits, arrows, archers, wander, packs, programme: asked } = event.payload as { gameId?: string; seats?: SeatLayout; seed?: number; waves?: number; firstWave?: number; research?: string; hunger?: string; purse?: number; prices?: string; courage?: string; pits?: string; arrows?: string; archers?: string; wander?: string; packs?: string; programme?: string };
       if (!gameId || !seats) return 'game/created needs gameId and seats';
       if (!Number.isInteger(seed) || seed! <= 0) return 'game/created needs a positive integer seed';
-      // A battle is the full set of waves unless the game was created as a shorter one.
-      if (waves !== undefined && (!Number.isInteger(waves) || waves < 1 || waves > WAVES.length)) return `a battle has 1 to ${WAVES.length} waves`;
+      // A battle goes through the levels unless the game was created as one by tiers.
+      if (asked !== undefined && asked !== 'tiers') return 'a battle goes through the levels unless it is one by tiers';
+      const all = programme(asked === 'tiers').length;
+      // And it is all of them unless the game was created as a shorter one.
+      if (waves !== undefined && (!Number.isInteger(waves) || waves < 1 || waves > all)) return `a battle has 1 to ${all} waves`;
       // And it begins with the first wave unless it was created to begin with a later one.
-      if (firstWave !== undefined && (!Number.isInteger(firstWave) || firstWave < 1 || firstWave > (waves ?? WAVES.length))) return 'a battle begins with one of its own waves';
+      if (firstWave !== undefined && (!Number.isInteger(firstWave) || firstWave < 1 || firstWave > (waves ?? all))) return 'a battle begins with one of its own waves';
       // Research is part of a battle unless the game was created without it.
       if (research !== undefined && research !== 'off') return 'research is on unless it is off';
       // And so is hunger.
@@ -39,7 +42,7 @@ export function reduceSeats(state: GameState, event: GameEvent): GameState | str
       // Each recruit of a kind makes the next dearer unless the game was created with flat prices.
       if (prices !== undefined && prices !== 'flat' && prices !== 'waves') return 'prices rise with each recruit unless they are flat, or fall back with the waves';
       const seatStates: SeatState[] = seatsFor(seats).map((s) => ({ id: s.id, uid: null, name: null }));
-      return { ...state, gameId, hostUid: event.actorUid, seed: seed!, seats: seatStates, waves: waves ?? WAVES.length, firstWave: firstWave ?? 1, researchOff: research === 'off', hungerOff: hunger === 'off', startingPurse: purse ?? STARTING_PURSE, flatPrices: prices === 'flat', pricesFall: prices === 'waves', timid: courage === 'off', shallow: pits === 'off', quivers: arrows === 'counted', fearedArchers: archers === 'feared', aimless: wander === 'aimless', loosePacks: packs === 'loose' };
+      return { ...state, gameId, hostUid: event.actorUid, seed: seed!, seats: seatStates, waves: waves ?? all, firstWave: firstWave ?? 1, researchOff: research === 'off', hungerOff: hunger === 'off', startingPurse: purse ?? STARTING_PURSE, flatPrices: prices === 'flat', pricesFall: prices === 'waves', timid: courage === 'off', shallow: pits === 'off', quivers: arrows === 'counted', fearedArchers: archers === 'feared', aimless: wander === 'aimless', loosePacks: packs === 'loose', tiered: asked === 'tiers' };
     }
     // The occupant is `payload.uid` when the host appends on behalf of a table tap or a phone
     // intent, and the actor otherwise (a client that appends its own events, e.g. Firebase).

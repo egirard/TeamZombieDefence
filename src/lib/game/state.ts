@@ -199,10 +199,18 @@ export interface GameState {
   /** How many zombies have come out of the hole, and the tick the next one is due (0: none is due). */
   emerged: number;
   nextEmergence: number;
-  /** How many waves this battle has, the wave that is out or coming out (1-based; 0 before the battle), and how many of it are still in the hole. */
+  /** How many waves this battle has (one more each time a level is played again), the wave that is out or coming out (1-based; 0 before the battle), and how many of it are still in the hole. */
   waves: number;
   wave: number;
   waveLeft: number;
+  /** The level the wave that is out is of (1-based; 0 before the battle): the same as `wave` until a level is played again. */
+  level: number;
+  /** While a level is being played again: the kind it adds. */
+  extra: ZombieKind | null;
+  /** The kinds levels have been played again with so far: each answers the players' works once in a battle. */
+  met: ZombieKind[];
+  /** A battle by tiers: seven waves, each bringing a kind no wave before it had, as battles were before the levels. */
+  tiered: boolean;
   /** How many zombies the wave that is out has in all: it is sized for the seats taken when it begins. */
   waveSize: number;
   /** The tick at which the current wave began: the battle's start for the first, the end of the lull for the others. */
@@ -253,6 +261,10 @@ export function initialState(): GameState {
     waves: 0,
     wave: 0,
     waveLeft: 0,
+    level: 0,
+    extra: null,
+    met: [],
+    tiered: false,
     waveSize: 0,
     waveBegan: 0,
     firstWave: 1,

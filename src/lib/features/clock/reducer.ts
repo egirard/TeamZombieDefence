@@ -1,7 +1,7 @@
 import type { GameEvent } from '$lib/game/events';
 import { streamStart } from '$lib/game/random';
 import type { GameState } from '$lib/game/state';
-import { FIRST_EMERGENCE, waveSize } from '$features/zombies/sim';
+import { FIRST_EMERGENCE, programme, waveSize } from '$features/zombies/sim';
 
 // Starting the battle and recording that its clock has run. The reducer has already advanced
 // the simulation to the event's tick before this step sees it (see reduce.ts).
@@ -20,8 +20,11 @@ export function reduceClock(state: GameState, event: GameEvent): GameState | str
         rng: { wander: streamStart(state.seed, 'wander') },
         nextEmergence: FIRST_EMERGENCE,
         wave: state.firstWave,
-        waveLeft: waveSize(state.firstWave, state.hqs.length),
-        waveSize: waveSize(state.firstWave, state.hqs.length),
+        level: state.firstWave,
+        extra: null,
+        met: [],
+        waveLeft: waveSize(programme(state.tiered)[state.firstWave - 1], state.hqs.length),
+        waveSize: waveSize(programme(state.tiered)[state.firstWave - 1], state.hqs.length),
         waveBegan: 0
       };
     }

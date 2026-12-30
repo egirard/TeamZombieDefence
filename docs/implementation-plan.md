@@ -535,6 +535,15 @@ Landed in two commits.
 - Balance: the careful seats win 23 of the 30 scripted battles (4 of 10 at a table of four). Left as it is: the waves change next.
 - The earlier scenarios ask for loose packs through the scenario helper, or on their own addresses, and did not change.
 
+### Slice 58: Levels
+
+- Player-visible: a battle is nine levels (shamblers; shamblers twice as fast; stalkers; shamblers and stalkers; with brutes; stalkers and brutes; brutes; three times the shamblers; three times the brutes) in place of seven waves by tiers. A level of the first seven is played again with ladder zombies and then with breakers when a wall is on the field, and with diggers when a ditch is, each once in a battle; the count of waves at every seat grows as it does. A wave that brings nothing new is announced by pictures of what it is made of.
+- Rules: Emerging in [rules.md](rules.md), RQ-74; G-36 in [open-questions.md](open-questions.md); [zombies.md](zombies.md). `LEVELS`, `CLIMB`, `ANSWERS`, `repeatDue`, `waveOut`, `kindOf`, `newcomers` and `kindsOut` in `src/lib/features/zombies/sim.ts`; `level`, `extra` and `met` in the state, and `waves` grows with each level played again. `tiered`, from `programme: 'tiers'` on `game/created` (`?programme=tiers`), is the battle of seven waves (`TIER_WAVES`).
+- Scenario 056: a lone seat sets a wall builder and a ditch digger to work at the start; the first level is played again with ladder zombies (2/10), with breakers (3/11) and with diggers (4/12), each announced, and the fifth wave is the second level, twenty shamblers one every 20 ticks, announced by a shambler and no name.
+- Unit tests (`zombies/sim.test.ts`, `seats/reducer.test.ts`): the nine levels and their numbers; in order with nothing built; what each announces; the answers and their order; no repeat after the seventh or by tiers; the mix of a level played again; a wall and a ditch through a battle; a short battle not won before its repeats are out; the option. The tests of the tiers read `TIER_WAVES`.
+- Balance: the careful seats win 14 of the 30 scripted battles (2 of 10 alone). Not retuned (see Balance in rules.md).
+- Not done, and said in the prompt to be coming: changed characteristics, more kinds, upgraded versions of kinds.
+
 ## Definition of complete
 
 Every slice above has landed with its scenario; four players can fight a full set of waves to a win or a loss on a 27" and a 55" table; every zombie tier, defender and work in [rules.md](rules.md) is implemented and none is marked planned; a reload at any moment restores the same battle.

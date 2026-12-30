@@ -6,15 +6,15 @@ Distances are in field units (the field is 1600 by 900) and times in ticks (10 t
 
 ## At a glance
 
-| Tier | Zombie | First wave | Speed | Health | Notices at | Runs from a fighter within | Bounty | What sets it apart |
+| Tier | Zombie | Comes with | Speed | Health | Notices at | Runs from a fighter within | Bounty | What sets it apart |
 |---|---|---|---|---|---|---|---|---|
-| 1 | Shambler | 1 | 1.2 | 2 | 90 | 60 | 2 | Nothing: the plain zombie |
-| 2 | Runner | 2 | 1.5 | 2 | 140 | 93 | 3 | Faster, sees further |
-| 3 | Stalker | 3 | 1.6 | 2 | 160 | 107 | 4 | Fastest, sees furthest; keeps 50 units from death sites |
-| 4 | Brute | 4 | 1.3 | 10 | 140 | never | 6 | Big; goes for fighters instead of running |
-| 5 | Digger | 5 | 1.3 | 2 | 140 | 93 | 4 | Fills ditches in; cannot be caught in a pit |
-| 6 | Breaker | 6 | 1.3 | 2 | 140 | 93 | 4 | Breaks walls down |
-| 7 | Ladder zombie | 7 | 1.3 | 2 | 140 | 93 | 4 | Holds a ladder over a wall for the others |
+| 1 | Shambler | level 1 | 1.2 | 2 | 90 | 60 | 2 | Nothing: the plain zombie |
+| 2 | Runner | battles by tiers only | 1.5 | 2 | 140 | 93 | 3 | Faster, sees further |
+| 3 | Stalker | level 3 | 1.6 | 2 | 160 | 107 | 4 | Fastest, sees furthest; keeps 50 units from death sites |
+| 4 | Brute | level 5 | 1.3 | 10 | 140 | never | 6 | Big; goes for fighters instead of running |
+| 5 | Digger | a level played again for a ditch | 1.3 | 2 | 140 | 93 | 4 | Fills ditches in; cannot be caught in a pit |
+| 6 | Breaker | a level played again for a wall, second | 1.3 | 2 | 140 | 93 | 4 | Breaks walls down |
+| 7 | Ladder zombie | a level played again for a wall, first | 1.3 | 2 | 140 | 93 | 4 | Holds a ladder over a wall for the others |
 
 Every zombie strikes for **1 damage every 20 ticks**, whatever it strikes: no tier hits harder or faster than another. Every zombie but the brute has a body 12 units in radius; the brute's is 16.
 
@@ -37,7 +37,7 @@ These hold for all seven tiers unless a tier says otherwise.
 
 ### Tier 1: shambler
 
-Slow (1.2), short-sighted (90), 2 health, bounty 2. It has no ability of its own: everything above and nothing more. Wave 1 is all shamblers, two in three of wave 2, and a third and a quarter of waves 3 and 4. Green.
+Slow (1.2), short-sighted (90), 2 health, bounty 2. It has no ability of its own: everything above and nothing more. Levels 1, 2 and 8 are all shamblers; they are half of level 4 and a third of level 5. Green.
 
 ### Tier 2: runner
 
@@ -65,19 +65,23 @@ A shambler at speed 1.3 that notices at 140. Bounty 4. A standing wall in sight 
 
 ## How they arrive
 
-Seven waves, each bringing one new tier, with a lull of 200 ticks between. For one seat (a larger table gets half as many again for each further seat, as much faster):
+Nine levels, a wave each, with a lull of 200 ticks between. For one seat (a larger table gets half as many again for each further seat, as much faster):
 
-| Wave | Zombies | One every | Made of, in repeating order |
+| Level | Zombies | One every | Made of, in repeating order |
 |---|---|---|---|
 | 1 | 10 | 40 ticks | shambler |
-| 2 | 14 | 32 ticks | shambler, shambler, runner |
-| 3 | 18 | 26 ticks | shambler, runner, stalker |
-| 4 | 22 | 20 ticks | shambler, runner, stalker, brute |
-| 5 | 26 | 14 ticks | digger, runner, stalker, brute |
-| 6 | 30 | 12 ticks | breaker, runner, stalker, brute, digger |
-| 7 | 34 | 10 ticks | ladder zombie, stalker, brute, digger, breaker |
+| 2 | 20 | 20 ticks | shambler (the first level at twice the rate) |
+| 3 | 18 | 26 ticks | stalker |
+| 4 | 22 | 20 ticks | shambler, stalker |
+| 5 | 26 | 14 ticks | shambler, stalker, brute |
+| 6 | 30 | 12 ticks | stalker, brute |
+| 7 | 34 | 10 ticks | brute |
+| 8 | 30 | 13 ticks | shambler (three times the first level) |
+| 9 | 102 | 3 ticks | brute (three times the seventh) |
 
-The battle is won when the seventh wave is cleared. There is no wave after it and no tier above the ladder zombie.
+**Levels played again.** Ladder zombies, breakers and diggers are in no level. When one of the first seven levels is over and a wall is on the field, that level is played again with ladder zombies as every fourth zombie, and then again with breakers; when a ditch is on the field, again with diggers. Each comes once in a battle and makes it a wave longer, so a battle is 9 to 12 waves.
+
+The battle is won when the last wave is cleared. Runners come in no level: only in a battle by tiers (`?programme=tiers`), the seven waves of 10 to 34 zombies that each brought one new tier, as battles were before the levels (see rules.md, Emerging).
 
 ## What stands out
 
@@ -85,10 +89,10 @@ Observations on the set as it is, as a starting point:
 
 - **Only the brute is tough.** Six of the seven tiers have 2 health and fall to two blows or two arrows. Difficulty comes from numbers and pace, not from any zombie being harder to kill.
 - **No zombie hits harder.** All strike for 1 every 20 ticks. A headquarters, a sentry or an archer is worn down at the same rate by a shambler as by a brute.
-- **Tiers 5 to 7 are one zombie with three jobs.** Digger, breaker and ladder zombie share every number and differ only in the work they go for. At a table that builds no ditches or walls they are slow runners.
+- **Tiers 5 to 7 are one zombie with three jobs.** Digger, breaker and ladder zombie share every number and differ only in the work they go for. A table that builds no ditches or walls never meets them.
 - **Nothing strikes from a distance**, and nothing answers archers, net-throwers or flamethrowers in particular.
-- **A tier is the same zombie in every wave.** A shambler in wave 4 is the shambler of wave 1: there are no levels within a kind.
-- **The seventh wave is the end.** There is no final zombie and no wave that mixes all seven.
+- **A tier is the same zombie in every level.** A shambler in level 8 is the shambler of level 1: there are no upgraded versions of a kind yet.
+- **The end is numbers.** The last two levels are three times the shamblers and three times the brutes; there is no final zombie.
 
 ## The upgrades as they are
 

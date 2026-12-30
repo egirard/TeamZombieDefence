@@ -4,7 +4,7 @@ import type { GameState, HqState, WorkState, ZombieState } from '$lib/game/state
 import { battle, resetSequence } from '$lib/game/test-fixtures';
 import { WALL } from '$features/works/rules';
 import { atLadder, climb, crosses, ladderOver, LADDER_REACH, laddersUp } from './ladders';
-import { kindOf, LADDER, SHAMBLER, WAVES } from './sim';
+import { kindOf, LADDER, SHAMBLER, TIER_WAVES } from './sim';
 
 beforeEach(resetSequence);
 
@@ -33,8 +33,8 @@ describe('ladder zombies', () => {
     expect(LADDER_REACH).toBe(30);
   });
   it('come with the seventh wave only, the first zombie of it and every fifth after', () => {
-    expect([0, 1, 2, 3, 4, 5].map((i) => kindOf(7, i))).toEqual(['ladder', 'stalker', 'brute', 'digger', 'breaker', 'ladder']);
-    for (let wave = 1; wave <= 6; wave++) expect(WAVES[wave - 1].mix).not.toContain('ladder');
+    expect([0, 1, 2, 3, 4, 5].map((i) => kindOf(TIER_WAVES[7 - 1], i))).toEqual(['ladder', 'stalker', 'brute', 'digger', 'breaker', 'ladder']);
+    for (let wave = 1; wave <= 6; wave++) expect(TIER_WAVES[wave - 1].mix).not.toContain('ladder');
   });
   it('walk straight to the nearest point of a standing wall within 140 units, stop 20 units from its line and stay', () => {
     let s = advanceTo(field([ladder(730, 400)], [wall()]), 10);

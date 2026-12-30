@@ -4,7 +4,7 @@ import { reduce } from '$lib/game/reduce';
 import { advanceTo } from '$lib/game/sim';
 import { battle, created, event, resetSequence } from '$lib/game/test-fixtures';
 import type { GameState, ZombieState } from '$lib/game/state';
-import { ANNOUNCE, announcing, horde, HUNGER, kindOf, LULL, nearestHq, newcomers, noticedHq, randomHeading, RUNNER, SHAMBLER, TURN, turned, waveEvery, WAVES, waveSize, woundZombies, ZOMBIE_NAMES } from './sim';
+import { ANNOUNCE, ANSWERS, announcing, CLIMB, horde, kindsOut, LEVELS, repeatDue, waveOut, HUNGER, kindOf, LULL, nearestHq, newcomers, noticedHq, randomHeading, RUNNER, SHAMBLER, TURN, turned, waveEvery, TIER_WAVES, waveSize, woundZombies, ZOMBIE_NAMES } from './sim';
 
 beforeEach(resetSequence);
 
@@ -125,13 +125,13 @@ describe('zombies emerging', () => {
 });
 
 describe('waves', () => {
-  it('are seven, each larger and faster than the one before', () => {
-    expect(WAVES.map((w) => [w.count, w.every])).toEqual([[10, 40], [14, 32], [18, 26], [22, 20], [26, 14], [30, 12], [34, 10]]);
+  it('by tiers are seven, each larger and faster than the one before', () => {
+    expect(TIER_WAVES.map((w) => [w.count, w.every])).toEqual([[10, 40], [14, 32], [18, 26], [22, 20], [26, 14], [30, 12], [34, 10]]);
     expect(LULL).toBe(200);
   });
   it('have a lull of 200 ticks between them, in which nothing comes out', () => {
     expect(advanceTo(battle(), 569)).toMatchObject({ emerged: 10, wave: 1 });
-    expect(advanceTo(battle(), 570)).toMatchObject({ emerged: 11, wave: 2, waveLeft: 13, nextEmergence: 602 });
+    expect(advanceTo(battle(), 570)).toMatchObject({ emerged: 11, wave: 2, level: 2, waveLeft: 19, nextEmergence: 590 });
   });
   it('end with the last: nothing more is due once it is out', () => {
     const short = { ...battle(), waves: 1 };
@@ -140,15 +140,103 @@ describe('waves', () => {
   });
 });
 
+describe('the levels', () => {
+  const work = (kind: 'wall' | 'ditch', id = 'w1') => ({ id, seat: 'bottom-1' as const, kind, ax: 100, ay: 100, bx: 100, by: 160, startedAt: 0, doneAt: 0, health: 5 });
+  /** The battle run on until `wave` waves have begun, with nothing on the field to stop it. */
+  const until = (start: GameState, wave: number) => {
+    let s = start;
+    while (s.wave < wave && s.phase === 'playing') s = advanceTo({ ...s, zombies: [] }, s.tick + 10);
+    return s;
+  };
+
+  it('are nine: shamblers, shamblers at twice the rate, stalkers, the two together, with brutes, stalkers and brutes, brutes, then three times the shamblers and three times the brutes', () => {
+    expect(LEVELS.map((w) => w.mix)).toEqual([['shambler'], ['shambler'], ['stalker'], ['shambler', 'stalker'], ['shambler', 'stalker', 'brute'], ['stalker', 'brute'], ['brute'], ['shambler'], ['brute']]);
+    expect(LEVELS.map((w) => [w.count, w.every])).toEqual([[10, 40], [20, 20], [18, 26], [22, 20], [26, 14], [30, 12], [34, 10], [30, 13], [102, 3]]);
+    expect(CLIMB).toBe(7);
+  });
+  it('have a second that lets shamblers out twice as fast as the first for as long, and an end of three times the first level and three times the brutes', () => {
+    const [first, second, , , , , brutes, many, last] = LEVELS;
+    expect([second.count, second.every]).toEqual([first.count * 2, first.every / 2]);
+    expect(many.count).toBe(first.count * 3);
+    expect(last.count).toBe(brutes.count * 3);
+    expect(waveEvery(last, waveSize(last, 6))).toBe(1);
+  });
+  it('have no runner, digger, breaker or ladder zombie of their own', () => {
+    expect(new Set(LEVELS.flatMap((w) => w.mix))).toEqual(new Set(['shambler', 'stalker', 'brute']));
+  });
+  it('are gone through in order when nothing is built, nine waves in all', () => {
+    const s = until(battle(), 9);
+    expect(s).toMatchObject({ wave: 9, level: 9, waves: 9, extra: null, met: [], waveSize: 102 });
+    expect(kindsOut(s)).toEqual(['brute']);
+  });
+  it('announce the stalker with the third and the brute with the fifth, and nothing new with the others', () => {
+    expect(LEVELS.map((_, i) => newcomers({ tiered: false, level: i + 1, extra: null }))).toEqual([['shambler'], [], ['stalker'], [], ['brute'], [], [], [], []]);
+    expect(kindsOut({ tiered: false, level: 5, extra: null })).toEqual(['shambler', 'stalker', 'brute']);
+  });
+  it('answer walls with ladder zombies and then breakers, and ditches with diggers, each once', () => {
+    expect(ANSWERS).toEqual([{ kind: 'ladder', to: 'wall' }, { kind: 'breaker', to: 'wall' }, { kind: 'digger', to: 'ditch' }]);
+    const at = (extra: Partial<GameState>) => repeatDue({ ...battle(), ...extra });
+    expect(at({})).toBe(null);
+    expect(at({ works: [work('wall')] })).toBe('ladder');
+    expect(at({ works: [work('wall')], met: ['ladder'] })).toBe('breaker');
+    expect(at({ works: [work('wall')], met: ['ladder', 'breaker'] })).toBe(null);
+    expect(at({ works: [work('ditch')] })).toBe('digger');
+    expect(at({ works: [work('ditch'), work('wall', 'w2')] })).toBe('ladder');
+    expect(at({ works: [work('ditch'), work('wall', 'w2')], met: ['ladder', 'breaker'] })).toBe('digger');
+    // With the wall gone again the breakers wait for the next one.
+    expect(at({ works: [work('ditch')], met: ['ladder'] })).toBe('digger');
+  });
+  it('are not played again after the seventh, nor in a battle by tiers', () => {
+    expect(repeatDue({ ...battle(), level: 7, works: [work('wall')] })).toBe('ladder');
+    expect(repeatDue({ ...battle(), level: 8, works: [work('wall')] })).toBe(null);
+    expect(repeatDue({ ...battle(1234, ['bottom-1'], { programme: 'tiers' }), works: [work('wall')] })).toBe(null);
+  });
+  it('play a level again with the kind added as every fourth zombie, the others in their own order', () => {
+    const again = waveOut({ tiered: false, level: 4, extra: 'ladder' });
+    expect(again).toMatchObject({ count: 22, every: 20, mix: ['shambler', 'stalker'], extra: 'ladder' });
+    expect(Array.from({ length: 9 }, (_, i) => kindOf(again, i))).toEqual(['ladder', 'shambler', 'stalker', 'shambler', 'ladder', 'stalker', 'shambler', 'stalker', 'ladder']);
+    expect(newcomers({ tiered: false, level: 4, extra: 'ladder' })).toEqual(['ladder']);
+    expect(kindsOut({ tiered: false, level: 4, extra: 'ladder' })).toEqual(['ladder', 'shambler', 'stalker']);
+  });
+  it('with a wall on the field play the first level again with ladder zombies, then again with breakers, then go on: two more waves', () => {
+    const start = { ...battle(), works: [work('wall')] };
+    const second = until(start, 2);
+    expect(second).toMatchObject({ wave: 2, level: 1, extra: 'ladder', met: ['ladder'], waves: 10, waveSize: 10, tick: 570 });
+    expect(second.zombies.map((z) => z.kind)).toEqual(['ladder']);
+    const third = until(second, 3);
+    expect(third).toMatchObject({ wave: 3, level: 1, extra: 'breaker', met: ['ladder', 'breaker'], waves: 11 });
+    const fourth = until(third, 4);
+    expect(fourth).toMatchObject({ wave: 4, level: 2, extra: null, met: ['ladder', 'breaker'], waves: 11, waveSize: 20 });
+    expect(until(fourth, 11)).toMatchObject({ wave: 11, level: 9, waves: 11 });
+  });
+  it('with a ditch dug during the third level play that level again with diggers', () => {
+    let s = until(battle(), 3);
+    expect(s).toMatchObject({ level: 3, extra: null });
+    s = until({ ...s, works: [work('ditch')] }, 4);
+    expect(s).toMatchObject({ wave: 4, level: 3, extra: 'digger', met: ['digger'], waves: 10, waveSize: 18 });
+    expect(until(s, 5)).toMatchObject({ wave: 5, level: 4, extra: null, waves: 10 });
+  });
+  it('are not won until the levels played again are out too', () => {
+    const short = { ...battle(1234, ['bottom-1'], { waves: 2 }), works: [work('ditch')] };
+    const again = until(short, 2);
+    expect(again).toMatchObject({ wave: 2, level: 1, extra: 'digger', waves: 3, phase: 'playing' });
+    const last = until(again, 3);
+    expect(last).toMatchObject({ wave: 3, level: 2, waves: 3 });
+    let s = last;
+    while (s.phase === 'playing' && s.tick < 5000) s = advanceTo({ ...s, zombies: [] }, s.tick + 10);
+    expect(s.phase).toBe('won');
+  });
+});
+
 describe('the horde', () => {
   it('is half as large again for every seat taken after the first', () => {
     expect([0, 1, 2, 3, 4, 6].map(horde)).toEqual([1, 1, 1.5, 2, 2.5, 3.5]);
-    expect([1, 2, 3, 4, 6].map((seats) => waveSize(1, seats))).toEqual([10, 15, 20, 25, 35]);
-    expect([1, 2, 3, 4, 6].map((seats) => waveSize(7, seats))).toEqual([34, 51, 68, 85, 119]);
+    expect([1, 2, 3, 4, 6].map((seats) => waveSize(TIER_WAVES[1 - 1], seats))).toEqual([10, 15, 20, 25, 35]);
+    expect([1, 2, 3, 4, 6].map((seats) => waveSize(TIER_WAVES[7 - 1], seats))).toEqual([34, 51, 68, 85, 119]);
   });
   it('comes as much faster as it is larger, so a wave lasts as long at any table', () => {
-    expect([10, 15, 20, 25, 35].map((size) => waveEvery(1, size))).toEqual([40, 27, 20, 16, 11]);
-    expect([34, 51, 68, 85, 119].map((size) => waveEvery(7, size))).toEqual([10, 7, 5, 4, 3]);
+    expect([10, 15, 20, 25, 35].map((size) => waveEvery(TIER_WAVES[1 - 1], size))).toEqual([40, 27, 20, 16, 11]);
+    expect([34, 51, 68, 85, 119].map((size) => waveEvery(TIER_WAVES[7 - 1], size))).toEqual([10, 7, 5, 4, 3]);
   });
   it('is sized for the seats taken when the battle starts', () => {
     const two = battle(1234, ['bottom-1', 'left-1']);
@@ -166,11 +254,11 @@ describe('the horde', () => {
     expect(joined.hqs).toHaveLength(2);
     expect(joined).toMatchObject({ waveSize: 10, waveLeft: 7 });
     expect(advanceTo(joined, 370)).toMatchObject({ emerged: 10, waveLeft: 0, nextEmergence: 570 });
-    // Wave 2 is 14 for one seat: 21 for two, one every 21 ticks (448 / 21).
-    expect(advanceTo(joined, 570)).toMatchObject({ wave: 2, waveSize: 21, waveLeft: 20, nextEmergence: 591 });
+    // The second level is 20 for one seat: 30 for two, one every 13 ticks (400 / 30).
+    expect(advanceTo(joined, 570)).toMatchObject({ wave: 2, waveSize: 30, waveLeft: 29, nextEmergence: 583 });
   });
   it('keeps the order of its kinds however large it is', () => {
-    const s = advanceTo(battle(1234, ['bottom-1', 'left-1'], { firstWave: 2 }), 10 + 5 * 21);
+    const s = advanceTo(battle(1234, ['bottom-1', 'left-1'], { firstWave: 2, programme: 'tiers' }), 10 + 5 * 21);
     expect(s.zombies.map((z) => z.kind)).toEqual(['shambler', 'shambler', 'runner', 'shambler', 'shambler', 'runner']);
   });
 });
@@ -416,12 +504,12 @@ describe('runners', () => {
     expect(RUNNER).toEqual({ ...SHAMBLER, speed: 1.5, notice: 140, bounty: 3 });
   });
   it('are absent from the first wave and every third zombie of the second', () => {
-    expect(Array.from({ length: 10 }, (_, i) => kindOf(1, i))).toEqual(Array(10).fill('shambler'));
-    expect(Array.from({ length: 6 }, (_, i) => kindOf(2, i))).toEqual(['shambler', 'shambler', 'runner', 'shambler', 'shambler', 'runner']);
-    for (let wave = 2; wave <= 6; wave++) expect(WAVES[wave - 1].mix).toContain('runner');
+    expect(Array.from({ length: 10 }, (_, i) => kindOf(TIER_WAVES[1 - 1], i))).toEqual(Array(10).fill('shambler'));
+    expect(Array.from({ length: 6 }, (_, i) => kindOf(TIER_WAVES[2 - 1], i))).toEqual(['shambler', 'shambler', 'runner', 'shambler', 'shambler', 'runner']);
+    for (let wave = 2; wave <= 6; wave++) expect(TIER_WAVES[wave - 1].mix).toContain('runner');
   });
   it('come out of the hole in the place the wave gives them', () => {
-    const s = advanceTo(battle(1234, ['bottom-1'], { firstWave: 2 }), 74);
+    const s = advanceTo(battle(1234, ['bottom-1'], { firstWave: 2, programme: 'tiers' }), 74);
     expect(s.zombies.map((z) => z.kind)).toEqual(['shambler', 'shambler', 'runner']);
     expect(s.zombies[2]).toMatchObject({ id: 'z3', x: 800, y: 450, health: 2 });
   });
@@ -452,8 +540,8 @@ describe('a battle that begins with a later wave', () => {
 
 describe('a wave\'s announcement', () => {
   it('names the one kind each wave brings that no wave before it had', () => {
-    expect(WAVES.map((_, i) => newcomers(i + 1))).toEqual([['shambler'], ['runner'], ['stalker'], ['brute'], ['digger'], ['breaker'], ['ladder']]);
-    expect(newcomers(8)).toEqual([]);
+    expect(TIER_WAVES.map((_, i) => newcomers({ tiered: true, level: i + 1, extra: null }))).toEqual([['shambler'], ['runner'], ['stalker'], ['brute'], ['digger'], ['breaker'], ['ladder']]);
+    expect(newcomers({ tiered: true, level: 8, extra: null })).toEqual([]);
   });
   it('has a name for every kind of zombie', () => {
     expect(ZOMBIE_NAMES).toEqual({ shambler: 'shambler', runner: 'runner', stalker: 'stalker', brute: 'brute', digger: 'digger', breaker: 'breaker', ladder: 'ladder zombie' });
@@ -476,7 +564,9 @@ describe('a wave\'s announcement', () => {
     expect(announcing({ ...battle(), phase: 'lost' })).toBe(false);
   });
   it('is of the wave the battle begins with, when that is a later one', () => {
-    const s = battle(1234, ['bottom-1'], { firstWave: 4 });
-    expect([s.wave, s.waveBegan, announcing(s), newcomers(s.wave)]).toEqual([4, 0, true, ['brute']]);
+    const s = battle(1234, ['bottom-1'], { firstWave: 5 });
+    expect([s.wave, s.level, s.waveBegan, announcing(s), newcomers(s)]).toEqual([5, 5, 0, true, ['brute']]);
+    const tiers = battle(1234, ['bottom-1'], { firstWave: 4, programme: 'tiers' });
+    expect([tiers.wave, announcing(tiers), newcomers(tiers)]).toEqual([4, true, ['brute']]);
   });
 });

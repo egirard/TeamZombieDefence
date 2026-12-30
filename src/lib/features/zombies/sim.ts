@@ -74,11 +74,37 @@ export const TIERS: Record<ZombieKind, Tier> = { shambler: SHAMBLER, runner: RUN
 
 export const FIRST_EMERGENCE = 10;
 
+/** A wave: how many zombies it lets out at a table of one, the ticks between them, and the kinds it is made of, which repeat in this order from its first zombie. */
+export interface Wave {
+  count: number;
+  every: number;
+  mix: readonly ZombieKind[];
+  /** A repeated level only: the kind it adds, as every fourth zombie from the first. */
+  extra?: ZombieKind;
+}
+
 /**
- * The waves of a full battle: how many zombies each lets out, the ticks between them, and the
- * kinds it is made of, which repeat in this order from the first zombie of the wave.
+ * The levels of a battle, in order. The first seven are the climb from shamblers to brutes; any
+ * of them may be played again with one more kind (see `repeatDue`). The last two are the end:
+ * three times the first level's shamblers, in the time the first took, and three times the brutes.
  */
-export const WAVES: readonly { count: number; every: number; mix: readonly ZombieKind[] }[] = [
+export const LEVELS: readonly Wave[] = [
+  { count: 10, every: 40, mix: ['shambler'] },
+  { count: 20, every: 20, mix: ['shambler'] },
+  { count: 18, every: 26, mix: ['stalker'] },
+  { count: 22, every: 20, mix: ['shambler', 'stalker'] },
+  { count: 26, every: 14, mix: ['shambler', 'stalker', 'brute'] },
+  { count: 30, every: 12, mix: ['stalker', 'brute'] },
+  { count: 34, every: 10, mix: ['brute'] },
+  { count: 30, every: 13, mix: ['shambler'] },
+  { count: 102, every: 3, mix: ['brute'] }
+];
+
+/** The levels that may be played again with one more kind: the first seven, not the two at the end. */
+export const CLIMB = 7;
+
+/** The waves of a battle by tiers, as battles were before the levels: seven, each bringing a kind no wave before it had. */
+export const TIER_WAVES: readonly Wave[] = [
   { count: 10, every: 40, mix: ['shambler'] },
   { count: 14, every: 32, mix: ['shambler', 'shambler', 'runner'] },
   { count: 18, every: 26, mix: ['shambler', 'runner', 'stalker'] },
@@ -88,13 +114,52 @@ export const WAVES: readonly { count: number; every: number; mix: readonly Zombi
   { count: 34, every: 10, mix: ['ladder', 'stalker', 'brute', 'digger', 'breaker'] }
 ];
 
+/** The waves a battle goes through: the levels, or the seven tiers of a battle created with them. */
+export const programme = (tiered: boolean): readonly Wave[] => (tiered ? TIER_WAVES : LEVELS);
+
+type Battle = Pick<GameState, 'tiered' | 'level' | 'extra'>;
+
+/** The wave that is out: its level, with the kind it adds if it is a level played again. */
+export function waveOut(state: Battle): Wave {
+  const level = programme(state.tiered)[state.level - 1];
+  return state.extra ? { ...level, extra: state.extra } : level;
+}
+
+/**
+ * The kinds the zombies bring against what the players have built, each once in a battle and in
+ * this order: against walls the ladder zombie and then the breaker, against ditches the digger.
+ */
+export const ANSWERS: readonly { kind: ZombieKind; to: WorkKind }[] = [
+  { kind: 'ladder', to: 'wall' },
+  { kind: 'breaker', to: 'wall' },
+  { kind: 'digger', to: 'ditch' }
+];
+
+/**
+ * The kind the level that has just been played is played again with, if any: the first answer
+ * not yet given to a work that is on the field (built or being built). Only on the climb, and
+ * never in a battle by tiers.
+ */
+export function repeatDue(state: Pick<GameState, 'tiered' | 'level' | 'met' | 'works'>): ZombieKind | null {
+  if (state.tiered || state.level > CLIMB) return null;
+  return ANSWERS.find((answer) => !state.met.includes(answer.kind) && state.works.some((w) => w.kind === answer.to))?.kind ?? null;
+}
+
 /** What the table calls each kind of zombie. */
 export const ZOMBIE_NAMES: Record<ZombieKind, string> = { shambler: 'shambler', runner: 'runner', stalker: 'stalker', brute: 'brute', digger: 'digger', breaker: 'breaker', ladder: 'ladder zombie' };
 
-/** The kinds a wave (from 1) brings that no wave before it had: what it is announced by. */
-export function newcomers(wave: number): ZombieKind[] {
-  const seen = new Set(WAVES.slice(0, wave - 1).flatMap((w) => w.mix));
-  return [...new Set(WAVES[wave - 1]?.mix ?? [])].filter((kind) => !seen.has(kind));
+/** The kinds the wave that is out brings for the first time: what it is announced by. A level played again brings the kind it adds. */
+export function newcomers(state: Battle): ZombieKind[] {
+  if (state.extra) return [state.extra];
+  const waves = programme(state.tiered);
+  const seen = new Set(waves.slice(0, state.level - 1).flatMap((w) => w.mix));
+  return [...new Set(waves[state.level - 1]?.mix ?? [])].filter((kind) => !seen.has(kind));
+}
+
+/** The kinds the wave that is out is made of, each once, the kind a repeated level adds first. */
+export function kindsOut(state: Battle): ZombieKind[] {
+  const wave = programme(state.tiered)[state.level - 1];
+  return wave ? [...new Set([...(state.extra ? [state.extra] : []), ...wave.mix])] : [];
 }
 
 /** A wave is announced on the table for this many ticks from the tick it begins. */
@@ -106,16 +171,21 @@ export const announcing = (state: GameState) => state.phase === 'playing' && sta
 /** How a wave grows with the table: half as large again for every seat taken after the first. */
 export const horde = (seats: number) => (Math.max(1, seats) + 1) / 2;
 
-/** How many zombies a wave (from 1) lets out when `seats` seats are taken. */
-export const waveSize = (wave: number, seats: number) => Math.round(WAVES[wave - 1].count * horde(seats));
+/** How many zombies a wave lets out when `seats` seats are taken. */
+export const waveSize = (wave: Wave, seats: number) => Math.round(wave.count * horde(seats));
 
-/** The ticks between the zombies of a wave of `size`: as much shorter as the wave is larger, so that it lasts as long as it does for one seat. */
-export const waveEvery = (wave: number, size: number) => Math.max(1, Math.round((WAVES[wave - 1].every * WAVES[wave - 1].count) / size));
+/** The ticks between the zombies of a wave let out `size` strong: as much shorter as the wave is larger, so that it lasts as long as it does for one seat. */
+export const waveEvery = (wave: Wave, size: number) => Math.max(1, Math.round((wave.every * wave.count) / size));
 
-/** The kind of the `index`th zombie (from 0) of a wave (from 1). */
-export function kindOf(wave: number, index: number): ZombieKind {
-  const mix = WAVES[wave - 1].mix;
-  return mix[index % mix.length];
+/** How often the kind a repeated level adds comes: every fourth zombie, from the first. */
+export const EXTRA_EVERY = 4;
+
+/** The kind of the `index`th zombie (from 0) of a wave. */
+export function kindOf(wave: Wave, index: number): ZombieKind {
+  if (!wave.extra) return wave.mix[index % wave.mix.length];
+  if (index % EXTRA_EVERY === 0) return wave.extra;
+  // The others keep the level's own order among themselves.
+  return wave.mix[(index - Math.floor(index / EXTRA_EVERY) - 1) % wave.mix.length];
 }
 
 /** A zombie that has been out of the hole this long stops wandering and marches on the nearest headquarters. */
@@ -669,29 +739,40 @@ export function stepZombies(state: GameState): GameState {
     else zombies.push({ ...z, x: c.x, y: c.y });
   }
 
-  let { emerged, nextEmergence, wave, waveLeft, waveSize: size, waveBegan } = state;
+  let { emerged, nextEmergence, wave, waves, level, extra, met, waveLeft, waveSize: size, waveBegan } = state;
   if (state.tick === nextEmergence) {
     // The lull is over: the next wave begins, sized for the seats that are taken now.
     if (waveLeft === 0) {
+      // On the climb, the level just played is played again with a kind that answers what has been built; the battle is that much longer.
+      const again = repeatDue(state);
+      if (again) {
+        extra = again;
+        met = [...met, again];
+        waves += 1;
+      } else {
+        level += 1;
+        extra = null;
+      }
       wave += 1;
       waveBegan = state.tick;
-      size = waveSize(wave, state.hqs.length);
+      size = waveSize(waveOut({ tiered: state.tiered, level, extra }), state.hqs.length);
       waveLeft = size;
     }
-    const kind = kindOf(wave, size - waveLeft);
+    const out = waveOut({ tiered: state.tiered, level, extra });
+    const kind = kindOf(out, size - waveLeft);
     emerged += 1;
     waveLeft -= 1;
     const fresh: ZombieState = { id: `z${emerged}`, kind, born: state.tick, x: HOLE.x, y: HOLE.y, dx: 0, dy: 0, legEnds: 0, mood: 'wander', health: TIERS[kind].health, strikesAt: 0, heldUntil: 0 };
     const leg = newLeg(fresh, state.tick, wander, state.aimless);
     zombies.push(leg.zombie);
     wander = leg.next;
-    nextEmergence = waveLeft > 0 ? state.tick + waveEvery(wave, size) : wave < state.waves ? state.tick + LULL : 0;
+    nextEmergence = waveLeft > 0 ? state.tick + waveEvery(out, size) : wave < waves ? state.tick + LULL : 0;
   }
 
   const hqs = damage.size ? state.hqs.map((h) => ({ ...h, health: Math.max(0, h.health - (damage.get(h.seat) ?? 0)) })) : state.hqs;
   // The team stands or falls together: one headquarters lost is the battle lost.
   // And it wins when the last wave is out of the hole and not one zombie is left standing.
-  const cleared = state.waves > 0 && wave === state.waves && waveLeft === 0 && zombies.length === 0;
+  const cleared = waves > 0 && wave === waves && waveLeft === 0 && zombies.length === 0;
   const phase = hqs.some((h) => h.health <= 0) ? 'lost' : cleared ? 'won' : state.phase;
 
   // A general who is caught is carried back to their headquarters and is out of action for a while.
@@ -713,5 +794,5 @@ export function stepZombies(state: GameState): GameState {
   const broken = struck.filter((w) => w.health <= 0 && w.kind === 'wall');
   const rubble = broken.length ? [...state.rubble, ...broken.map((w) => ({ id: w.id, seat: w.seat, ax: w.ax, ay: w.ay, bx: w.bx, by: w.by, at: state.tick }))] : state.rubble;
 
-  return { ...state, phase, hqs, generals, defenders, works, rubble, zombies, graves, emerged, nextEmergence, wave, waveLeft, waveSize: size, waveBegan, bought: state.pricesFall && wave !== state.wave ? {} : state.bought, rng: { ...state.rng, wander } };
+  return { ...state, phase, hqs, generals, defenders, works, rubble, zombies, graves, emerged, nextEmergence, wave, waves, level, extra, met, waveLeft, waveSize: size, waveBegan, bought: state.pricesFall && wave !== state.wave ? {} : state.bought, rng: { ...state.rng, wander } };
 }

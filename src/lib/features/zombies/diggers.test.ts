@@ -3,7 +3,7 @@ import { advanceTo } from '$lib/game/sim';
 import type { GameState, WorkState, ZombieState } from '$lib/game/state';
 import { battle, resetSequence } from '$lib/game/test-fixtures';
 import { DITCH, nearestOnSegment, noticedWork, RAZE_REACH } from '$features/works/rules';
-import { DIGGER, kindOf, SHAMBLER, WAVES } from './sim';
+import { DIGGER, kindOf, SHAMBLER, TIER_WAVES } from './sim';
 
 beforeEach(resetSequence);
 
@@ -53,9 +53,9 @@ describe('diggers', () => {
     expect(RAZE_REACH.ditch).toBe(14);
   });
   it('come with the fifth wave, the first zombie of it and every fourth after, and with the later waves', () => {
-    expect([0, 1, 2, 3, 4].map((i) => kindOf(5, i))).toEqual(['digger', 'runner', 'stalker', 'brute', 'digger']);
-    for (let wave = 1; wave <= 4; wave++) expect(WAVES[wave - 1].mix).not.toContain('digger');
-    for (let wave = 5; wave <= WAVES.length; wave++) expect(WAVES[wave - 1].mix).toContain('digger');
+    expect([0, 1, 2, 3, 4].map((i) => kindOf(TIER_WAVES[5 - 1], i))).toEqual(['digger', 'runner', 'stalker', 'brute', 'digger']);
+    for (let wave = 1; wave <= 4; wave++) expect(TIER_WAVES[wave - 1].mix).not.toContain('digger');
+    for (let wave = 5; wave <= TIER_WAVES.length; wave++) expect(TIER_WAVES[wave - 1].mix).toContain('digger');
   });
   it('walk straight to the nearest point of a finished ditch within 140 units, and into it', () => {
     let s = advanceTo(field([digger(730, 400)], [ditch()]), 10);

@@ -5,7 +5,7 @@ import type { DefenderState, GameState, ZombieState } from '$lib/game/state';
 import { battle, created, event, resetSequence } from '$lib/game/test-fixtures';
 import { HEALTH } from '$features/defenders/rules';
 import { reduceDefenders } from '$features/defenders/reducer';
-import { BRUTE, kindOf, SHAMBLER, TIERS, WAVES } from './sim';
+import { BRUTE, kindOf, SHAMBLER, TIERS, TIER_WAVES } from './sim';
 
 beforeEach(resetSequence);
 
@@ -33,9 +33,9 @@ describe('brutes', () => {
     expect(Object.values(TIERS).filter((t) => t.fights)).toEqual([BRUTE]);
   });
   it('come with the fourth wave, every fourth zombie of it, and with every wave after', () => {
-    expect([0, 1, 2, 3, 4].map((i) => kindOf(4, i))).toEqual(['shambler', 'runner', 'stalker', 'brute', 'shambler']);
-    for (let wave = 1; wave <= 3; wave++) expect(WAVES[wave - 1].mix).not.toContain('brute');
-    for (let wave = 4; wave <= WAVES.length; wave++) expect(WAVES[wave - 1].mix).toContain('brute');
+    expect([0, 1, 2, 3, 4].map((i) => kindOf(TIER_WAVES[4 - 1], i))).toEqual(['shambler', 'runner', 'stalker', 'brute', 'shambler']);
+    for (let wave = 1; wave <= 3; wave++) expect(TIER_WAVES[wave - 1].mix).not.toContain('brute');
+    for (let wave = 4; wave <= TIER_WAVES.length; wave++) expect(TIER_WAVES[wave - 1].mix).toContain('brute');
   });
   it('walk up to a defender they notice within 140 units, where a shambler would run', () => {
     const s = advanceTo(field([brute(430, 300)], [defender('archer', 300, 300, { health: 99 })]), 10);

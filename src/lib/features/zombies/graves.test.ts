@@ -3,7 +3,7 @@ import { advanceTo, stepTick } from '$lib/game/sim';
 import type { GameState, GraveState, ZombieState } from '$lib/game/state';
 import { battle, resetSequence } from '$lib/game/test-fixtures';
 import { GRAVE, graveStopping, remembered, skirt } from './graves';
-import { kindOf, RUNNER, SHAMBLER, STALKER, WAVES, woundZombies } from './sim';
+import { kindOf, RUNNER, SHAMBLER, STALKER, TIER_WAVES, woundZombies } from './sim';
 
 beforeEach(resetSequence);
 
@@ -66,9 +66,9 @@ describe('stalkers', () => {
     expect([SHAMBLER.dreads, RUNNER.dreads]).toEqual([false, false]);
   });
   it('come with the third wave, every third zombie of it, and with every wave after', () => {
-    expect([0, 1, 2, 3].map((i) => kindOf(3, i))).toEqual(['shambler', 'runner', 'stalker', 'shambler']);
-    expect([0, 1, 2].map((i) => kindOf(2, i))).not.toContain('stalker');
-    for (let wave = 3; wave <= WAVES.length; wave++) expect(WAVES[wave - 1].mix).toContain('stalker');
+    expect([0, 1, 2, 3].map((i) => kindOf(TIER_WAVES[3 - 1], i))).toEqual(['shambler', 'runner', 'stalker', 'shambler']);
+    expect([0, 1, 2].map((i) => kindOf(TIER_WAVES[2 - 1], i))).not.toContain('stalker');
+    for (let wave = 3; wave <= TIER_WAVES.length; wave++) expect(TIER_WAVES[wave - 1].mix).toContain('stalker');
   });
   it('wandering into a death site, stop at its edge and turn; a shambler walks across', () => {
     const start = field([zombie('stalker', 240, 300)], [grave(300, 300)]);
