@@ -309,3 +309,9 @@ push and commit and give me the url that the gameroom expects to use
 we need to have an icon and a favicon.  please review the three files in static and determine if these can be used for a splash screen (a background before the game starts), a favicon, and the larger icon will simply be deployed so we can access it via web
 
 `OUTCOME: Slice 060 committed (not pushed): the favicon picture, cut out of its white ground, is the favicon, home-screen and manifest icon; the larger icon is deployed at icons/icon-1024.jpg; originals moved to art/. The splash picture is usable but not wired in: its title is spelt "Defense", and its cone and football zombies are close to another game's. Awaiting the user's word.`
+
+## 49
+
+Added splashscreen2 - thanks for catching the typo.  also changed the imagery used.  please evaluate
+
+`OUTCOME: Both new pictures are good: the title reads "Defence" and the cone and football zombies are gone. Slice 061 committed (not pushed): the second splash picture is the background of the first page, with the controls over it near the bottom, and the second larger icon replaces the first at icons/icon-1024.jpg. Originals in art/.`

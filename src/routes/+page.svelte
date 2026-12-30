@@ -17,9 +17,9 @@
 
 <svelte:head><title>Team Zombie Defence</title></svelte:head>
 
-<main data-e2e-layout data-testid="lobby">
+<main data-e2e-layout data-testid="lobby" style:background-image="url({base}/splash.jpg)">
   <a class="enter" href="{base}/table/" data-testid="enter-table" aria-label="Open the table">
-    <Icon name="table" size="6rem" />
+    <Icon name="table" size="4rem" />
   </a>
   <a class="fresh" href="{base}/table/?new=1" data-testid="new-table" aria-label="Start a new table">+</a>
   <section class="shared" aria-label="Tables that share a battle">
@@ -46,18 +46,34 @@
     display: grid;
     place-items: center;
     grid-template-rows: 1fr auto auto auto;
+    /* The splash picture fills the page whatever its shape; its title is at the top and in the middle, so that is what is kept. */
+    background-color: #141d1a;
+    background-size: cover;
+    background-position: center 15%;
+  }
+  /* The picture is busy: everything laid over it has the table's dark green behind it. */
+  .enter,
+  .fresh,
+  .share,
+  .join input,
+  .join button,
+  .build {
+    background: rgba(20, 29, 26, 0.86);
   }
   .enter {
     color: inherit;
-    padding: 2rem;
+    padding: 1.2rem;
     border: 3px solid currentColor;
     border-radius: 24px;
+    align-self: end;
+    margin-bottom: 0.5rem;
   }
   .fresh {
     color: inherit;
     font-size: 2rem;
     text-decoration: none;
-    padding: 0.5rem 1.5rem;
+    padding: 0.2rem 1.5rem;
+    border-radius: 14px;
   }
   .shared {
     display: flex;
@@ -85,24 +101,24 @@
     text-align: center;
     text-transform: uppercase;
     color: inherit;
-    background: transparent;
     border: 2px solid currentColor;
     border-radius: 14px;
     padding: 0.4rem 0.6rem;
   }
   .join button {
     color: inherit;
-    background: transparent;
     border: 2px solid currentColor;
     border-radius: 14px;
     padding: 0.4rem 0.8rem;
   }
-  .join button:disabled {
+  .join button:disabled :global(svg) {
     opacity: 0.35;
   }
   .build {
-    opacity: 0.5;
+    color: rgba(232, 216, 176, 0.6);
     font-size: 0.75rem;
     margin: 1rem;
+    padding: 0.15rem 0.5rem;
+    border-radius: 8px;
   }
 </style>

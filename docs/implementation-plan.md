@@ -558,7 +558,14 @@ Landed in two commits.
 - Player-visible: a browser tab, a bookmark and a home screen show the game's badge (a zombie's head on a shield) in place of the drawn circle; a larger picture of the game is at `icons/icon-1024.jpg` for a catalogue.
 - The user's three pictures are kept in `art/`, not deployed (7 MB as given). The icons in `static/` are made from them; how is in [assets.md](assets.md). `static/icons/app.svg` is gone.
 - Scenario 057: the table names its icons, each is there at its size, and so is the larger icon.
-- Not done: the splash screen. `art/SplashScreen.jpeg` is waiting on the user's word (the spelling of its title, its shape, its likeness to another game's zombies; see assets.md).
+- Not done: the splash screen (slice 61).
+
+### Slice 61: Splash screen
+
+- Player-visible: before a game starts, the first page is the game's picture with its title (the user's second version, spelt "Defence"), filling the page whatever its shape and keeping the title in view; the controls that open a table sit over it near the bottom, each on the table's dark green. The larger icon is the user's second version too.
+- `src/routes/+page.svelte` (`background-size: cover`, `background-position: center 15%`); `static/splash.jpg`; [assets.md](assets.md).
+- Scenario 058: the first page's background is the picture and its controls are shown; the table it opens is unchanged. The helper pictures only the table, so the first page was looked at by hand at 1920 by 1080, 1200 by 1200 and 2560 by 1080.
+- Not done: a picture on the table itself before the battle starts (the request may have meant that; see the reply to prompt 49).
 
 ## Definition of complete
 
