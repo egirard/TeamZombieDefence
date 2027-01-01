@@ -106,7 +106,7 @@ describe('a general fighting', () => {
     expect(advanceTo(s, 12).generals[0].strikesAt).toBe(0);
   });
   it('shares the bounty between the purses', () => {
-    const s = advanceTo(field([zombie('z', 620, 300)], undefined, ['bottom-1', 'left-1']), 11);
+    const s = advanceTo({ ...field([zombie('z', 620, 300)], undefined, ['bottom-1', 'left-1']), fullPayout: true }, 11);
     expect(s.purses).toEqual({ 'bottom-1': 11, 'left-1': 11 });
   });
   it('does not go after a zombie that is out of reach', () => {

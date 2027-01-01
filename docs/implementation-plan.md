@@ -576,6 +576,15 @@ Landed in two commits.
 - Unit tests (`seats/reducer.test.ts`): stays at four on the short edges; grows on a long edge with nobody moved; the new places; no second place before; the fixed table; the swap with headquarters, general and purse; there and back; every refusal.
 - Not done: leaving a seat from the table, and a swap during the battle.
 
+### Slice 63: A smaller payout for a larger table
+
+- Player-visible: a table of two is paid 80% of every bounty between its purses, three 70%, four 60%, five and six half. A lone player is paid as before.
+- Rules: Bounty in [rules.md](rules.md), RQ-76, Balance. `payout` in `src/lib/features/zombies/sim.ts`; `dust` (tenths of a coin carried) and `fullPayout` in the state; `payout: 'full'` on `game/created` (`?payout=full`).
+- Scenario 060: the battle of scenario 010 without full payouts; six shamblers pay each of two purses 4 coins where they paid 6.
+- The scenarios before this one ask for full payouts (`openTable`, and the addresses of 028, 029, 044, 052, 053), so their baselines are unchanged.
+- Unit tests: the shares; tenths carried at two seats; a table of four waiting for a coin each; full payouts as before; the option. The balance pins change: the careful seats at four now lose on both seeds.
+- Balance: careful seats win 2 of 10 alone and none at two or four seats. Not retuned.
+
 ## Definition of complete
 
 Every slice above has landed with its scenario; four players can fight a full set of waves to a win or a loss on a 27" and a 55" table; every zombie tier, defender and work in [rules.md](rules.md) is implemented and none is marked planned; a reload at any moment restores the same battle.

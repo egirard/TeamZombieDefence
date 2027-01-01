@@ -333,3 +333,9 @@ let's make the game startup less confusing.  start with the four seat mode, and 
 are we able to play in lobby OR firebase mode at this point?  If so, then we should prefer lobby and use that for multi-player unless the game was launched from gameroom.
 
 `OUTCOME: Yes, both work, and that is already how a table is chosen: a table that shares a battle (the first page's shared-table control, a code, or the QR code) goes through Lobby; Firebase is used only for a Gameroom launch. Nothing changed.`
+
+## 53
+
+let's reduce the payout for multiple players to about 80% for 2, 70% for 3, 60% for 4, 50% for 5+
+
+`OUTCOME: Slice 063 committed (not pushed): each bounty is cut to 80/70/60/50% at 2/3/4/5+ seats before it is shared (the user chose this reading when asked; RQ-76). ?payout=full keeps whole bounties for the earlier scenarios. Not retuned: careful scripted seats now win no battle at two or four seats (they won 7 and 5 of 10).`

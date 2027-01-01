@@ -178,6 +178,14 @@ describe('a table of four that grows', () => {
   });
 });
 
+describe('payouts', () => {
+  it('are in part for a larger table unless the game was created with full ones, and take no other word for it', () => {
+    expect(reduce([created()]).fullPayout).toBe(false);
+    expect(reduce([created('ABCDE', undefined, { payout: 'full' })]).fullPayout).toBe(true);
+    expect(reduce([created('ABCDE', undefined, { payout: 'half' })]).diagnostics[0].reason).toBe('a larger table is paid less of each bounty unless payouts are full');
+  });
+});
+
 describe('seat/swapped', () => {
   const seated = () => [created(), event('seat/taken', { seat: 'bottom-1', uid: 'table:bottom-1', name: 'Ada' })];
   it('moves a player to the other place on a long edge, with headquarters, general and purse', () => {

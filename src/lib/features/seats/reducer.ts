@@ -13,10 +13,12 @@ export function reduceSeats(state: GameState, event: GameEvent): GameState | str
   switch (event.type) {
     case 'game/created': {
       if (state.gameId) return 'game already created';
-      const { gameId, seats, seed, waves, firstWave, research, hunger, purse, prices, courage, pits, arrows, archers, wander, packs, programme: asked, table } = event.payload as { table?: string; gameId?: string; seats?: SeatLayout; seed?: number; waves?: number; firstWave?: number; research?: string; hunger?: string; purse?: number; prices?: string; courage?: string; pits?: string; arrows?: string; archers?: string; wander?: string; packs?: string; programme?: string };
+      const { gameId, seats, seed, waves, firstWave, research, hunger, purse, prices, courage, pits, arrows, archers, wander, packs, programme: asked, table, payout } = event.payload as { table?: string; payout?: string; gameId?: string; seats?: SeatLayout; seed?: number; waves?: number; firstWave?: number; research?: string; hunger?: string; purse?: number; prices?: string; courage?: string; pits?: string; arrows?: string; archers?: string; wander?: string; packs?: string; programme?: string };
       if (!gameId || !seats) return 'game/created needs gameId and seats';
       if (!Number.isInteger(seed) || seed! <= 0) return 'game/created needs a positive integer seed';
       // A table of four becomes one of six when a long edge is sat at, unless the game was created with a fixed table.
+      // A larger table is paid less of each bounty unless the game was created with full payouts.
+      if (payout !== undefined && payout !== 'full') return 'a larger table is paid less of each bounty unless payouts are full';
       if (table !== undefined && table !== 'fixed') return 'a table of four grows unless it is fixed';
       // A battle goes through the levels unless the game was created as one by tiers.
       if (asked !== undefined && asked !== 'tiers') return 'a battle goes through the levels unless it is one by tiers';
@@ -46,7 +48,7 @@ export function reduceSeats(state: GameState, event: GameEvent): GameState | str
       // Each recruit of a kind makes the next dearer unless the game was created with flat prices.
       if (prices !== undefined && prices !== 'flat' && prices !== 'waves') return 'prices rise with each recruit unless they are flat, or fall back with the waves';
       const seatStates: SeatState[] = seatsFor(seats).map((s) => ({ id: s.id, uid: null, name: null }));
-      return { ...state, gameId, hostUid: event.actorUid, seed: seed!, seats: seatStates, waves: waves ?? all, firstWave: firstWave ?? 1, researchOff: research === 'off', hungerOff: hunger === 'off', startingPurse: purse ?? STARTING_PURSE, flatPrices: prices === 'flat', pricesFall: prices === 'waves', timid: courage === 'off', shallow: pits === 'off', quivers: arrows === 'counted', fearedArchers: archers === 'feared', aimless: wander === 'aimless', loosePacks: packs === 'loose', tiered: asked === 'tiers', fixedSeats: table === 'fixed' };
+      return { ...state, gameId, hostUid: event.actorUid, seed: seed!, seats: seatStates, waves: waves ?? all, firstWave: firstWave ?? 1, researchOff: research === 'off', hungerOff: hunger === 'off', startingPurse: purse ?? STARTING_PURSE, flatPrices: prices === 'flat', pricesFall: prices === 'waves', timid: courage === 'off', shallow: pits === 'off', quivers: arrows === 'counted', fearedArchers: archers === 'feared', aimless: wander === 'aimless', loosePacks: packs === 'loose', tiered: asked === 'tiers', fixedSeats: table === 'fixed', fullPayout: payout === 'full' };
     }
     // The occupant is `payload.uid` when the host appends on behalf of a table tap or a phone
     // intent, and the actor otherwise (a client that appends its own events, e.g. Firebase).

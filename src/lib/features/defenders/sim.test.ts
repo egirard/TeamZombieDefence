@@ -130,8 +130,8 @@ describe('a sentry', () => {
 });
 
 describe('bounty', () => {
-  it('shares the 2 coins for a shambler between the purses', () => {
-    const s = advanceTo(field([zombie('z', 300, 12)], [sentry(300, 60)], ['bottom-1', 'right-1']), 20);
+  it('shares the 2 coins for a shambler between the purses of a battle with full payouts', () => {
+    const s = advanceTo({ ...field([zombie('z', 300, 12)], [sentry(300, 60)], ['bottom-1', 'right-1']), fullPayout: true }, 20);
     expect(s.purses).toEqual({ 'bottom-1': 11, 'right-1': 11 });
   });
 });

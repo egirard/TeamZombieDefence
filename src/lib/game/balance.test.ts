@@ -21,22 +21,23 @@ describe('scripted battles', () => {
   it.each([1, 4])('are lost on seed 1234 by a careless seat at a table of %i', (players) => {
     expect(battle(1234, players, false)).toMatchObject({ phase: 'lost', rejected: 0 });
   });
-  it.each([1, 4])('are won on seed 7 by careful seats at a table of %i, through all nine levels, with every headquarters standing', (players) => {
-    const result = battle(7, players, true);
+  it('are won on seed 7 by a careful seat alone, through all nine levels, with its headquarters standing', () => {
+    const result = battle(7, 1, true);
     expect(result).toMatchObject({ phase: 'won', wave: 9, left: 0, rejected: 0 });
     expect(result.hq).toBeGreaterThanOrEqual(10);
   });
-  it('are won on seed 1234 too by careful seats at a table of 4', () => {
-    expect(battle(1234, 4, true)).toMatchObject({ phase: 'won', wave: 9, rejected: 0 });
+  // A larger table is paid a part of each bounty (80% at two seats down to half at five), and the scripted seats no longer win at two or at four.
+  it.each([
+    [7, 5],
+    [1234, 6]
+  ])('are lost on seed %i by careful seats at a table of 4, in level %i', (seed, wave) => {
+    expect(battle(seed, 4, true)).toMatchObject({ phase: 'lost', wave, rejected: 0 });
   });
   // The levels are harder than the seven waves by tiers were: a careful seat by itself wins two battles in ten, and this is not one of them.
   it('are lost on seed 1234 by a careful seat alone, in the fifth level', () => {
     expect(battle(1234, 1, true)).toMatchObject({ phase: 'lost', wave: 5, rejected: 0 });
   });
-  it.each([
-    [1, 292],
-    [4, 730]
-  ])('face a horde sized for the table: at a table of %i, %i zombies', (players, horde) => {
-    expect(battle(7, players, true).defeated).toBe(horde);
+  it('face the whole horde when they win: 292 zombies for a seat alone', () => {
+    expect(battle(7, 1, true).defeated).toBe(292);
   });
 });

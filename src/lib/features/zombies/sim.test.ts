@@ -4,7 +4,7 @@ import { reduce } from '$lib/game/reduce';
 import { advanceTo } from '$lib/game/sim';
 import { battle, created, event, resetSequence } from '$lib/game/test-fixtures';
 import type { GameState, ZombieState } from '$lib/game/state';
-import { ANNOUNCE, ANSWERS, announcing, CLIMB, horde, kindsOut, LEVELS, repeatDue, waveOut, HUNGER, kindOf, LULL, nearestHq, newcomers, noticedHq, randomHeading, RUNNER, SHAMBLER, TURN, turned, waveEvery, TIER_WAVES, waveSize, woundZombies, ZOMBIE_NAMES } from './sim';
+import { payout, ANNOUNCE, ANSWERS, announcing, CLIMB, horde, kindsOut, LEVELS, repeatDue, waveOut, HUNGER, kindOf, LULL, nearestHq, newcomers, noticedHq, randomHeading, RUNNER, SHAMBLER, TURN, turned, waveEvery, TIER_WAVES, waveSize, woundZombies, ZOMBIE_NAMES } from './sim';
 
 beforeEach(resetSequence);
 
@@ -271,8 +271,25 @@ describe('a bounty', () => {
   it('is paid whole to a lone seat', () => {
     expect(kill(held(['bottom-1']), 'z1')).toMatchObject({ purses: { 'bottom-1': 12 }, spoils: 0 });
   });
-  it('is shared between the purses in whole coins, and what does not go round is kept for the next', () => {
-    let s = kill(held(['bottom-1', 'left-1', 'right-1']), 'z1');
+  const full = (seats: string[]): GameState => ({ ...held(seats), fullPayout: true });
+  it('is paid in part to a larger table: 80% at two seats, 70% at three, 60% at four, half at five and six', () => {
+    expect([1, 2, 3, 4, 5, 6].map(payout)).toEqual([10, 8, 7, 6, 5, 5]);
+  });
+  it('keeps the tenths of a coin for the next as well: three shamblers pay a table of two 4 coins of their 6', () => {
+    let s = kill(held(['bottom-1', 'left-1']), 'z1');
+    expect(s).toMatchObject({ purses: { 'bottom-1': 10, 'left-1': 10 }, spoils: 1, dust: 6 });
+    s = kill(s, 'z2');
+    expect(s).toMatchObject({ purses: { 'bottom-1': 11, 'left-1': 11 }, spoils: 1, dust: 2 });
+    s = kill(s, 'z3');
+    expect(s).toMatchObject({ purses: { 'bottom-1': 12, 'left-1': 12 }, spoils: 0, dust: 8 });
+  });
+  it('pays a table of four 3 coins of three shamblers\' 6, all of them kept until there is one for each', () => {
+    let s = held(['bottom-1', 'left-1', 'right-1', 'top-1']);
+    for (const id of ['z1', 'z2', 'z3']) s = kill(s, id);
+    expect(s).toMatchObject({ purses: { 'bottom-1': 10, 'left-1': 10, 'right-1': 10, 'top-1': 10 }, spoils: 3, dust: 6 });
+  });
+  it('is shared whole between the purses of a battle with full payouts, in whole coins, and what does not go round is kept for the next', () => {
+    let s = kill(full(['bottom-1', 'left-1', 'right-1']), 'z1');
     expect(s).toMatchObject({ purses: { 'bottom-1': 10, 'left-1': 10, 'right-1': 10 }, spoils: 2, defeated: 1 });
     s = kill(s, 'z2');
     expect(s).toMatchObject({ purses: { 'bottom-1': 11, 'left-1': 11, 'right-1': 11 }, spoils: 1, defeated: 2 });
@@ -280,7 +297,7 @@ describe('a bounty', () => {
     expect(s).toMatchObject({ purses: { 'bottom-1': 12, 'left-1': 12, 'right-1': 12 }, spoils: 0, defeated: 3 });
   });
   it('is neither lost nor made: the purses and what is kept always add up to what was earned', () => {
-    let s = held(['bottom-1', 'left-1', 'right-1', 'top-1']);
+    let s = full(['bottom-1', 'left-1', 'right-1', 'top-1']);
     for (const id of ['z1', 'z2', 'z3']) s = kill(s, id);
     expect(Object.values(s.purses).reduce((a, b) => a + b, 0) + s.spoils).toBe(40 + 6);
     expect(s.purses).toEqual({ 'bottom-1': 11, 'left-1': 11, 'right-1': 11, 'top-1': 11 });

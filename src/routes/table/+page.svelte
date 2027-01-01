@@ -81,6 +81,7 @@
     if (gameState.aimless) query.set('wander', 'aimless');
     if (gameState.loosePacks) query.set('packs', 'loose');
     if (gameState.tiered) query.set('programme', 'tiers');
+    if (gameState.fullPayout) query.set('payout', 'full');
     if (gameState.startingPurse !== STARTING_PURSE) query.set('purse', String(gameState.startingPurse));
     query.set('new', '1');
     location.assign(`${base}/table/?${query}`);
@@ -281,6 +282,7 @@
     if (gameState.aimless) query.set('wander', 'aimless');
     if (gameState.loosePacks) query.set('packs', 'loose');
     if (gameState.tiered) query.set('programme', 'tiers');
+    if (gameState.fullPayout) query.set('payout', 'full');
     if (gameState.startingPurse !== STARTING_PURSE) query.set('purse', String(gameState.startingPurse));
     location.assign(`${base}/table/?${query}`);
   }

@@ -169,6 +169,8 @@ export const ANNOUNCE = 60;
 export const announcing = (state: GameState) => state.phase === 'playing' && state.wave >= 1 && state.tick - state.waveBegan < ANNOUNCE;
 
 /** How a wave grows with the table: half as large again for every seat taken after the first. */
+/** How much of a bounty a table is paid, in tenths: all of it alone, 80% at two seats, 70% at three, 60% at four, half at five or six. */
+export const payout = (seats: number) => (seats <= 1 ? 10 : seats >= 5 ? 5 : 10 - seats);
 export const horde = (seats: number) => (Math.max(1, seats) + 1) / 2;
 
 /** How many zombies a wave lets out when `seats` seats are taken. */
@@ -446,11 +448,13 @@ export function woundZombies(state: GameState, wounds: ReadonlyMap<string, numbe
   if (fallen.length === 0) return { ...state, zombies };
   // The bounty is shared between the purses in whole coins; what does not go round is kept for the next.
   const seats = Object.keys(state.purses).length;
-  const spoils = state.spoils + fallen.reduce((sum, z) => sum + TIERS[z.kind].bounty, 0);
+  // A larger table is paid less of each bounty (`payout`); tenths of a coin are carried to the next as well.
+  const tenths = state.dust + fallen.reduce((sum, z) => sum + TIERS[z.kind].bounty, 0) * (state.fullPayout ? 10 : payout(seats));
+  const spoils = state.spoils + Math.floor(tenths / 10);
   const share = seats ? Math.floor(spoils / seats) : 0;
   const purses = share ? Object.fromEntries(Object.entries(state.purses).map(([seat, coins]) => [seat, coins + share])) : state.purses;
   const graves = [...state.graves, ...fallen.map((z) => ({ id: z.id, x: z.x, y: z.y, at: state.tick }))];
-  return { ...state, zombies, purses, spoils: spoils - share * seats, graves, defeated: state.defeated + fallen.length };
+  return { ...state, zombies, purses, spoils: spoils - share * seats, dust: tenths % 10, graves, defeated: state.defeated + fallen.length };
 }
 
 /** One tick of every zombie, then the hole lets the next one out if it is due. */

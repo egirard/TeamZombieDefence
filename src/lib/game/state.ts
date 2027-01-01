@@ -183,6 +183,10 @@ export interface GameState {
   purses: Record<string, number>;
   /** Bounty not yet shared out: less than a coin for each purse. */
   spoils: number;
+  /** Tenths of a coin of bounty not yet a whole coin: a larger table is paid a part of each bounty. */
+  dust: number;
+  /** A battle in which a table of any size is paid every bounty whole. */
+  fullPayout: boolean;
   defenders: DefenderState[];
   /** How many defenders have been recruited, for their ids: some may have fallen since. */
   recruited: number;
@@ -251,6 +255,8 @@ export function initialState(): GameState {
     fearedArchers: false,
     purses: {},
     spoils: 0,
+    dust: 0,
+    fullPayout: false,
     defenders: [],
     recruited: 0,
     works: [],
