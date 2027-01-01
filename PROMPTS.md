@@ -339,3 +339,9 @@ are we able to play in lobby OR firebase mode at this point?  If so, then we sho
 let's reduce the payout for multiple players to about 80% for 2, 70% for 3, 60% for 4, 50% for 5+
 
 `OUTCOME: Slice 063 committed (not pushed): each bounty is cut to 80/70/60/50% at 2/3/4/5+ seats before it is shared (the user chose this reading when asked; RQ-76). ?payout=full keeps whole bounties for the earlier scenarios. Not retuned: careful scripted seats now win no battle at two or four seats (they won 7 and 5 of 10).`
+
+## 54
+
+push and commit
+
+`OUTCOME: Pushed 062 and 063 to origin/main.`

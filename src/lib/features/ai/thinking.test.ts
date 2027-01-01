@@ -107,5 +107,6 @@ describe('thoughts', () => {
     const scripted = play(7, 1, true);
     expect({ phase: s.phase, tick: s.tick, wave: s.wave, defeated: s.defeated, left: s.zombies.length, rejected: s.diagnostics.length, hq: Math.min(...s.hqs.map((h) => h.health)) }).toEqual({ phase: scripted.phase, tick: scripted.tick, wave: scripted.wave, defeated: scripted.defeated, left: scripted.left, rejected: 0, hq: scripted.hq });
     expect(s).toMatchObject({ phase: 'won', wave: 9 });
-  });
+    // Two whole battles of nine levels: a few seconds by themselves, and more than the usual five when the other test files run beside it.
+  }, 20_000);
 });
